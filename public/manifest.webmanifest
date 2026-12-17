@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "StudySprint — Academic Productivity Platform",
+  "short_name": "StudySprint",
+  "description": "Plan Better. Study Smarter. Grow Every Day. Offline-first student productivity, study tracking, notes, tests, and analytics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0b0f19",
+  "background_color": "#0b0f19",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
