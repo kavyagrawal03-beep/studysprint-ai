@@ -7,30 +7,59 @@ export interface AIStatusResponse {
   message: string;
 }
 
+const UNREACHABLE_STATUS: AIStatusResponse = {
+  configured: false,
+  defaultModel: 'gemini-4-hydrogen',
+  availableModels: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+  message: 'Unable to reach StudySprint AI backend. Core tracking still works offline.',
+};
+
+function isJsonResponse(res: Response): boolean {
+  return (res.headers.get('content-type') || '').includes('application/json');
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Network error: could not reach StudySprint AI. Check your connection and try again.');
+  }
+
+  // A static host returns index.html for unknown routes, which must not be treated as AI output.
+  if (!isJsonResponse(res)) {
+    throw new Error(
+      res.ok ? 'StudySprint AI backend is not available on this deployment.' : `AI request failed (${res.status})`
+    );
+  }
+
+  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {
-    throw new Error(data?.error || `AI request failed (${res.status})`);
+    const message = data && typeof data.error === 'string' ? data.error : `AI request failed (${res.status})`;
+    throw new Error(message);
+  }
+  const hasPayload =
+    !!data && Object.entries(data).some(([key, value]) => key !== 'model' && value !== null && value !== undefined);
+  if (!hasPayload) {
+    throw new Error('AI returned an incomplete response. Please try again.');
   }
   return data as T;
 }
 
 export async function fetchAIStatus(): Promise<AIStatusResponse> {
-  const res = await fetch('/api/ai/status');
-  if (!res.ok) {
-    return {
-      configured: false,
-      defaultModel: 'gemini-4-hydrogen',
-      availableModels: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
-      message: 'Unable to reach StudySprint AI backend.',
-    };
+  try {
+    const res = await fetch('/api/ai/status', { cache: 'no-store' });
+    if (!res.ok || !isJsonResponse(res)) return UNREACHABLE_STATUS;
+    const data = (await res.json()) as Partial<AIStatusResponse>;
+    if (typeof data?.configured !== 'boolean') return UNREACHABLE_STATUS;
+    return { ...UNREACHABLE_STATUS, ...data };
+  } catch {
+    return UNREACHABLE_STATUS;
   }
-  return res.json();
 }
 
 export async function analyzeOnboardingWithAI(params: {

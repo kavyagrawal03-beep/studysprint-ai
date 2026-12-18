@@ -40,6 +40,7 @@ import {
   saveWorkspaceToStorage,
   validateBackupPayload,
 } from '../utils/storage';
+import { asArray, sanitizeStudyLogs, sanitizeSubjects } from '../utils/sanitize';
 import {
   computeBadges,
   computeRevisionStreak,
@@ -294,20 +295,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!active) return;
       if (saved) {
         setProfile({ ...DEFAULT_PROFILE, ...saved.profile });
-        setSubjects(saved.subjects?.length ? saved.subjects : DEFAULT_SUBJECTS);
-        setStudyLogs(saved.studyLogs || []);
-        setPlannerTasks(saved.plannerTasks || []);
-        setTimetableSlots(saved.timetableSlots || []);
-        setNotesDocs(saved.notesDocs || []);
-        setLearningProgress(saved.learningProgress || []);
-        setExams(saved.exams?.length ? saved.exams : SAMPLE_EXAMS);
-        setWorksheets(saved.worksheets?.length ? saved.worksheets : SAMPLE_WORKSHEETS);
-        setRevisions(saved.revisions || []);
-        setFlashcards(saved.flashcards || []);
-        setFocusSessions(saved.focusSessions || []);
-        setDsaProgress(saved.dsaProgress || []);
-        setChatConversations(saved.chatConversations || []);
-        setDismissedAlerts(saved.dismissedAlerts || []);
+        setSubjects(sanitizeSubjects(saved.subjects).length ? sanitizeSubjects(saved.subjects) : DEFAULT_SUBJECTS);
+        setStudyLogs(sanitizeStudyLogs(saved.studyLogs));
+        setPlannerTasks(asArray(saved.plannerTasks));
+        setTimetableSlots(asArray(saved.timetableSlots));
+        setNotesDocs(asArray(saved.notesDocs));
+        setLearningProgress(asArray(saved.learningProgress));
+        setExams(asArray(saved.exams).length ? asArray(saved.exams) : SAMPLE_EXAMS);
+        setWorksheets(asArray(saved.worksheets).length ? asArray(saved.worksheets) : SAMPLE_WORKSHEETS);
+        setRevisions(asArray(saved.revisions));
+        setFlashcards(asArray(saved.flashcards));
+        setFocusSessions(asArray(saved.focusSessions));
+        setDsaProgress(asArray(saved.dsaProgress));
+        setChatConversations(asArray(saved.chatConversations));
+        setDismissedAlerts(asArray(saved.dismissedAlerts));
         if (!saved.profile?.onboardingCompleted) {
           setOnboardingOpen(true);
         }
@@ -397,8 +398,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return 'Please enter a valid calendar date (YYYY-MM-DD).';
       }
       const today = getTodayStr();
-      if (input.date > addDays(today, 1)) {
-        return 'Study date cannot be in the distant future.';
+  if (input.date > today) {
+  return 'Study date cannot be in the future.';
       }
       const subject = subjects.find((s) => s.id === input.subjectId);
       if (!input.subjectId.trim() || !subject) {
@@ -1159,20 +1160,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setTheme(raw.theme);
       }
       setProfile({ ...DEFAULT_PROFILE, ...raw.profile });
-      setSubjects(raw.subjects.length ? raw.subjects : DEFAULT_SUBJECTS);
-      setStudyLogs(raw.studyLogs || []);
-      setPlannerTasks(raw.plannerTasks || []);
-      setTimetableSlots(raw.timetableSlots || []);
-      setNotesDocs(raw.notesDocs || []);
-      setLearningProgress(raw.learningProgress || []);
-      setExams(raw.exams?.length ? raw.exams : SAMPLE_EXAMS);
-      setWorksheets(raw.worksheets?.length ? raw.worksheets : SAMPLE_WORKSHEETS);
-      setRevisions(raw.revisions || []);
-      setFlashcards(raw.flashcards || []);
-      setFocusSessions(raw.focusSessions || []);
-      setDsaProgress(raw.dsaProgress || []);
-      setChatConversations(raw.chatConversations || []);
-      setDismissedAlerts(raw.dismissedAlerts || []);
+      setSubjects(sanitizeSubjects(raw.subjects).length ? sanitizeSubjects(raw.subjects) : DEFAULT_SUBJECTS);
+      setStudyLogs(sanitizeStudyLogs(raw.studyLogs));
+      setPlannerTasks(asArray(raw.plannerTasks));
+      setTimetableSlots(asArray(raw.timetableSlots));
+      setNotesDocs(asArray(raw.notesDocs));
+      setLearningProgress(asArray(raw.learningProgress));
+      setExams(asArray(raw.exams).length ? asArray(raw.exams) : SAMPLE_EXAMS);
+      setWorksheets(asArray(raw.worksheets).length ? asArray(raw.worksheets) : SAMPLE_WORKSHEETS);
+      setRevisions(asArray(raw.revisions));
+      setFlashcards(asArray(raw.flashcards));
+      setFocusSessions(asArray(raw.focusSessions));
+      setDsaProgress(asArray(raw.dsaProgress));
+      setChatConversations(asArray(raw.chatConversations));
+      setDismissedAlerts(asArray(raw.dismissedAlerts));
       pushToast('success', 'Backup restored successfully');
       return { ok: true };
     },

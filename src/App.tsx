@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { StudyProvider, useStudy } from './context/StudyContext';
 import { Sidebar } from './components/Sidebar';
@@ -6,21 +6,36 @@ import { Header } from './components/Header';
 import { StudyEntryModal } from './components/StudyEntryModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { DashboardPage } from './pages/DashboardPage';
-import { AIAssistantPage } from './pages/AIAssistantPage';
-import { PlannerPage } from './pages/PlannerPage';
-import { TimetablePage } from './pages/TimetablePage';
-import { LearningCenterPage } from './pages/LearningCenterPage';
-import { NotesStudioPage } from './pages/NotesStudioPage';
-import { PeriodicTablePage } from './pages/PeriodicTablePage';
-import { TestCenterPage } from './pages/TestCenterPage';
-import { WorksheetCenterPage } from './pages/WorksheetCenterPage';
-import { RevisionCenterPage } from './pages/RevisionCenterPage';
-import { FocusCenterPage } from './pages/FocusCenterPage';
-import { CalculatorPage } from './pages/CalculatorPage';
-import { DsaLabPage } from './pages/DsaLabPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
+const PlannerPage = lazy(() => import('./pages/PlannerPage').then((m) => ({ default: m.PlannerPage })));
+const TimetablePage = lazy(() => import('./pages/TimetablePage').then((m) => ({ default: m.TimetablePage })));
+const LearningCenterPage = lazy(() =>
+  import('./pages/LearningCenterPage').then((m) => ({ default: m.LearningCenterPage }))
+);
+const NotesStudioPage = lazy(() => import('./pages/NotesStudioPage').then((m) => ({ default: m.NotesStudioPage })));
+const PeriodicTablePage = lazy(() =>
+  import('./pages/PeriodicTablePage').then((m) => ({ default: m.PeriodicTablePage }))
+);
+const TestCenterPage = lazy(() => import('./pages/TestCenterPage').then((m) => ({ default: m.TestCenterPage })));
+const WorksheetCenterPage = lazy(() =>
+  import('./pages/WorksheetCenterPage').then((m) => ({ default: m.WorksheetCenterPage }))
+);
+const RevisionCenterPage = lazy(() =>
+  import('./pages/RevisionCenterPage').then((m) => ({ default: m.RevisionCenterPage }))
+);
+const FocusCenterPage = lazy(() => import('./pages/FocusCenterPage').then((m) => ({ default: m.FocusCenterPage })));
+const CalculatorPage = lazy(() => import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage })));
+const DsaLabPage = lazy(() => import('./pages/DsaLabPage').then((m) => ({ default: m.DsaLabPage })));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+
+const PageFallback: React.FC = () => (
+  <div role="status" className="py-16 text-center text-xs text-[var(--text-muted)]">
+    Loading section...
+  </div>
+);
 
 const StudySprintShell: React.FC = () => {
   const { hydrated, activeSection, toasts } = useStudy();
@@ -86,7 +101,7 @@ const StudySprintShell: React.FC = () => {
         <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">
-          {renderPage()}
+          <Suspense fallback={<PageFallback />}>{renderPage()}</Suspense>
         </main>
       </div>
 
@@ -94,11 +109,12 @@ const StudySprintShell: React.FC = () => {
       <OnboardingModal />
 
       {/* Toast Stack */}
-      {toasts.length > 0 && (
-        <div
-          aria-live="polite"
-          className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
-        >
+      {/* Kept mounted so screen readers observe toasts added later. */}
+      <div
+        aria-live="polite"
+        role="status"
+        className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
+      >
           {toasts.map((t) => (
             <div
               key={t.id}
@@ -114,8 +130,7 @@ const StudySprintShell: React.FC = () => {
               <span className="text-[var(--text-primary)]">{t.text}</span>
             </div>
           ))}
-        </div>
-      )}
+      </div>
     </div>
   );
 };
