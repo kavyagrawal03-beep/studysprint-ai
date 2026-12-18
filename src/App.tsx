@@ -49,6 +49,7 @@ const StudySprintShell: React.FC = () => {
     clearNotFound,
     resetAllData,
     activeSection,
+    welcomeOpen,
     toasts,
   } = useStudy();
   const { t } = useTranslation();
@@ -195,6 +196,36 @@ const StudySprintShell: React.FC = () => {
     );
   }
 
+  if (welcomeOpen) {
+    return (
+      <>
+        <WelcomeAuthScreen />
+        {toasts.length > 0 && (
+          <div
+            aria-live="polite"
+            className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
+          >
+            {toasts.map((toastItem) => (
+              <div
+                key={toastItem.id}
+                className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-zinc-950 border border-white/15 text-white"
+              >
+                {toastItem.type === 'success' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#37D99A]" />
+                ) : toastItem.type === 'error' ? (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#FF647C]" />
+                ) : (
+                  <Info className="h-4 w-4 shrink-0 text-[#42C8FF]" />
+                )}
+                <span>{toastItem.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
@@ -235,7 +266,6 @@ const StudySprintShell: React.FC = () => {
 
       <StudyEntryModal />
       <OnboardingModal />
-      <WelcomeAuthScreen />
 
       {/* Toast Stack */}
       {toasts.length > 0 && (

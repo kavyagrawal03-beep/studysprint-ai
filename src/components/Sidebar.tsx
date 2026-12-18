@@ -273,7 +273,7 @@ export const Sidebar: React.FC<{
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }> = ({ mobileOpen, onCloseMobile }) => {
-  const { activeSection, setActiveSection, sidebarCollapsed, setSidebarCollapsed, activeAlerts } = useStudy();
+  const { activeSection, setActiveSection, sidebarCollapsed, setSidebarCollapsed, activeAlerts, setWelcomeOpen } = useStudy();
   const { t } = useTranslation();
   const [toolsExpanded, setToolsExpanded] = useState(true);
 
@@ -359,6 +359,7 @@ export const Sidebar: React.FC<{
           <button
             type="button"
             onClick={() => setToolsExpanded((v) => !v)}
+            aria-expanded={toolsExpanded}
             className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <span className="flex items-center gap-1.5">
@@ -377,8 +378,18 @@ export const Sidebar: React.FC<{
       </nav>
 
       {!sidebarCollapsed && (
-        <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[11px] font-medium text-[var(--text-muted)]">
-          {t.brandTagline}
+        <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--text-muted)]">
+          <span className="truncate">{t.brandTagline}</span>
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              setWelcomeOpen(true);
+            }}
+            className="shrink-0 font-semibold text-[var(--accent-primary)] hover:underline"
+          >
+            Tour
+          </button>
         </div>
       )}
     </div>
@@ -395,7 +406,12 @@ export const Sidebar: React.FC<{
       </aside>
 
       {mobileOpen && (
-        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="no-print fixed inset-0 z-50 flex lg:hidden"
+        >
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             onClick={onCloseMobile}

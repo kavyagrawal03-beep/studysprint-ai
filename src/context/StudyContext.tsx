@@ -42,7 +42,9 @@ import {
   generateId,
   getInitialSidebarCollapsed,
   getInitialTheme,
+  getInitialWelcomeDismissed,
   getOrCreateGuestId,
+  hasExistingLocalWorkspaceSync,
   loadWorkspaceFromStorage,
   PersistedWorkspaceState,
   saveSidebarCollapsed,
@@ -319,11 +321,17 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(getInitialSidebarCollapsed);
   const [globalSearch, setGlobalSearch] = useState('');
 
-  // Auth & Fullscreen state — Dashboard is ALWAYS default entry (never auto-block on welcome screen)
+  // Auth & Fullscreen state — New visitors on / see welcome; returning users go straight to Dashboard
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => !hasFirebaseConfig());
   const [authLoading, setAuthLoading] = useState(false);
-  const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(initialRoute.kind === 'welcome');
+  const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(() => {
+    if (initialRoute.kind === 'welcome') return true;
+    if (initialRoute.kind === 'app' && initialRoute.section === 'dashboard') {
+      return !getInitialWelcomeDismissed() && !hasExistingLocalWorkspaceSync();
+    }
+    return false;
+  });
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
@@ -468,6 +476,10 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setAuthUser(user);
       setAuthReady(true);
       if (user) {
+        if (initialRoute.kind !== 'welcome') {
+          saveWelcomeDismissed(true);
+          setWelcomeOpenState(false);
+        }
         setProfile((prev) => {
           if (!prev.name || prev.name === 'Student') {
             return { ...prev, name: user.displayName || prev.name };
@@ -481,7 +493,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.clearTimeout(timeoutId);
       unsubscribe();
     };
-  }, []);
+  }, [initialRoute.kind]);
 
   const continueAsGuest = useCallback(() => {
     saveWelcomeDismissed(true);
@@ -644,6 +656,15 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDsaProgress(saved.dsaProgress || []);
           setChatConversations(saved.chatConversations || []);
           setDismissedAlerts(saved.dismissedAlerts || []);
+          if (
+            initialRoute.kind !== 'welcome' &&
+            ((saved.studyLogs?.length || 0) > 0 ||
+              (saved.notesDocs?.length || 0) > 0 ||
+              Boolean(saved.profile?.onboardingCompleted))
+          ) {
+            saveWelcomeDismissed(true);
+            setWelcomeOpenState(false);
+          }
         } else {
           // Initialize clean scoped workspace without deleting other scopes
           setProfile({

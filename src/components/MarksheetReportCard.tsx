@@ -221,7 +221,7 @@ export const MarksheetReportCard: React.FC<MarksheetReportCardProps> = ({
 
       {/* Closed Report Card Cover Preview */}
       {coverPhase ? (
-        <div className="ss-card mx-auto max-w-4xl rounded-3xl border-2 border-[#CBD5E1] bg-white p-10 text-center shadow-lg">
+        <div className="ss-keep-light ss-card mx-auto max-w-4xl rounded-3xl border-2 border-[#CBD5E1] bg-white p-10 text-center shadow-lg">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F46E5]">
             <FileCheck2 className="h-7 w-7" />
           </div>
@@ -247,7 +247,7 @@ export const MarksheetReportCard: React.FC<MarksheetReportCardProps> = ({
         /* Formal White Paper School Marksheet */
         <div
           key={animKey}
-          className="print-only-area ss-marksheet-unfold mx-auto max-w-4xl rounded-3xl border-2 border-[#CBD5E1] bg-white p-6 sm:p-10 text-[#172033] shadow-lg space-y-6"
+          className="ss-keep-light print-only-area ss-marksheet-unfold mx-auto max-w-4xl rounded-3xl border-2 border-[#CBD5E1] bg-white p-6 sm:p-10 text-[#172033] shadow-lg space-y-6"
         >
           {/* Stage 1: School Letterhead + Student Bio */}
           <div className="ss-marksheet-stage-1 border-b-2 border-[#172033] pb-5">

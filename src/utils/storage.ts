@@ -264,6 +264,19 @@ export function saveWelcomeDismissed(dismissed: boolean): void {
   }
 }
 
+export function hasExistingLocalWorkspaceSync(): boolean {
+  try {
+    if (localStorage.getItem(LS_FALLBACK_KEY)) return true;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LS_FALLBACK_KEY)) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {

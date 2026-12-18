@@ -853,16 +853,16 @@ export const DsaLabPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <svg viewBox="0 0 360 190" className="w-full max-w-md mx-auto rounded-xl border border-[#E8EDF3] bg-white">
+                <svg viewBox="0 0 360 190" className="w-full max-w-md mx-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                   {BST_NODES.map((n) => (
                     <g key={`edges-${n.val}`}>
                       {n.left && (() => {
                         const ch = BST_NODES.find((x) => x.val === n.left)!;
-                        return <line x1={n.x} y1={n.y} x2={ch.x} y2={ch.y} stroke="#CBD5E1" strokeWidth="2" />;
+                        return <line x1={n.x} y1={n.y} x2={ch.x} y2={ch.y} stroke="var(--border-strong)" strokeWidth="2" />;
                       })()}
                       {n.right && (() => {
                         const ch = BST_NODES.find((x) => x.val === n.right)!;
-                        return <line x1={n.x} y1={n.y} x2={ch.x} y2={ch.y} stroke="#CBD5E1" strokeWidth="2" />;
+                        return <line x1={n.x} y1={n.y} x2={ch.x} y2={ch.y} stroke="var(--border-strong)" strokeWidth="2" />;
                       })()}
                     </g>
                   ))}
@@ -875,8 +875,8 @@ export const DsaLabPage: React.FC = () => {
                           cx={n.x}
                           cy={n.y}
                           r="17"
-                          fill={isCurrent ? '#4F46E5' : isVisited ? '#10B981' : '#F8FAFC'}
-                          stroke={isCurrent ? '#312E81' : isVisited ? '#047857' : '#CBD5E1'}
+                          fill={isCurrent ? '#4F46E5' : isVisited ? '#10B981' : 'var(--bg-elevated)'}
+                          stroke={isCurrent ? '#8B7CFF' : isVisited ? '#047857' : 'var(--border-strong)'}
                           strokeWidth="2"
                         />
                         <text
@@ -885,7 +885,7 @@ export const DsaLabPage: React.FC = () => {
                           textAnchor="middle"
                           fontSize="12"
                           fontWeight="bold"
-                          fill={isCurrent || isVisited ? '#FFFFFF' : '#172033'}
+                          fill={isCurrent || isVisited ? '#FFFFFF' : 'var(--text-primary)'}
                         >
                           {n.val}
                         </text>
@@ -939,11 +939,11 @@ export const DsaLabPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <svg viewBox="0 0 400 180" className="w-full max-w-md mx-auto rounded-xl border border-[#E8EDF3] bg-white">
+                <svg viewBox="0 0 400 180" className="w-full max-w-md mx-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                   {GRAPH_EDGES.map(([u, v]) => {
                     const pu = GRAPH_COORDS[u];
                     const pv = GRAPH_COORDS[v];
-                    return <line key={`${u}-${v}`} x1={pu.x} y1={pu.y} x2={pv.x} y2={pv.y} stroke="#CBD5E1" strokeWidth="2.5" />;
+                    return <line key={`${u}-${v}`} x1={pu.x} y1={pu.y} x2={pv.x} y2={pv.y} stroke="var(--border-strong)" strokeWidth="2.5" />;
                   })}
                   {Object.entries(GRAPH_COORDS).map(([id, pos]) => {
                     const isVisited = visitedGraphNodes.has(id);
@@ -954,8 +954,8 @@ export const DsaLabPage: React.FC = () => {
                           cx={pos.x}
                           cy={pos.y}
                           r="18"
-                          fill={isCurrent ? '#6366F1' : isVisited ? '#06B6D4' : '#F8FAFC'}
-                          stroke={isCurrent || isVisited ? '#0E7490' : '#94A3B8'}
+                          fill={isCurrent ? '#6366F1' : isVisited ? '#06B6D4' : 'var(--bg-elevated)'}
+                          stroke={isCurrent || isVisited ? '#42C8FF' : 'var(--border-strong)'}
                           strokeWidth="2"
                         />
                         <text
@@ -964,7 +964,7 @@ export const DsaLabPage: React.FC = () => {
                           textAnchor="middle"
                           fontSize="13"
                           fontWeight="bold"
-                          fill={isCurrent || isVisited ? '#FFFFFF' : '#172033'}
+                          fill={isCurrent || isVisited ? '#FFFFFF' : 'var(--text-primary)'}
                         >
                           {id}
                         </text>

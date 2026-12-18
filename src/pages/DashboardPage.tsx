@@ -31,12 +31,19 @@ import { StudyStatCard } from '@/components/ui/health-stat-card';
 import { CTA06 } from '@/components/ui/cta-06';
 import {
   ActivityHeatmapSVG,
-  BarChartSVG,
-  DonutChartSVG,
-  LineTrendSVG,
-  ProgressRingSVG,
+  ChartContainer,
+  PremiumAreaChart,
+  PremiumBarChart,
+  PremiumDonutChart,
+  PremiumProgressRing,
   SubjectRadarSVG,
 } from '../components/charts/Charts';
+import {
+  buildConfidenceTrendSeries,
+  buildDailyStudySeries,
+  buildRevisionProgressSummary,
+  buildSubjectDistributionSlices,
+} from '../utils/chartData';
 import {
   addDays,
   daysBetween,
@@ -107,6 +114,9 @@ export const DashboardPage: React.FC = () => {
   const [dismissedAiRecs, setDismissedAiRecs] = useState<number[]>([]);
   const [acceptedAiRecs, setAcceptedAiRecs] = useState<number[]>([]);
   const [setupChecklistHidden, setSetupChecklistHidden] = useState(false);
+  const [activityRangeDays, setActivityRangeDays] = useState<7 | 14 | 30>(7);
+  const [activityChartMode, setActivityChartMode] = useState<'area' | 'bars'>('area');
+  const [distributionScope, setDistributionScope] = useState<'allTime' | 'weekly'>('allTime');
 
   const combinedSearch = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -224,15 +234,39 @@ export const DashboardPage: React.FC = () => {
     [subjectStats]
   );
 
-  const subjectDonutSlices = useMemo(() => {
-    return subjectStats
-      .filter((s) => s.totalMinutes > 0)
-      .map((s) => ({
-        label: s.subject.name,
-        value: s.totalMinutes,
-        color: s.subject.color,
-      }));
-  }, [subjectStats]);
+  const dailyStudySeries = useMemo(
+    () => buildDailyStudySeries({ logs: studyLogs, days: activityRangeDays, todayStr }),
+    [studyLogs, activityRangeDays, todayStr]
+  );
+
+  const dailyStudyBarData = useMemo(
+    () =>
+      dailyStudySeries.map((pt, idx) => ({
+        id: pt.id,
+        label: pt.label,
+        subLabel: pt.fullLabel,
+        value: pt.value,
+        previousValue: pt.previousValue,
+        comparisonText: pt.comparisonText,
+        color: pt.id === todayStr ? '#42C8FF' : VIBRANT_DAY_PALETTE[idx % VIBRANT_DAY_PALETTE.length],
+      })),
+    [dailyStudySeries, todayStr]
+  );
+
+  const dailyStudyMax = useMemo(
+    () => Math.max(...dailyStudySeries.map((d) => d.value), 60),
+    [dailyStudySeries]
+  );
+
+  const subjectDonutSlices = useMemo(
+    () => buildSubjectDistributionSlices(subjectStats, distributionScope),
+    [subjectStats, distributionScope]
+  );
+
+  const distributionTotalMinutes = useMemo(
+    () => (distributionScope === 'weekly' ? weeklyProgress.completedMinutes : totalMinutesAllTime),
+    [distributionScope, weeklyProgress.completedMinutes, totalMinutesAllTime]
+  );
 
   const underAttendedSubjects = useMemo(() => {
     if (activeSubjectStats.length < 2) return [];
@@ -253,20 +287,10 @@ export const DashboardPage: React.FC = () => {
     });
   }, [activeSubjectStats]);
 
-  const confidenceLinePoints = useMemo(() => {
-    const byDate = new Map<string, { sum: number; count: number }>();
-    studyLogs.forEach((l) => {
-      const curr = byDate.get(l.date) || { sum: 0, count: 0 };
-      byDate.set(l.date, { sum: curr.sum + l.confidence, count: curr.count + 1 });
-    });
-    return Array.from(byDate.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-12)
-      .map(([date, v]) => ({
-        label: formatDateShort(date),
-        value: Number((v.sum / v.count).toFixed(1)),
-      }));
-  }, [studyLogs]);
+  const confidenceLinePoints = useMemo(
+    () => buildConfidenceTrendSeries({ logs: studyLogs, limit: 14 }),
+    [studyLogs]
+  );
 
   const last28DaysHeatmap = useMemo(() => {
     return getLastNDays(28, todayStr).map((d) => ({
@@ -278,6 +302,7 @@ export const DashboardPage: React.FC = () => {
   const last14Consistency = useMemo(() => {
     return getLastNDays(14, todayStr).map((d, i) => ({
       label: d.slice(8),
+      subLabel: formatDateShort(d),
       value: studyLogs.filter((l) => l.date === d).length,
       color: i % 2 === 0 ? '#10B981' : '#06B6D4',
     }));
@@ -301,24 +326,17 @@ export const DashboardPage: React.FC = () => {
         const pct = latest.maxMarks > 0 ? Math.round((latest.totalMarksAwarded / latest.maxMarks) * 100) : 0;
         return {
           label: e.title.slice(0, 10),
+          subLabel: e.title,
           value: pct,
           color: VIBRANT_DAY_PALETTE[idx % VIBRANT_DAY_PALETTE.length],
         };
       });
   }, [exams]);
 
-  const revisionSummaryBars = useMemo(() => {
-    const completed = revisions.reduce((a, r) => a + r.history.length, 0);
-    const overdue = revisions.filter((r) => !r.completed && r.nextDueDate < todayStr).length;
-    const dueToday = revisions.filter((r) => !r.completed && r.nextDueDate === todayStr).length;
-    const upcoming = revisions.filter((r) => !r.completed && r.nextDueDate > todayStr).length;
-    return [
-      { label: 'Completed', value: completed, color: '#10B981' },
-      { label: 'Due Today', value: dueToday, color: '#F59E0B' },
-      { label: 'Overdue', value: overdue, color: '#EF4444' },
-      { label: 'Upcoming', value: upcoming, color: '#6366F1' },
-    ];
-  }, [revisions, todayStr]);
+  const revisionSummary = useMemo(
+    () => buildRevisionProgressSummary(revisions, todayStr),
+    [revisions, todayStr]
+  );
 
   const saveWeeklyGoal = () => {
     const parsed = Number(goalInput);
@@ -841,62 +859,111 @@ export const DashboardPage: React.FC = () => {
 
       {/* 3. Weekly Study Activity & Subject Distribution Insights */}
       <section aria-label="Weekly study activity and distribution" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Weekly Study Activity + Rolling Goal */}
-        <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between gap-4">
+        {/* Study Activity + Rolling Goal */}
+        <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between gap-4 overflow-visible">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                Weekly Study Activity
+                Study Activity
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Daily study duration over the last 7 calendar days ({weeklyProgress.completedHours.toFixed(1)}h / {weeklyProgress.targetHours.toFixed(1)}h goal)
+                Daily study duration over the last {activityRangeDays} days ({weeklyProgress.completedHours.toFixed(1)}h / {weeklyProgress.targetHours.toFixed(1)}h 7-day goal)
               </p>
             </div>
-            {!editingGoal ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setGoalInput(String(profile.weeklyGoalHours));
-                  setEditingGoal(true);
-                }}
-                className="ss-btn-secondary rounded-xl px-3 py-1.5 text-xs font-semibold"
-              >
-                Edit Weekly Goal
-              </button>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={goalInput}
-                  onChange={(e) => setGoalInput(e.target.value)}
-                  aria-label="Weekly goal hours"
-                  className="ss-input w-16 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums"
-                />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5">
+                {([7, 14, 30] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setActivityRangeDays(days)}
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      activityRangeDays === days
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {days}D
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5">
+                {(['area', 'bars'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setActivityChartMode(mode)}
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                      activityChartMode === mode
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+
+              {!editingGoal ? (
                 <button
                   type="button"
-                  onClick={saveWeeklyGoal}
-                  className="ss-btn-primary rounded-xl px-3 py-1.5 text-xs font-semibold"
+                  onClick={() => {
+                    setGoalInput(String(profile.weeklyGoalHours));
+                    setEditingGoal(true);
+                  }}
+                  className="ss-btn-secondary rounded-xl px-3 py-1.5 text-xs font-semibold"
                 >
-                  {t.common.save}
+                  Edit Goal
                 </button>
-              </div>
-            )}
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={goalInput}
+                    onChange={(e) => setGoalInput(e.target.value)}
+                    aria-label="Weekly goal hours"
+                    className="ss-input w-16 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={saveWeeklyGoal}
+                    className="ss-btn-primary rounded-xl px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {t.common.save}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 sm:items-center">
             <div className="sm:col-span-8">
-              <BarChartSVG
-                data={weeklyBarData}
-                unit="m"
-                emptyMessage="Log study sessions to visualize your 7-day activity."
-              />
+              {activityChartMode === 'area' ? (
+                <PremiumAreaChart
+                  points={dailyStudySeries}
+                  min={0}
+                  max={dailyStudyMax}
+                  unit="m"
+                  color="#8B7CFF"
+                  emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity curve.`}
+                  ariaLabel={`${activityRangeDays}-day study activity area chart`}
+                />
+              ) : (
+                <PremiumBarChart
+                  data={dailyStudyBarData}
+                  unit="m"
+                  emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity.`}
+                  ariaLabel={`${activityRangeDays}-day study activity bar chart`}
+                />
+              )}
             </div>
             <div className="sm:col-span-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-              <ProgressRingSVG
+              <PremiumProgressRing
                 percentage={weeklyProgress.percentage}
-                size={112}
+                size={114}
                 label={`${weeklyProgress.percentage}%`}
                 subLabel="7-day goal"
               />
@@ -911,19 +978,45 @@ export const DashboardPage: React.FC = () => {
 
         {/* Subject Distribution */}
         <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between gap-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-              {t.dashboard.subjectDistribution}
-            </h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Study time share and duration across your configured subjects
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                {t.dashboard.subjectDistribution}
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Study time share across configured subjects
+              </p>
+            </div>
+            <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5">
+              {[
+                { id: 'allTime', label: 'All-Time' },
+                { id: 'weekly', label: '7 Days' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDistributionScope(opt.id as 'allTime' | 'weekly')}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    distributionScope === opt.id
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <DonutChartSVG
+          <PremiumDonutChart
             slices={subjectDonutSlices}
-            centerLabel={`${formatHoursDecimal(totalMinutesAllTime)}h`}
-            centerSub="All-time"
+            centerLabel={`${formatHoursDecimal(distributionTotalMinutes)}h`}
+            centerSub={distributionScope === 'weekly' ? 'Last 7d' : 'All-time'}
+            emptyMessage={
+              distributionScope === 'weekly'
+                ? 'No study sessions logged in the last 7 days.'
+                : 'No subject distribution data yet.'
+            }
           />
 
           {underAttendedSubjects.length > 0 && (
@@ -1530,78 +1623,82 @@ export const DashboardPage: React.FC = () => {
 
       {/* Deep Visual Analytics Charts */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">Confidence Trend</h3>
-              <p className="text-xs text-[var(--text-muted)]">Daily mean confidence rating (1 to 5)</p>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#42C8FF] font-medium">
+        <ChartContainer
+          title="Confidence Trend"
+          subtitle="Daily mean confidence rating (1 to 5)"
+          legend={
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#42C8FF]">
               <span className="h-2.5 w-2.5 rounded-full bg-[#42C8FF]" /> Avg Confidence
             </span>
-          </div>
-          <LineTrendSVG points={confidenceLinePoints} min={1} max={5} unit="/5" color="#42C8FF" />
-        </div>
+          }
+        >
+          <PremiumAreaChart
+            points={confidenceLinePoints}
+            min={1}
+            max={5}
+            unit="/5"
+            color="#42C8FF"
+            emptyMessage="Log study sessions with confidence ratings to view your trend."
+            ariaLabel="Confidence trend area chart"
+          />
+        </ChartContainer>
 
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">28-Day Activity Heatmap</h3>
-          <p className="mb-3 text-xs text-[var(--text-muted)]">Daily study volume over the past 4 weeks</p>
+        <ChartContainer
+          title="28-Day Activity Heatmap"
+          subtitle="Daily study volume over the past 4 weeks"
+        >
           <ActivityHeatmapSVG days={last28DaysHeatmap} />
-        </div>
+        </ChartContainer>
 
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-            Subject Attention Radar (7 Days)
-          </h3>
-          <p className="mb-3 text-xs text-[var(--text-muted)]">Relative weekly attention across active subjects</p>
+        <ChartContainer
+          title="Subject Attention Radar (7 Days)"
+          subtitle="Relative weekly attention across active subjects"
+        >
           <SubjectRadarSVG axes={radarAxes} />
-        </div>
+        </ChartContainer>
 
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-            Study Consistency (14 Days)
-          </h3>
-          <p className="mb-3 text-xs text-[var(--text-muted)]">Sessions completed per day</p>
-          <BarChartSVG
+        <ChartContainer
+          title="Study Consistency (14 Days)"
+          subtitle="Sessions completed per day"
+        >
+          <PremiumBarChart
             data={last14Consistency}
             unit=" sess"
             emptyMessage="Log sessions to view 14-day consistency."
+            ariaLabel="14-day study consistency bar chart"
           />
-        </div>
+        </ChartContainer>
 
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-            Academic Marks Comparison
-          </h3>
-          <p className="mb-3 text-xs text-[var(--text-muted)]">Percentage scores from submitted Test Center exams</p>
-          <BarChartSVG
+        <ChartContainer
+          title="Academic Marks Comparison"
+          subtitle="Percentage scores from submitted Test Center exams"
+        >
+          <PremiumBarChart
             data={examComparisonBars}
             unit="%"
             emptyMessage="Submit an exam in Test Center to compare marks."
+            ariaLabel="Academic marks comparison bar chart"
           />
-        </div>
+        </ChartContainer>
 
-        <div className="ss-card rounded-3xl p-5 sm:p-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                Revision Status Overview
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">Spaced-repetition rounds and queue status</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-muted)]">
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#37D99A]" />Done</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#F5B95C]" />Today</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#FF647C]" />Overdue</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#8B7CFF]" />Upcoming</span>
-            </div>
-          </div>
-          <BarChartSVG
-            data={revisionSummaryBars}
+        <ChartContainer
+          title="Revision Status Overview"
+          subtitle="Spaced-repetition rounds and queue status"
+          actions={
+            revisionSummary.totalTopics > 0 ? (
+              <span className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+                {revisionSummary.completionRatePct}% retained
+              </span>
+            ) : undefined
+          }
+        >
+          <PremiumBarChart
+            data={revisionSummary.bars}
             unit=""
             emptyMessage="Add revision topics in Revision Center to track retention."
+            ariaLabel="Revision status overview bar chart"
           />
-        </div>
+        </ChartContainer>
       </section>
 
       {/* 6. Premium Neural CTA Section (NeuroNoise Shader) */}

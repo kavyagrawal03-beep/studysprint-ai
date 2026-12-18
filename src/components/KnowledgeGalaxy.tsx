@@ -169,8 +169,17 @@ export const KnowledgeGalaxy: React.FC = () => {
                         strokeWidth={1.4}
                       />
                       <g
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${sNode.subject.name} — ${tNode.title}: ${STATE_META[tNode.state].label}`}
                         onClick={() => setSelectedNodeId(tNode.id)}
-                        className="cursor-pointer"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedNodeId(tNode.id);
+                          }
+                        }}
+                        className="cursor-pointer focus:outline-none"
                       >
                         <circle
                           cx={tNode.x}

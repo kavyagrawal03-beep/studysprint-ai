@@ -1,10 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { Award, Bot, Download, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { BarChartSVG, DonutChartSVG, LineTrendSVG } from '../components/charts/Charts';
+import {
+  ChartContainer,
+  PremiumAreaChart,
+  PremiumBarChart,
+  PremiumDonutChart,
+  PremiumProgressRing,
+} from '../components/charts/Charts';
+import {
+  buildCategoryBreakdownSlices,
+  buildConfidenceTrendSeries,
+  buildDailyStudySeries,
+  buildRevisionProgressSummary,
+  buildSubjectDistributionSlices,
+  buildWeeklyComparisonBars,
+} from '../utils/chartData';
 import {
   addDays,
-  formatDateShort,
   formatHoursDecimal,
   formatMinutes,
   getLastNDays,
@@ -16,6 +29,7 @@ import { useTranslation } from '../i18n/translations';
 export const AnalyticsPage: React.FC = () => {
   const {
     profile,
+    subjects,
     studyLogs,
     focusSessions,
     revisions,
@@ -40,6 +54,9 @@ export const AnalyticsPage: React.FC = () => {
   const { t } = useTranslation();
 
   const [tab, setTab] = useState<'overview' | 'marksheet' | 'activity'>('overview');
+  const [rangeDays, setRangeDays] = useState<7 | 14 | 30>(30);
+  const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [distScope, setDistScope] = useState<'allTime' | 'weekly'>('allTime');
 
   const today = getTodayStr();
   const last7Days = getLastNDays(7, today);
@@ -76,10 +93,53 @@ export const AnalyticsPage: React.FC = () => {
   const studentLevel = Math.max(1, Math.floor(totalXp / 250) + 1);
   const xpProgressToNext = totalXp % 250;
 
-  const monthlyDays = getLastNDays(30, today).map((d) => ({
-    label: formatDateShort(d),
-    value: studyLogs.filter((l) => l.date === d).reduce((s, l) => s + l.minutes, 0),
-  }));
+  const trendPoints = useMemo(
+    () => buildDailyStudySeries({ logs: studyLogs, days: rangeDays, todayStr: today, subjectId: subjectFilter }),
+    [studyLogs, rangeDays, today, subjectFilter]
+  );
+
+  const trendMax = useMemo(
+    () => Math.max(...trendPoints.map((d) => d.value), 60),
+    [trendPoints]
+  );
+
+  const weeklyComparison = useMemo(
+    () => buildWeeklyComparisonBars({ logs: studyLogs, todayStr: today, subjectId: subjectFilter }),
+    [studyLogs, today, subjectFilter]
+  );
+
+  const subjectDonutSlices = useMemo(
+    () => buildSubjectDistributionSlices(subjectStats, distScope),
+    [subjectStats, distScope]
+  );
+
+  const categorySlices = useMemo(
+    () => buildCategoryBreakdownSlices({ studyLogs, focusSessions, exams, dailyQuizAttempts }),
+    [studyLogs, focusSessions, exams, dailyQuizAttempts]
+  );
+
+  const totalCategoryMins = useMemo(
+    () => categorySlices.reduce((s, c) => s + c.value, 0),
+    [categorySlices]
+  );
+
+  const confidenceTrend = useMemo(
+    () => buildConfidenceTrendSeries({ logs: studyLogs, limit: 14, subjectId: subjectFilter }),
+    [studyLogs, subjectFilter]
+  );
+
+  const revisionSummary = useMemo(
+    () => buildRevisionProgressSummary(revisions, today),
+    [revisions, today]
+  );
+
+  const distTotalHours = useMemo(
+    () =>
+      distScope === 'weekly'
+        ? weeklyProgress.completedMinutes / 60
+        : totalHoursAll,
+    [distScope, weeklyProgress.completedMinutes, totalHoursAll]
+  );
 
   const completedExams = exams.filter((e) => e.attempts.length > 0);
   const sundayMarksSummary = useMemo(() => {
@@ -150,34 +210,185 @@ export const AnalyticsPage: React.FC = () => {
       {/* OVERVIEW TAB */}
       {tab === 'overview' && (
         <div className="print-only-area space-y-6">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="ss-card rounded-2xl p-5">
-              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                {t.analytics.trend30Day}
-              </h3>
-              <p className="mb-3 text-xs text-[var(--text-muted)]">
-                Daily tracked minutes over the last 30 calendar days
-              </p>
-              <LineTrendSVG points={monthlyDays} min={0} max={Math.max(...monthlyDays.map((d) => d.value), 60)} unit="m" />
+          {/* Interactive Analytics Filter Strip */}
+          <div className="no-print ss-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Window:</span>
+              <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5">
+                {([7, 14, 30] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setRangeDays(days)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      rangeDays === days
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {days}D
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="ss-card rounded-2xl p-5">
-              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                {t.analytics.subjectDistribution}
-              </h3>
-              <p className="mb-3 text-xs text-[var(--text-muted)]">All-time logged minutes per subject</p>
-              <DonutChartSVG
-                slices={subjectStats
-                  .filter((s) => s.totalMinutes > 0)
-                  .map((s) => ({
-                    label: s.subject.name,
-                    value: s.totalMinutes,
-                    color: s.subject.color,
-                  }))}
-                centerLabel={`${totalHoursAll.toFixed(1)}h`}
-                centerSub="Total"
-              />
+            <div className="flex items-center gap-2">
+              <label htmlFor="analytics-subject-filter" className="text-xs font-semibold text-[var(--text-muted)]">
+                Subject:
+              </label>
+              <select
+                id="analytics-subject-filter"
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                className="ss-input rounded-xl px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="all">All Subjects</option>
+                {subjects.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <ChartContainer
+              title={rangeDays === 30 ? t.analytics.trend30Day : `${rangeDays}-Day Study Trend`}
+              subtitle={`Daily tracked minutes over the last ${rangeDays} calendar days`}
+            >
+              <PremiumAreaChart
+                points={trendPoints}
+                min={0}
+                max={trendMax}
+                unit="m"
+                color="#8B7CFF"
+                emptyMessage="Log study sessions to visualize your study trend."
+                ariaLabel={`${rangeDays}-day study trend area chart`}
+              />
+            </ChartContainer>
+
+            <ChartContainer
+              title={t.analytics.subjectDistribution}
+              subtitle={distScope === 'weekly' ? 'Rolling 7-day minutes per subject' : 'All-time logged minutes per subject'}
+              actions={
+                <div className="no-print flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5">
+                  {[
+                    { id: 'allTime', label: 'All-Time' },
+                    { id: 'weekly', label: '7D' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDistScope(opt.id as 'allTime' | 'weekly')}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        distScope === opt.id
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              <PremiumDonutChart
+                slices={subjectDonutSlices}
+                centerLabel={`${distTotalHours.toFixed(1)}h`}
+                centerSub={distScope === 'weekly' ? '7 Days' : 'Total'}
+                emptyMessage={
+                  distScope === 'weekly'
+                    ? 'No sessions logged in the last 7 days.'
+                    : 'No subject distribution data yet.'
+                }
+              />
+            </ChartContainer>
+
+            <ChartContainer
+              title="Week-over-Week Comparison"
+              subtitle="Rolling 7-day study hours vs previous 7-day window"
+              actions={
+                weeklyComparison.deltaPct !== null ? (
+                  <span
+                    className={`rounded-xl px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${
+                      weeklyComparison.deltaPct >= 0
+                        ? 'bg-emerald-500/15 text-[#37D99A]'
+                        : 'bg-amber-500/15 text-[#F5B95C]'
+                    }`}
+                  >
+                    {weeklyComparison.deltaPct >= 0 ? '+' : ''}
+                    {weeklyComparison.deltaPct}% WoW
+                  </span>
+                ) : undefined
+              }
+            >
+              <PremiumBarChart
+                data={weeklyComparison.bars}
+                unit="h"
+                emptyMessage="Log sessions in the last 14 days to compare week-over-week hours."
+                ariaLabel="Week over week study comparison bar chart"
+              />
+            </ChartContainer>
+
+            <ChartContainer
+              title="Study Category Breakdown"
+              subtitle="Allocation across core study, practice, focus sprints & exams"
+            >
+              <PremiumDonutChart
+                slices={categorySlices}
+                centerLabel={`${(totalCategoryMins / 60).toFixed(1)}h`}
+                centerSub="Tracked"
+                emptyMessage="Log study sessions, focus sprints, or exams to break down study modes."
+              />
+            </ChartContainer>
+
+            <ChartContainer
+              title="Confidence Trajectory"
+              subtitle="Daily mean self-rated confidence (1 to 5)"
+            >
+              <PremiumAreaChart
+                points={confidenceTrend}
+                min={1}
+                max={5}
+                unit="/5"
+                color="#42C8FF"
+                emptyMessage="Log sessions with confidence scores to track your trajectory."
+                ariaLabel="Confidence trajectory chart"
+              />
+            </ChartContainer>
+
+            <ChartContainer
+              title="Goal & Retention Progress"
+              subtitle="7-day study target and spaced-repetition mastery"
+            >
+              <div className="flex flex-wrap items-center justify-around gap-6 py-3">
+                <div className="flex flex-col items-center gap-2">
+                  <PremiumProgressRing
+                    percentage={weeklyProgress.percentage}
+                    size={122}
+                    label={`${weeklyProgress.percentage}%`}
+                    subLabel="Weekly goal"
+                  />
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {weeklyProgress.completedHours.toFixed(1)}h / {weeklyProgress.targetHours.toFixed(1)}h
+                  </span>
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                  <PremiumProgressRing
+                    percentage={revisionSummary.completionRatePct}
+                    size={122}
+                    label={`${revisionSummary.completionRatePct}%`}
+                    subLabel="Retention"
+                    colorStart="#10B981"
+                    colorEnd="#42C8FF"
+                  />
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {revisionSummary.masteredOrDoneRounds} rounds · {revisionSummary.overdue} overdue
+                  </span>
+                </div>
+              </div>
+            </ChartContainer>
           </div>
 
           {/* Subject Performance Table */}

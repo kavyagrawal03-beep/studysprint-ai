@@ -339,6 +339,17 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                       <Settings className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                       <span>{t.header.settingsBackup}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setWelcomeOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                      <span>Welcome Showcase</span>
+                    </button>
                     {authUser ? (
                       <button
                         type="button"

@@ -241,17 +241,22 @@ export const StudyStatCard: React.FC<StudyStatCardProps> = ({
               const denom = Math.max(1, bar.max ?? maxBarValue);
               const ratio = Math.max(0.08, Math.min(1, bar.value / denom));
               const isHovered = hoveredBarIdx === idx;
+              const labelText = bar.tooltip || `${bar.label}: ${bar.value}`;
               return (
                 <div
                   key={`${bar.label}-${idx}`}
                   role="listitem"
+                  tabIndex={0}
+                  aria-label={labelText}
                   onMouseEnter={() => setHoveredBarIdx(idx)}
                   onMouseLeave={() => setHoveredBarIdx(null)}
-                  className="relative flex h-full flex-1 flex-col justify-end"
+                  onFocus={() => setHoveredBarIdx(idx)}
+                  onBlur={() => setHoveredBarIdx(null)}
+                  className="relative flex h-full flex-1 flex-col justify-end rounded-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
                 >
                   {isHovered && (
                     <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-primary)] shadow-md">
-                      {bar.tooltip || `${bar.label}: ${bar.value}`}
+                      {labelText}
                     </div>
                   )}
                   <motion.div
