@@ -31,7 +31,8 @@ export function computeWeeklyProgress(
   const last7Days = new Set(getLastNDays(7, todayStr));
   const weeklyLogs = logs.filter((l) => last7Days.has(l.date));
   const completedMinutes = weeklyLogs.reduce((acc, l) => acc + l.minutes, 0);
-  const targetMinutes = Math.max(60, Math.round((weeklyGoalHours || 1) * 60));
+  const goalHours = Number(weeklyGoalHours);
+  const targetMinutes = Number.isFinite(goalHours) && goalHours > 0 ? Math.max(1, Math.round(goalHours * 60)) : 60;
   const remainingMinutes = Math.max(0, targetMinutes - completedMinutes);
   const percentage = Math.min(100, Math.round((completedMinutes / targetMinutes) * 100));
   return {
@@ -125,7 +126,8 @@ export function computeSubjectStats(
         } else if (q.type === 'short' && q.answerKey) {
           const userAns = String(latest.answers[q.id] || '').trim().toLowerCase();
           const key = q.answerKey.trim().toLowerCase();
-          if (userAns && (userAns === key || userAns.includes(key))) awarded += q.marks;
+          // Substring matches only for keys long enough not to match by accident.
+          if (userAns && (userAns === key || (key.length >= 4 && userAns.includes(key)))) awarded += q.marks;
         } else if (typeof latest.manualMarks[q.id] === 'number') {
           awarded += latest.manualMarks[q.id];
         }
@@ -308,7 +310,24 @@ export function generateSmartAlerts(params: {
     }
   }
 
-  // 5. Overdue planner tasks alert
+  // 5. Low-confidence subject alert (needs at least 2 rated sessions to avoid one-off noise)
+  const lowConfidence = stats
+    .filter((s) => s.averageConfidence !== null && s.averageConfidence <= 2.5 && s.totalSessions >= 2)
+    .sort((a, b) => (a.averageConfidence as number) - (b.averageConfidence as number));
+  if (lowConfidence.length > 0) {
+    const weakest = lowConfidence[0];
+    alerts.push({
+      id: `low-conf-${weakest.subject.id}-${weakest.averageConfidence}`,
+      type: 'warning',
+      title: `Low confidence in ${weakest.subject.name}`,
+      message: `Your average confidence in ${weakest.subject.name} is ${(weakest.averageConfidence as number).toFixed(1)}/5 across ${weakest.totalSessions} sessions.`,
+      ruleExplanation: `Rule: Active subject with 2+ sessions and an average confidence rating of 2.5 or lower.`,
+      actionLabel: 'Schedule Revision',
+      targetSection: 'revisions',
+    });
+  }
+
+  // 6. Overdue planner tasks alert
   const overdueTasks = plannerTasks.filter((t) => !t.completed && t.dueDate < todayStr);
   if (overdueTasks.length > 0) {
     alerts.push({

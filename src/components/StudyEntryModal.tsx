@@ -139,6 +139,7 @@ export const StudyEntryModal: React.FC = () => {
               <input
                 id="entry-date"
                 type="date"
+                max={getTodayStr()}
                 value={date}
                 onChange={(e) => {
                   setDate(e.target.value);
