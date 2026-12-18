@@ -1,4 +1,4 @@
-import { AIOnboardingAnalysis, AIPerformanceAnalysis } from '../types/studysprint';
+import { AIOnboardingAnalysis, AIPerformanceAnalysis, PlannerSessionType, SubjectPriority } from '../types/studysprint';
 
 export interface AIStatusResponse {
   configured: boolean;
@@ -49,6 +49,7 @@ export async function sendAssistantChat(params: {
   messages: { role: 'user' | 'assistant'; content: string }[];
   studentContext: Record<string, unknown>;
   subjectFocus: string;
+  difficultyLevel?: 'foundational' | 'standard' | 'advanced';
   model: string;
 }): Promise<{ reply: string; model: string }> {
   return postJson('/api/ai/chat', params);
@@ -59,7 +60,7 @@ export interface AIPlannedTaskProposal {
   subjectName: string;
   topic: string;
   recommendedMinutes: number;
-  priority: 'high' | 'medium' | 'low';
+  priority: SubjectPriority;
   learningObjective: string;
   revisionRequirement: string;
   dayOffset: number;
@@ -83,6 +84,63 @@ export async function generateAIStudyPlan(params: {
   return data.plan;
 }
 
+export interface AIAdvancedDailySession {
+  dayOffset: number;
+  startTime: string;
+  endTime: string;
+  subjectName: string;
+  chapter?: string;
+  topic: string;
+  durationMinutes: number;
+  priority: SubjectPriority;
+  sessionType: PlannerSessionType;
+  isBreak: boolean;
+  reason: string;
+}
+
+export interface AIAdvancedPlanResponse {
+  title: string;
+  summary: string;
+  reasoning: string;
+  dataUsed: string[];
+  missingInfo: string;
+  subjectAllocations: {
+    subjectName: string;
+    plannedMinutes: number;
+    priority: SubjectPriority;
+    reason: string;
+  }[];
+  dailySessions: AIAdvancedDailySession[];
+}
+
+export async function generateAdvancedStudyPlanWithAI(params: {
+  context: Record<string, unknown>;
+  horizon: 'daily' | 'weekly' | 'monthly' | 'goal';
+  goalTitle?: string;
+  model: string;
+}): Promise<AIAdvancedPlanResponse> {
+  const data = await postJson<{ plan: AIAdvancedPlanResponse }>('/api/ai/advanced-study-plan', params);
+  return data.plan;
+}
+
+export interface AIAdaptiveRebalanceResponse {
+  summary: string;
+  reasoning: string;
+  suggestedSessions: Omit<AIAdvancedDailySession, 'isBreak' | 'chapter'>[];
+}
+
+export async function requestAdaptiveRebalanceWithAI(params: {
+  missedSessions: unknown[];
+  pendingHomework: unknown[];
+  upcomingExams: unknown[];
+  profileSummary: Record<string, unknown>;
+  language?: string;
+  model: string;
+}): Promise<AIAdaptiveRebalanceResponse> {
+  const data = await postJson<{ rebalance: AIAdaptiveRebalanceResponse }>('/api/ai/adaptive-rebalance', params);
+  return data.rebalance;
+}
+
 export async function analyzePerformanceWithAI(params: {
   snapshot: Record<string, unknown>;
   model: string;
@@ -97,7 +155,10 @@ export async function analyzePerformanceWithAI(params: {
 export interface AIGeneratedQuiz {
   title: string;
   questions: {
-    type: 'mcq' | 'true_false' | 'short' | 'long';
+    type: 'mcq' | 'true_false' | 'fill_blank' | 'short' | 'numerical' | 'long';
+    subjectName?: string;
+    chapter?: string;
+    topic?: string;
     prompt: string;
     options?: string[];
     correctIndex?: number;
@@ -111,15 +172,74 @@ export async function generateQuizWithAI(params: {
   studentClass: string;
   board: string;
   subjectName: string;
+  subjectsList?: string[];
   chapter: string;
+  chapters?: string[];
   topic: string;
   difficulty: 'easy' | 'medium' | 'hard';
   count: number;
   format: string;
+  questionTypes?: string[];
+  testMode?: string;
+  durationMinutes?: number;
+  targetTotalMarks?: number;
+  avoidPrompts?: string[];
+  performanceHint?: string;
+  language?: string;
   model: string;
 }): Promise<AIGeneratedQuiz> {
   const data = await postJson<{ quiz: AIGeneratedQuiz }>('/api/ai/generate-quiz', params);
   return data.quiz;
+}
+
+export async function recommendQuizSubjectWithAI(params: {
+  snapshot: Record<string, unknown>;
+  studentClass: string;
+  board: string;
+  language?: string;
+  model: string;
+}): Promise<{
+  subjectName: string;
+  topic: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  reason: string;
+}> {
+  const data = await postJson<{
+    recommendation: {
+      subjectName: string;
+      topic: string;
+      difficulty: 'easy' | 'medium' | 'hard';
+      reason: string;
+    };
+  }>('/api/ai/recommend-quiz-subject', params);
+  return data.recommendation;
+}
+
+export async function generateMarksheetRemarkWithAI(params: {
+  marksheetSnapshot: Record<string, unknown>;
+  studentClass: string;
+  board: string;
+  language?: string;
+  model: string;
+}): Promise<{
+  teacherRemark: string;
+  strengths: string[];
+  areasToImprove: string[];
+  topicsMastered: string[];
+  topicsNeedingRevision: string[];
+  recommendedNextSteps: string[];
+}> {
+  const data = await postJson<{
+    remark: {
+      teacherRemark: string;
+      strengths: string[];
+      areasToImprove: string[];
+      topicsMastered: string[];
+      topicsNeedingRevision: string[];
+      recommendedNextSteps: string[];
+    };
+  }>('/api/ai/marksheet-remark', params);
+  return data.remark;
 }
 
 export async function evaluateSubjectiveWithAI(params: {
@@ -127,6 +247,7 @@ export async function evaluateSubjectiveWithAI(params: {
   rubric?: string;
   studentAnswer: string;
   maxMarks: number;
+  language?: string;
   model: string;
 }): Promise<{
   suggestedMarks: number;
@@ -145,6 +266,7 @@ export async function assistNotesWithAI(params: {
   noteTitle: string;
   noteText: string;
   studentClass: string;
+  language?: string;
   model: string;
 }): Promise<{
   heading: string;
@@ -168,6 +290,7 @@ export async function coachRevisionsWithAI(params: {
   topicForCards: string;
   subjectName: string;
   studentClass: string;
+  language?: string;
   model: string;
 }): Promise<{
   recommendations: {
@@ -193,3 +316,106 @@ export async function coachRevisionsWithAI(params: {
   }>('/api/ai/revision-coach', params);
   return data.coach;
 }
+
+export async function generateExamPrepPlanWithAI(params: {
+  examName: string;
+  subjectName: string;
+  examDate: string;
+  syllabusHint: string;
+  studentClass: string;
+  board: string;
+  language?: string;
+  model: string;
+}): Promise<{
+  chapters: { name: string; priority: SubjectPriority; notes: string }[];
+  recommendations: string[];
+}> {
+  const data = await postJson<{
+    roadmap: {
+      chapters: { name: string; priority: SubjectPriority; notes: string }[];
+      recommendations: string[];
+    };
+  }>('/api/ai/exam-prep-plan', params);
+  return data.roadmap;
+}
+
+export async function breakdownHomeworkWithAI(params: {
+  title: string;
+  subjectName: string;
+  chapter: string;
+  description: string;
+  studentClass: string;
+  language?: string;
+  model: string;
+}): Promise<{ steps: string[]; strategyTip: string }> {
+  const data = await postJson<{ breakdown: { steps: string[]; strategyTip: string } }>(
+    '/api/ai/homework-breakdown',
+    params
+  );
+  return data.breakdown;
+}
+
+export async function fetchSubjectIntelligenceWithAI(params: {
+  subjectSnapshot: Record<string, unknown>;
+  studentClass: string;
+  board: string;
+  language?: string;
+  model: string;
+}): Promise<{
+  assessment: string;
+  chapterPriorities: string[];
+  studyTips: string[];
+  missingDataNote: string;
+}> {
+  const data = await postJson<{
+    intelligence: {
+      assessment: string;
+      chapterPriorities: string[];
+      studyTips: string[];
+      missingDataNote: string;
+    };
+  }>('/api/ai/subject-intelligence', params);
+  return data.intelligence;
+}
+
+export interface AIMistakeCoaching {
+  conceptGap: string;
+  whyItHappens: string;
+  stepByStepFix: string[];
+  memoryHook: string;
+  practiceTip: string;
+}
+
+export async function fetchMistakeCoachWithAI(params: {
+  mistake: Record<string, unknown>;
+  studentContext: Record<string, unknown>;
+  model: string;
+}): Promise<AIMistakeCoaching> {
+  const data = await postJson<{ coaching: AIMistakeCoaching }>('/api/ai/mistake-coach', params);
+  return data.coaching;
+}
+
+export interface AICareerPathway {
+  title: string;
+  streamFit: string;
+  whyItFits: string;
+  coreSubjects: string[];
+  starterSkills: string[];
+  firstStepThisMonth: string;
+}
+
+export interface AICareerExplorationResponse {
+  summary: string;
+  pathways: AICareerPathway[];
+  guidanceNote: string;
+}
+
+export async function exploreCareersWithAI(params: {
+  studentProfile: Record<string, unknown>;
+  focusQuestion?: string;
+  model: string;
+}): Promise<AICareerExplorationResponse> {
+  const data = await postJson<{ exploration: AICareerExplorationResponse }>('/api/ai/career-explore', params);
+  return data.exploration;
+}
+

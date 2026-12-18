@@ -3,12 +3,18 @@ import {
   AIPerformanceAnalysis,
   ChatConversation,
   ChatMessage,
+  DailyQuizAttempt,
+  DailyScheduleSession,
   DsaProgressRecord,
   ExamAttempt,
+  ExamPrepPlan,
   ExamRecord,
   FlashcardItem,
   FocusSessionRecord,
+  HomeworkItem,
   LearningProgressRecord,
+  MarksheetInsight,
+  MistakeEntry,
   NavSection,
   NoteDocument,
   PlannerTask,
@@ -16,6 +22,7 @@ import {
   SmartAlert,
   StudentProfile,
   StudyEntry,
+  StudyPlanRecord,
   StudySprintBackup,
   SubjectItem,
   ThemeMode,
@@ -25,26 +32,34 @@ import {
   WorksheetRecord,
 } from '../types/studysprint';
 import { addDays, getTodayStr, parseLocalDate } from '../utils/date';
+import { sanitizeCsvCell, sanitizeRichHtml } from '../utils/htmlSanitizer';
 import {
   clearWorkspaceStorage,
+  DEFAULT_AVATAR_CONFIG,
   DEFAULT_PROFILE,
   DEFAULT_SUBJECTS,
   downloadTextFile,
   generateId,
   getInitialSidebarCollapsed,
   getInitialTheme,
+  getOrCreateGuestId,
   loadWorkspaceFromStorage,
   PersistedWorkspaceState,
   saveSidebarCollapsed,
   saveThemePreference,
+  saveWelcomeDismissed,
   saveWorkspaceToStorage,
   validateBackupPayload,
 } from '../utils/storage';
+import { getPathForSection, normalizePathname, resolveRouteFromPath } from '../utils/routing';
 import {
   computeBadges,
+  computeMonthlyMinutes,
   computeRevisionStreak,
+  computeStrongestSubject,
   computeStudyStreak,
   computeSubjectStats,
+  computeTodayMinutes,
   computeWeakestSubjects,
   computeWeeklyProgress,
   generateSmartAlerts,
@@ -54,6 +69,13 @@ import {
 } from '../utils/analytics';
 import { SAMPLE_EXAMS, SAMPLE_WORKSHEETS } from '../data/learningData';
 import { AIStatusResponse, analyzePerformanceWithAI, fetchAIStatus } from '../services/aiClient';
+import {
+  AuthUser,
+  hasFirebaseConfig,
+  initAuthListener,
+  signInWithGoogle,
+  signOutGoogle,
+} from '../services/authClient';
 
 export interface ToastMessage {
   id: string;
@@ -64,16 +86,30 @@ export interface ToastMessage {
 export interface StudyEntryInput {
   date: string;
   subjectId: string;
+  chapter?: string;
   topic: string;
   minutes: number;
+  startTime?: string;
+  endTime?: string;
+  activityType?: 'study' | 'practice';
   confidence: number;
   source?: 'manual' | 'focus';
   notes?: string;
   allowDuplicate?: boolean;
 }
 
+export type StartupPhase = 'initializing' | 'restoring' | 'ready' | 'error';
+
 interface StudyContextValue {
   hydrated: boolean;
+  startupPhase: StartupPhase;
+  initError: string | null;
+  storageWarning: string | null;
+  dismissStorageWarning: () => void;
+  retryInitialization: () => void;
+  guestId: string;
+  notFoundPath: string | null;
+  clearNotFound: () => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   activeSection: NavSection;
@@ -82,6 +118,20 @@ interface StudyContextValue {
   setSidebarCollapsed: (v: boolean) => void;
   globalSearch: string;
   setGlobalSearch: (v: string) => void;
+
+  // Optional Authentication (Guest Mode always works without login)
+  authUser: AuthUser | null;
+  authLoading: boolean;
+  firebaseAuthAvailable: boolean;
+  welcomeOpen: boolean;
+  setWelcomeOpen: (v: boolean) => void;
+  continueAsGuest: () => void;
+  signInGoogle: () => Promise<boolean>;
+  logoutAccount: () => Promise<void>;
+
+  // Browser Fullscreen API
+  isFullscreen: boolean;
+  toggleFullscreen: () => Promise<void>;
 
   aiStatus: AIStatusResponse;
   refreshAIStatus: () => Promise<void>;
@@ -108,6 +158,28 @@ interface StudyContextValue {
   togglePlannerTask: (id: string) => void;
   deletePlannerTask: (id: string) => void;
 
+  dailySessions: DailyScheduleSession[];
+  addDailySession: (session: Omit<DailyScheduleSession, 'id'>) => DailyScheduleSession;
+  addDailySessionsBatch: (sessions: Omit<DailyScheduleSession, 'id'>[], replaceDates?: string[]) => void;
+  updateDailySession: (id: string, patch: Partial<DailyScheduleSession>) => void;
+  toggleDailySessionComplete: (id: string) => void;
+  deleteDailySession: (id: string) => void;
+
+  studyPlans: StudyPlanRecord[];
+  addStudyPlan: (plan: Omit<StudyPlanRecord, 'id' | 'createdAt'>) => StudyPlanRecord;
+  deleteStudyPlan: (id: string) => void;
+
+  homeworkItems: HomeworkItem[];
+  addHomeworkItem: (item: Omit<HomeworkItem, 'id' | 'createdAt' | 'completed'>) => HomeworkItem;
+  updateHomeworkItem: (id: string, patch: Partial<HomeworkItem>) => void;
+  toggleHomeworkComplete: (id: string) => void;
+  deleteHomeworkItem: (id: string) => void;
+
+  examPrepPlans: ExamPrepPlan[];
+  addExamPrepPlan: (plan: Omit<ExamPrepPlan, 'id' | 'createdAt'>) => ExamPrepPlan;
+  updateExamPrepPlan: (id: string, patch: Partial<ExamPrepPlan>) => void;
+  deleteExamPrepPlan: (id: string) => void;
+
   timetableSlots: TimetableSlot[];
   addTimetableSlot: (slot: Omit<TimetableSlot, 'id'>) => void;
   updateTimetableSlot: (id: string, patch: Partial<TimetableSlot>) => void;
@@ -115,7 +187,7 @@ interface StudyContextValue {
   replaceTimetableSlots: (slots: Omit<TimetableSlot, 'id'>[]) => void;
 
   notesDocs: NoteDocument[];
-  createNoteDoc: (title?: string, folder?: string) => NoteDocument;
+  createNoteDoc: (title?: string, folder?: string, subjectId?: string, chapter?: string) => NoteDocument;
   updateNoteDoc: (id: string, patch: Partial<NoteDocument>) => void;
   duplicateNoteDoc: (id: string) => NoteDocument | null;
   deleteNoteDoc: (id: string) => void;
@@ -128,8 +200,23 @@ interface StudyContextValue {
   exams: ExamRecord[];
   addExam: (exam: Omit<ExamRecord, 'id' | 'createdAt' | 'attempts'>) => ExamRecord;
   deleteExam: (id: string) => void;
-  submitExamAttempt: (examId: string, attempt: Omit<ExamAttempt, 'id'>) => void;
+  deleteExamAttempt: (examId: string, attemptId: string) => void;
+  submitExamAttempt: (examId: string, attempt: Omit<ExamAttempt, 'id'>) => ExamAttempt;
   updateExamManualMarks: (examId: string, attemptId: string, manualMarks: Record<string, number>) => void;
+  saveAttemptMarksheetInsight: (examId: string, attemptId: string, insight: MarksheetInsight) => void;
+
+  selectedMarksheetRef: { examId: string; attemptId: string; animateOpen: boolean; returnSection?: NavSection } | null;
+  openMarksheet: (examId: string, attemptId: string, animateOpen?: boolean, returnSection?: NavSection) => void;
+  clearSelectedMarksheet: () => void;
+
+  dailyQuizAttempts: DailyQuizAttempt[];
+  submitDailyQuizAttempt: (attempt: Omit<DailyQuizAttempt, 'id'>) => DailyQuizAttempt;
+  deleteDailyQuizAttempt: (id: string) => void;
+
+  mistakeNotebook: MistakeEntry[];
+  addMistakesToNotebook: (entries: Omit<MistakeEntry, 'id' | 'recordedAt' | 'retryCount' | 'mastered'>[]) => void;
+  markMistakePracticed: (id: string, mastered: boolean) => void;
+  deleteMistakeEntry: (id: string) => void;
 
   worksheets: WorksheetRecord[];
   addWorksheet: (ws: Omit<WorksheetRecord, 'id' | 'createdAt' | 'attempts'>) => void;
@@ -162,14 +249,18 @@ interface StudyContextValue {
   chatConversations: ChatConversation[];
   createChatConversation: (subjectFocus?: string) => ChatConversation;
   appendChatMessages: (convId: string, messages: Omit<ChatMessage, 'id' | 'createdAt'>[], titleOverride?: string) => void;
+  replaceLastAssistantMessage: (convId: string, content: string) => void;
   clearChatConversation: (convId: string) => void;
   deleteChatConversation: (convId: string) => void;
 
   // Derived analytics
+  todayMinutes: number;
+  monthlyMinutes: number;
   weeklyProgress: ReturnType<typeof computeWeeklyProgress>;
   studyStreak: number;
   revisionStreak: number;
   subjectStats: SubjectStats[];
+  strongestSubject: SubjectStats | null;
   weakestSubjects: WeakestSubjectResult;
   smartAlerts: SmartAlert[];
   activeAlerts: SmartAlert[];
@@ -194,18 +285,48 @@ interface StudyContextValue {
   exportBackupJson: () => void;
   exportStudyLogsCsv: () => void;
   importBackupJson: (raw: unknown) => { ok: boolean; error?: string };
+  hasSampleData: boolean;
   loadSampleDemoWeek: () => void;
+  clearSampleDemoData: () => void;
   resetAllData: () => Promise<void>;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
 
 export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initialRoute = useMemo(
+    () =>
+      resolveRouteFromPath(
+        typeof window !== 'undefined' ? window.location.pathname : '/'
+      ),
+    []
+  );
+
   const [hydrated, setHydrated] = useState(false);
+  const [startupPhase, setStartupPhase] = useState<StartupPhase>('initializing');
+  const [initError, setInitError] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [initNonce, setInitNonce] = useState(0);
+  const [guestId] = useState<string>(getOrCreateGuestId);
+
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
-  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [activeSection, setActiveSectionState] = useState<NavSection>(
+    initialRoute.kind === 'app' ? initialRoute.section : 'dashboard'
+  );
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(
+    initialRoute.kind === 'not_found' ? initialRoute.path : null
+  );
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(getInitialSidebarCollapsed);
   const [globalSearch, setGlobalSearch] = useState('');
+
+  // Auth & Fullscreen state — Dashboard is ALWAYS default entry (never auto-block on welcome screen)
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(() => !hasFirebaseConfig());
+  const [authLoading, setAuthLoading] = useState(false);
+  const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(initialRoute.kind === 'welcome');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
 
   const [aiStatus, setAiStatus] = useState<AIStatusResponse>({
     configured: false,
@@ -221,10 +342,22 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [subjects, setSubjects] = useState<SubjectItem[]>(DEFAULT_SUBJECTS);
   const [studyLogs, setStudyLogs] = useState<StudyEntry[]>([]);
   const [plannerTasks, setPlannerTasks] = useState<PlannerTask[]>([]);
+  const [dailySessions, setDailySessions] = useState<DailyScheduleSession[]>([]);
+  const [studyPlans, setStudyPlans] = useState<StudyPlanRecord[]>([]);
+  const [homeworkItems, setHomeworkItems] = useState<HomeworkItem[]>([]);
+  const [examPrepPlans, setExamPrepPlans] = useState<ExamPrepPlan[]>([]);
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlot[]>([]);
   const [notesDocs, setNotesDocs] = useState<NoteDocument[]>([]);
   const [learningProgress, setLearningProgress] = useState<LearningProgressRecord[]>([]);
   const [exams, setExams] = useState<ExamRecord[]>(SAMPLE_EXAMS);
+  const [dailyQuizAttempts, setDailyQuizAttempts] = useState<DailyQuizAttempt[]>([]);
+  const [mistakeNotebook, setMistakeNotebook] = useState<MistakeEntry[]>([]);
+  const [selectedMarksheetRef, setSelectedMarksheetRef] = useState<{
+    examId: string;
+    attemptId: string;
+    animateOpen: boolean;
+    returnSection?: NavSection;
+  } | null>(null);
   const [worksheets, setWorksheets] = useState<WorksheetRecord[]>(SAMPLE_WORKSHEETS);
   const [revisions, setRevisions] = useState<RevisionItem[]>([]);
   const [flashcards, setFlashcards] = useState<FlashcardItem[]>([]);
@@ -239,6 +372,70 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const lastSubmitRef = useRef<{ signature: string; time: number } | null>(null);
+  const loadedScopeRef = useRef<string | null>(null);
+
+  const activeScope = authUser?.uid || 'guest';
+
+  const setActiveSection = useCallback((section: NavSection) => {
+    setNotFoundPath(null);
+    setWelcomeOpenState(false);
+    setActiveSectionState(section);
+    if (typeof window !== 'undefined') {
+      const targetPath = getPathForSection(section);
+      const currentPath = normalizePathname(window.location.pathname);
+      if (currentPath !== targetPath) {
+        window.history.pushState({ section }, '', targetPath);
+      }
+    }
+  }, []);
+
+  const setWelcomeOpen = useCallback(
+    (open: boolean) => {
+      setWelcomeOpenState(open);
+      if (typeof window !== 'undefined') {
+        if (open) {
+          if (normalizePathname(window.location.pathname) !== '/welcome') {
+            window.history.pushState({ welcome: true }, '', '/welcome');
+          }
+        } else {
+          setNotFoundPath(null);
+          const targetPath = getPathForSection(activeSection);
+          if (
+            normalizePathname(window.location.pathname) === '/welcome' ||
+            normalizePathname(window.location.pathname) === '/login'
+          ) {
+            window.history.pushState({ section: activeSection }, '', targetPath);
+          }
+        }
+      }
+    },
+    [activeSection]
+  );
+
+  const clearNotFound = useCallback(() => {
+    setActiveSection('dashboard');
+  }, [setActiveSection]);
+
+  // Browser Back/Forward synchronization
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const resolved = resolveRouteFromPath(window.location.pathname);
+      if (resolved.kind === 'welcome') {
+        setNotFoundPath(null);
+        setWelcomeOpenState(true);
+      } else if (resolved.kind === 'not_found') {
+        setWelcomeOpenState(false);
+        setNotFoundPath(resolved.path);
+      } else {
+        setNotFoundPath(null);
+        setWelcomeOpenState(false);
+        setActiveSectionState(resolved.section);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const pushToast = useCallback((type: ToastMessage['type'], text: string) => {
     const id = generateId('toast');
@@ -247,6 +444,118 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3600);
   }, []);
+
+  const dismissStorageWarning = useCallback(() => {
+    setStorageWarning(null);
+  }, []);
+
+  const retryInitialization = useCallback(() => {
+    loadedScopeRef.current = null;
+    setInitError(null);
+    setStartupPhase('initializing');
+    setHydrated(false);
+    setInitNonce((n) => n + 1);
+  }, []);
+
+  // Optional Firebase Auth Listener with safety timeout so offline browsers never hang
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 1000);
+
+    const unsubscribe = initAuthListener((user) => {
+      window.clearTimeout(timeoutId);
+      setAuthUser(user);
+      setAuthReady(true);
+      if (user) {
+        setProfile((prev) => {
+          if (!prev.name || prev.name === 'Student') {
+            return { ...prev, name: user.displayName || prev.name };
+          }
+          return prev;
+        });
+      }
+    });
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      unsubscribe();
+    };
+  }, []);
+
+  const continueAsGuest = useCallback(() => {
+    saveWelcomeDismissed(true);
+    setWelcomeOpen(false);
+    setActiveSection('dashboard');
+    pushToast('info', 'Guest Mode active — all study records stay saved locally on this device.');
+  }, [pushToast, setActiveSection, setWelcomeOpen]);
+
+  const signInGoogle = useCallback(async () => {
+    setAuthLoading(true);
+    try {
+      const user = await signInWithGoogle();
+      setAuthUser(user);
+      saveWelcomeDismissed(true);
+      setWelcomeOpen(false);
+      setProfile((prev) =>
+        !prev.name || prev.name === 'Student' ? { ...prev, name: user.displayName } : prev
+      );
+      pushToast('success', `Signed in as ${user.displayName}`);
+      return true;
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Google sign-in failed');
+      return false;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [pushToast, setWelcomeOpen]);
+
+  const logoutAccount = useCallback(async () => {
+    await signOutGoogle();
+    setAuthUser(null);
+    setWelcomeOpenState(false);
+    setActiveSection('dashboard');
+    pushToast('info', 'Returned to Guest Mode. Your guest workspace remains intact on this device.');
+  }, [pushToast, setActiveSection]);
+
+  // Browser Fullscreen API Listener + Shortcut (Shift+F)
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        if (!document.documentElement.requestFullscreen) {
+          pushToast('info', 'Fullscreen mode is not supported by this browser frame.');
+          return;
+        }
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      pushToast('info', 'Browser prevented entering fullscreen in this embedded preview window.');
+    }
+  }, [pushToast]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target as HTMLElement)?.isContentEditable) {
+        return;
+      }
+      if (e.shiftKey && (e.key === 'F' || e.key === 'f')) {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [toggleFullscreen]);
 
   const refreshAIStatus = useCallback(async () => {
     try {
@@ -273,10 +582,17 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        theme === 'amoled' ? '#000000' : theme === 'dark' ? '#0b0f19' : '#f6f8fc'
+        theme === 'amoled' ? '#000000' : theme === 'light' ? '#FFFFFF' : '#080B14'
       );
     }
   }, [theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const lang = profile.language === 'Hindi' || profile.language === 'Hinglish' ? profile.language : 'English';
+    root.lang = lang === 'Hindi' ? 'hi' : 'en';
+    root.dataset.lang = lang;
+  }, [profile.language]);
 
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
@@ -289,46 +605,99 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   useEffect(() => {
+    if (!authReady) return;
     let active = true;
-    loadWorkspaceFromStorage().then((saved) => {
-      if (!active) return;
-      if (saved) {
-        setProfile({ ...DEFAULT_PROFILE, ...saved.profile });
-        setSubjects(saved.subjects?.length ? saved.subjects : DEFAULT_SUBJECTS);
-        setStudyLogs(saved.studyLogs || []);
-        setPlannerTasks(saved.plannerTasks || []);
-        setTimetableSlots(saved.timetableSlots || []);
-        setNotesDocs(saved.notesDocs || []);
-        setLearningProgress(saved.learningProgress || []);
-        setExams(saved.exams?.length ? saved.exams : SAMPLE_EXAMS);
-        setWorksheets(saved.worksheets?.length ? saved.worksheets : SAMPLE_WORKSHEETS);
-        setRevisions(saved.revisions || []);
-        setFlashcards(saved.flashcards || []);
-        setFocusSessions(saved.focusSessions || []);
-        setDsaProgress(saved.dsaProgress || []);
-        setChatConversations(saved.chatConversations || []);
-        setDismissedAlerts(saved.dismissedAlerts || []);
-        if (!saved.profile?.onboardingCompleted) {
-          setOnboardingOpen(true);
+    setStartupPhase('restoring');
+    setHydrated(false);
+    setInitError(null);
+
+    loadWorkspaceFromStorage(activeScope)
+      .then(({ data: saved, storageWarning: warning }) => {
+        if (!active) return;
+        setStorageWarning(warning);
+        if (saved) {
+          setProfile({
+            ...DEFAULT_PROFILE,
+            ...saved.profile,
+            avatarConfig: {
+              ...DEFAULT_AVATAR_CONFIG,
+              ...(saved.profile?.avatarConfig || {}),
+            },
+          });
+          setSubjects(saved.subjects?.length ? saved.subjects : DEFAULT_SUBJECTS);
+          setStudyLogs(saved.studyLogs || []);
+          setPlannerTasks(saved.plannerTasks || []);
+          setDailySessions(saved.dailySessions || []);
+          setStudyPlans(saved.studyPlans || []);
+          setHomeworkItems(saved.homeworkItems || []);
+          setExamPrepPlans(saved.examPrepPlans || []);
+          setTimetableSlots(saved.timetableSlots || []);
+          setNotesDocs(saved.notesDocs || []);
+          setLearningProgress(saved.learningProgress || []);
+          setExams(saved.exams?.length ? saved.exams : SAMPLE_EXAMS);
+          setDailyQuizAttempts(saved.dailyQuizAttempts || []);
+          setMistakeNotebook(saved.mistakeNotebook || []);
+          setWorksheets(saved.worksheets?.length ? saved.worksheets : SAMPLE_WORKSHEETS);
+          setRevisions(saved.revisions || []);
+          setFlashcards(saved.flashcards || []);
+          setFocusSessions(saved.focusSessions || []);
+          setDsaProgress(saved.dsaProgress || []);
+          setChatConversations(saved.chatConversations || []);
+          setDismissedAlerts(saved.dismissedAlerts || []);
+        } else {
+          // Initialize clean scoped workspace without deleting other scopes
+          setProfile({
+            ...DEFAULT_PROFILE,
+            name: authUser?.displayName || DEFAULT_PROFILE.name,
+          });
+          setSubjects(DEFAULT_SUBJECTS);
+          setStudyLogs([]);
+          setPlannerTasks([]);
+          setDailySessions([]);
+          setStudyPlans([]);
+          setHomeworkItems([]);
+          setExamPrepPlans([]);
+          setTimetableSlots([]);
+          setNotesDocs([]);
+          setLearningProgress([]);
+          setExams(SAMPLE_EXAMS);
+          setDailyQuizAttempts([]);
+          setMistakeNotebook([]);
+          setWorksheets(SAMPLE_WORKSHEETS);
+          setRevisions([]);
+          setFlashcards([]);
+          setFocusSessions([]);
+          setDsaProgress([]);
+          setChatConversations([]);
+          setDismissedAlerts([]);
         }
-      } else {
-        setOnboardingOpen(true);
-      }
-      setHydrated(true);
-    });
+        loadedScopeRef.current = activeScope;
+        setStartupPhase('ready');
+        setHydrated(true);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setInitError(err instanceof Error ? err.message : 'Unable to restore local study workspace.');
+        setStartupPhase('error');
+      });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [authReady, activeScope, authUser?.displayName, initNonce]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || loadedScopeRef.current !== activeScope) return;
     const snapshot: PersistedWorkspaceState = {
-      schemaVersion: 1,
+      schemaVersion: 3,
       profile,
       subjects,
       studyLogs,
       plannerTasks,
+      dailySessions,
+      studyPlans,
+      homeworkItems,
+      examPrepPlans,
       timetableSlots,
       notesDocs,
       learningProgress,
@@ -339,18 +708,29 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       dsaProgress,
       chatConversations,
       flashcards,
+      dailyQuizAttempts,
+      mistakeNotebook,
       dismissedAlerts,
     };
     const handle = setTimeout(() => {
-      saveWorkspaceToStorage(snapshot);
+      saveWorkspaceToStorage(snapshot, activeScope).then((ok) => {
+        if (!ok) {
+          setStorageWarning('Changes could not be saved automatically to browser storage.');
+        }
+      });
     }, 120);
     return () => clearTimeout(handle);
   }, [
     hydrated,
+    activeScope,
     profile,
     subjects,
     studyLogs,
     plannerTasks,
+    dailySessions,
+    studyPlans,
+    homeworkItems,
+    examPrepPlans,
     timetableSlots,
     notesDocs,
     learningProgress,
@@ -361,6 +741,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     dsaProgress,
     chatConversations,
     flashcards,
+    dailyQuizAttempts,
+    mistakeNotebook,
     dismissedAlerts,
   ]);
 
@@ -383,6 +765,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (patch.name) {
       setStudyLogs((prev) =>
         prev.map((l) => (l.subjectId === id ? { ...l, subjectName: patch.name! } : l))
+      );
+      setDailySessions((prev) =>
+        prev.map((d) => (d.subjectId === id ? { ...d, subjectName: patch.name! } : d))
+      );
+      setHomeworkItems((prev) =>
+        prev.map((h) => (h.subjectId === id ? { ...h, subjectName: patch.name! } : h))
       );
     }
   }, []);
@@ -465,8 +853,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: input.date,
         subjectId: subject.id,
         subjectName: subject.name,
+        chapter: input.chapter?.trim() || undefined,
         topic: input.topic.trim(),
         minutes: Math.round(input.minutes),
+        startTime: input.startTime?.trim() || undefined,
+        endTime: input.endTime?.trim() || undefined,
+        activityType: input.activityType || 'study',
         confidence: input.confidence,
         source: input.source || 'manual',
         notes: input.notes?.trim() || undefined,
@@ -494,8 +886,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 date: input.date,
                 subjectId: subject.id,
                 subjectName: subject.name,
+                chapter: input.chapter?.trim() || undefined,
                 topic: input.topic.trim(),
                 minutes: Math.round(input.minutes),
+                startTime: input.startTime?.trim() || undefined,
+                endTime: input.endTime?.trim() || undefined,
+                activityType: input.activityType || l.activityType || 'study',
                 confidence: input.confidence,
                 notes: input.notes?.trim() || undefined,
                 updatedAt: Date.now(),
@@ -546,6 +942,99 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPlannerTasks((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Daily Schedule Sessions
+  const addDailySession = useCallback((session: Omit<DailyScheduleSession, 'id'>) => {
+    const rec: DailyScheduleSession = { ...session, id: generateId('dsess') };
+    setDailySessions((prev) => [...prev, rec]);
+    return rec;
+  }, []);
+
+  const addDailySessionsBatch = useCallback(
+    (sessions: Omit<DailyScheduleSession, 'id'>[], replaceDates?: string[]) => {
+      const replaceSet = replaceDates ? new Set(replaceDates) : null;
+      const created = sessions.map((s) => ({ ...s, id: generateId('dsess') }));
+      setDailySessions((prev) => {
+        const filtered = replaceSet ? prev.filter((p) => !replaceSet.has(p.date)) : prev;
+        return [...filtered, ...created];
+      });
+    },
+    []
+  );
+
+  const updateDailySession = useCallback((id: string, patch: Partial<DailyScheduleSession>) => {
+    setDailySessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }, []);
+
+  const toggleDailySessionComplete = useCallback((id: string) => {
+    setDailySessions((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? { ...s, completed: !s.completed, completedAt: !s.completed ? Date.now() : undefined }
+          : s
+      )
+    );
+  }, []);
+
+  const deleteDailySession = useCallback((id: string) => {
+    setDailySessions((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  // Study Plan Records
+  const addStudyPlan = useCallback((plan: Omit<StudyPlanRecord, 'id' | 'createdAt'>) => {
+    const rec: StudyPlanRecord = { ...plan, id: generateId('plan'), createdAt: Date.now() };
+    setStudyPlans((prev) => [rec, ...prev]);
+    return rec;
+  }, []);
+
+  const deleteStudyPlan = useCallback((id: string) => {
+    setStudyPlans((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  // Homework Items
+  const addHomeworkItem = useCallback((item: Omit<HomeworkItem, 'id' | 'createdAt' | 'completed'>) => {
+    const rec: HomeworkItem = {
+      ...item,
+      id: generateId('hw'),
+      completed: false,
+      createdAt: Date.now(),
+    };
+    setHomeworkItems((prev) => [rec, ...prev]);
+    return rec;
+  }, []);
+
+  const updateHomeworkItem = useCallback((id: string, patch: Partial<HomeworkItem>) => {
+    setHomeworkItems((prev) => prev.map((h) => (h.id === id ? { ...h, ...patch } : h)));
+  }, []);
+
+  const toggleHomeworkComplete = useCallback((id: string) => {
+    setHomeworkItems((prev) =>
+      prev.map((h) =>
+        h.id === id
+          ? { ...h, completed: !h.completed, completedAt: !h.completed ? Date.now() : undefined }
+          : h
+      )
+    );
+  }, []);
+
+  const deleteHomeworkItem = useCallback((id: string) => {
+    setHomeworkItems((prev) => prev.filter((h) => h.id !== id));
+  }, []);
+
+  // Exam Prep Plans
+  const addExamPrepPlan = useCallback((plan: Omit<ExamPrepPlan, 'id' | 'createdAt'>) => {
+    const rec: ExamPrepPlan = { ...plan, id: generateId('eprep'), createdAt: Date.now() };
+    setExamPrepPlans((prev) => [rec, ...prev]);
+    return rec;
+  }, []);
+
+  const updateExamPrepPlan = useCallback((id: string, patch: Partial<ExamPrepPlan>) => {
+    setExamPrepPlans((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }, []);
+
+  const deleteExamPrepPlan = useCallback((id: string) => {
+    setExamPrepPlans((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
   const addTimetableSlot = useCallback((slot: Omit<TimetableSlot, 'id'>) => {
     setTimetableSlots((prev) => [...prev, { ...slot, id: generateId('slot') }]);
   }, []);
@@ -562,26 +1051,32 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setTimetableSlots(slots.map((s) => ({ ...s, id: generateId('slot') })));
   }, []);
 
-  const createNoteDoc = useCallback((title = 'Untitled Study Note', folder = 'General') => {
-    const now = Date.now();
-    const doc: NoteDocument = {
-      id: generateId('doc'),
-      title,
-      folder,
-      bookmarked: false,
-      pages: [
-        {
-          id: generateId('page'),
-          htmlContent: '<p>Start writing structured notes, formulas, or insert diagrams here...</p>',
-          layout: 'standard',
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-    setNotesDocs((prev) => [doc, ...prev]);
-    return doc;
-  }, []);
+  const createNoteDoc = useCallback(
+    (title = 'Untitled Study Note', folder = 'General', subjectId?: string, chapter?: string) => {
+      const now = Date.now();
+      const doc: NoteDocument = {
+        id: generateId('doc'),
+        title,
+        folder,
+        subjectId,
+        chapter,
+        pinned: false,
+        bookmarked: false,
+        pages: [
+          {
+            id: generateId('page'),
+            htmlContent: '<p>Start writing structured notes, formulas, or insert diagrams here...</p>',
+            layout: 'standard',
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      };
+      setNotesDocs((prev) => [doc, ...prev]);
+      return doc;
+    },
+    []
+  );
 
   const updateNoteDoc = useCallback((id: string, patch: Partial<NoteDocument>) => {
     setNotesDocs((prev) =>
@@ -705,14 +1200,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setExams((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
-  const submitExamAttempt = useCallback((examId: string, attempt: Omit<ExamAttempt, 'id'>) => {
+  const deleteExamAttempt = useCallback((examId: string, attemptId: string) => {
     setExams((prev) =>
       prev.map((e) =>
-        e.id === examId
-          ? { ...e, attempts: [...e.attempts, { ...attempt, id: generateId('att') }] }
-          : e
+        e.id === examId ? { ...e, attempts: e.attempts.filter((a) => a.id !== attemptId) } : e
       )
     );
+  }, []);
+
+  const submitExamAttempt = useCallback((examId: string, attempt: Omit<ExamAttempt, 'id'>) => {
+    const created: ExamAttempt = { ...attempt, id: generateId('att') };
+    setExams((prev) =>
+      prev.map((e) => (e.id === examId ? { ...e, attempts: [...e.attempts, created] } : e))
+    );
+    return created;
   }, []);
 
   const updateExamManualMarks = useCallback(
@@ -737,6 +1238,91 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     []
   );
+
+  const saveAttemptMarksheetInsight = useCallback(
+    (examId: string, attemptId: string, insight: MarksheetInsight) => {
+      setExams((prev) =>
+        prev.map((e) =>
+          e.id === examId
+            ? {
+                ...e,
+                attempts: e.attempts.map((a) =>
+                  a.id === attemptId ? { ...a, marksheetInsight: insight } : a
+                ),
+              }
+            : e
+        )
+      );
+    },
+    []
+  );
+
+  const openMarksheet = useCallback(
+    (examId: string, attemptId: string, animateOpen = true, returnSection?: NavSection) => {
+      setSelectedMarksheetRef({ examId, attemptId, animateOpen, returnSection });
+      setActiveSection('marksheets');
+    },
+    []
+  );
+
+  const clearSelectedMarksheet = useCallback(() => {
+    setSelectedMarksheetRef(null);
+  }, []);
+
+  const submitDailyQuizAttempt = useCallback((attempt: Omit<DailyQuizAttempt, 'id'>) => {
+    const rec: DailyQuizAttempt = { ...attempt, id: generateId('dq') };
+    setDailyQuizAttempts((prev) => [rec, ...prev]);
+    return rec;
+  }, []);
+
+  const deleteDailyQuizAttempt = useCallback((id: string) => {
+    setDailyQuizAttempts((prev) => prev.filter((a) => a.id !== id));
+  }, []);
+
+  const addMistakesToNotebook = useCallback(
+    (entries: Omit<MistakeEntry, 'id' | 'recordedAt' | 'retryCount' | 'mastered'>[]) => {
+      if (entries.length === 0) return;
+      const now = Date.now();
+      setMistakeNotebook((prev) => {
+        const existingPrompts = new Set(prev.map((m) => `${m.subjectId}|${m.question.prompt.trim().toLowerCase()}`));
+        const fresh: MistakeEntry[] = [];
+        entries.forEach((e, idx) => {
+          const key = `${e.subjectId}|${e.question.prompt.trim().toLowerCase()}`;
+          if (!existingPrompts.has(key)) {
+            existingPrompts.add(key);
+            fresh.push({
+              ...e,
+              id: generateId('mist') + idx,
+              recordedAt: now + idx,
+              retryCount: 0,
+              mastered: false,
+            });
+          }
+        });
+        return [...fresh, ...prev];
+      });
+    },
+    []
+  );
+
+  const markMistakePracticed = useCallback((id: string, mastered: boolean) => {
+    setMistakeNotebook((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              retryCount: m.retryCount + 1,
+              mastered,
+              masteredAt: mastered ? Date.now() : undefined,
+            }
+          : m
+      )
+    );
+  }, []);
+
+  const deleteMistakeEntry = useCallback((id: string) => {
+    setMistakeNotebook((prev) => prev.filter((m) => m.id !== id));
+  }, []);
 
   const addWorksheet = useCallback((ws: Omit<WorksheetRecord, 'id' | 'createdAt' | 'attempts'>) => {
     setWorksheets((prev) => [
@@ -963,6 +1549,21 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
+  const replaceLastAssistantMessage = useCallback((convId: string, content: string) => {
+    const now = Date.now();
+    setChatConversations((prev) =>
+      prev.map((c) => {
+        if (c.id !== convId) return c;
+        const idx = [...c.messages].reverse().findIndex((m) => m.role === 'assistant');
+        if (idx === -1) return c;
+        const realIdx = c.messages.length - 1 - idx;
+        const updated = [...c.messages];
+        updated[realIdx] = { ...updated[realIdx], content, createdAt: now };
+        return { ...c, messages: updated, updatedAt: now };
+      })
+    );
+  }, []);
+
   const clearChatConversation = useCallback((convId: string) => {
     setChatConversations((prev) =>
       prev.map((c) => (c.id === convId ? { ...c, messages: [], updatedAt: Date.now() } : c))
@@ -974,6 +1575,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   // Derived analytics
+  const todayMinutes = useMemo(() => computeTodayMinutes(studyLogs), [studyLogs]);
+  const monthlyMinutes = useMemo(() => computeMonthlyMinutes(studyLogs), [studyLogs]);
   const weeklyProgress = useMemo(
     () => computeWeeklyProgress(studyLogs, profile.weeklyGoalHours),
     [studyLogs, profile.weeklyGoalHours]
@@ -987,6 +1590,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [subjects, studyLogs, revisions, exams]
   );
 
+  const strongestSubject = useMemo(() => computeStrongestSubject(subjectStats), [subjectStats]);
   const weakestSubjects = useMemo(() => computeWeakestSubjects(subjectStats), [subjectStats]);
 
   const smartAlerts = useMemo(
@@ -998,8 +1602,10 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         revisions,
         plannerTasks,
         exams,
+        homeworkItems,
+        examPrepPlans,
       }),
-    [profile, subjects, studyLogs, revisions, plannerTasks, exams]
+    [profile, subjects, studyLogs, revisions, plannerTasks, exams, homeworkItems, examPrepPlans]
   );
 
   const activeAlerts = useMemo(
@@ -1042,10 +1648,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAiPerformanceError(null);
     try {
       const snapshot = {
+        preferredName: profile.preferredName || profile.name,
         studentClass: profile.studentClass,
         board: profile.board,
+        academicYear: profile.academicSession,
         academicGoals: profile.academicGoals,
         targetExaminations: profile.targetExaminations,
+        favouriteSubject: profile.favouriteSubject,
+        mostDifficultSubject: profile.mostDifficultSubject,
+        subjectToImprove: profile.subjectToImprove,
+        strongTopics: profile.strongTopics,
+        strugglingTopics: profile.strugglingTopics,
+        preferredExplanationStyle: profile.preferredExplanationStyle,
+        preferredLanguage: profile.language,
+        learningFormats: profile.learningFormats,
         weeklyGoalHours: profile.weeklyGoalHours,
         weeklyCompletedHours: Number(weeklyProgress.completedHours.toFixed(2)),
         weeklyPercentage: weeklyProgress.percentage,
@@ -1063,6 +1679,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         })),
         overdueRevisions: revisions.filter((r) => !r.completed && r.nextDueDate < getTodayStr()).length,
         overdueTasks: plannerTasks.filter((t) => !t.completed && t.dueDate < getTodayStr()).length,
+        pendingHomework: homeworkItems.filter((h) => !h.completed).length,
       };
       const result = await analyzePerformanceWithAI({ snapshot, model: profile.aiModel });
       setAiPerformanceAnalysis(result);
@@ -1071,7 +1688,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } finally {
       setAiPerformanceLoading(false);
     }
-  }, [profile, weeklyProgress, studyStreak, studyLogs.length, subjectStats, revisions, plannerTasks]);
+  }, [profile, weeklyProgress, studyStreak, studyLogs.length, subjectStats, revisions, plannerTasks, homeworkItems]);
 
   const openAddEntryModal = useCallback(() => {
     setEditingEntry(null);
@@ -1090,13 +1707,17 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const exportBackupJson = useCallback(() => {
     const payload: StudySprintBackup = {
-      schemaVersion: 1,
+      schemaVersion: 3,
       exportedAt: new Date().toISOString(),
-      theme,
+      theme: 'light',
       profile,
       subjects,
       studyLogs,
       plannerTasks,
+      dailySessions,
+      studyPlans,
+      homeworkItems,
+      examPrepPlans,
       timetableSlots,
       notesDocs,
       learningProgress,
@@ -1107,6 +1728,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       dsaProgress,
       chatConversations,
       flashcards,
+      dailyQuizAttempts,
+      mistakeNotebook,
       dismissedAlerts,
     };
     downloadTextFile(
@@ -1116,11 +1739,14 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
     pushToast('success', 'Full backup JSON downloaded');
   }, [
-    theme,
     profile,
     subjects,
     studyLogs,
     plannerTasks,
+    dailySessions,
+    studyPlans,
+    homeworkItems,
+    examPrepPlans,
     timetableSlots,
     notesDocs,
     learningProgress,
@@ -1131,19 +1757,23 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     dsaProgress,
     chatConversations,
     flashcards,
+    dailyQuizAttempts,
+    mistakeNotebook,
     dismissedAlerts,
     pushToast,
   ]);
 
   const exportStudyLogsCsv = useCallback(() => {
-    const header = ['Date', 'Subject', 'Topic', 'Minutes', 'Confidence', 'Source'];
+    const header = ['Date', 'Subject', 'Chapter', 'Topic', 'Type', 'Minutes', 'Confidence', 'Source'];
     const rows = studyLogs.map((l) => [
-      l.date,
-      `"${l.subjectName.replace(/"/g, '""')}"`,
-      `"${l.topic.replace(/"/g, '""')}"`,
+      sanitizeCsvCell(l.date),
+      sanitizeCsvCell(l.subjectName),
+      sanitizeCsvCell(l.chapter || ''),
+      sanitizeCsvCell(l.topic),
+      sanitizeCsvCell(l.activityType || 'study'),
       String(l.minutes),
       String(l.confidence),
-      l.source,
+      sanitizeCsvCell(l.source),
     ]);
     const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     downloadTextFile(`studysprint-study-logs-${getTodayStr()}.csv`, csv, 'text/csv');
@@ -1155,17 +1785,36 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!validateBackupPayload(raw)) {
         return { ok: false, error: 'Invalid StudySprint backup file format.' };
       }
-      if (raw.theme === 'dark' || raw.theme === 'amoled' || raw.theme === 'light') {
-        setTheme(raw.theme);
-      }
-      setProfile({ ...DEFAULT_PROFILE, ...raw.profile });
+      setProfile({
+        ...DEFAULT_PROFILE,
+        ...raw.profile,
+        avatarConfig: {
+          ...DEFAULT_AVATAR_CONFIG,
+          ...(raw.profile?.avatarConfig || {}),
+        },
+      });
       setSubjects(raw.subjects.length ? raw.subjects : DEFAULT_SUBJECTS);
       setStudyLogs(raw.studyLogs || []);
       setPlannerTasks(raw.plannerTasks || []);
+      setDailySessions(raw.dailySessions || []);
+      setStudyPlans(raw.studyPlans || []);
+      setHomeworkItems(raw.homeworkItems || []);
+      setExamPrepPlans(raw.examPrepPlans || []);
       setTimetableSlots(raw.timetableSlots || []);
-      setNotesDocs(raw.notesDocs || []);
+      const sanitizedNotes = (raw.notesDocs || []).map((doc) => ({
+        ...doc,
+        pages: Array.isArray(doc.pages)
+          ? doc.pages.map((pg) => ({
+              ...pg,
+              htmlContent: sanitizeRichHtml(pg.htmlContent || ''),
+            }))
+          : [],
+      }));
+      setNotesDocs(sanitizedNotes);
       setLearningProgress(raw.learningProgress || []);
       setExams(raw.exams?.length ? raw.exams : SAMPLE_EXAMS);
+      setDailyQuizAttempts(raw.dailyQuizAttempts || []);
+      setMistakeNotebook(raw.mistakeNotebook || []);
       setWorksheets(raw.worksheets?.length ? raw.worksheets : SAMPLE_WORKSHEETS);
       setRevisions(raw.revisions || []);
       setFlashcards(raw.flashcards || []);
@@ -1176,7 +1825,17 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       pushToast('success', 'Backup restored successfully');
       return { ok: true };
     },
-    [setTheme, pushToast]
+    [pushToast]
+  );
+
+  const hasSampleData = useMemo(
+    () =>
+      studyLogs.some((l) => l.isSample) ||
+      homeworkItems.some((h) => h.isSample) ||
+      examPrepPlans.some((e) => e.isSample) ||
+      revisions.some((r) => r.isSample) ||
+      plannerTasks.some((t) => t.isSample),
+    [studyLogs, homeworkItems, examPrepPlans, revisions, plannerTasks]
   );
 
   const loadSampleDemoWeek = useCallback(() => {
@@ -1188,10 +1847,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: today,
         subjectId: 'sub-math',
         subjectName: 'Mathematics',
-        topic: 'Quadratic Equations',
+        topic: 'Quadratic Equations (Sample)',
         minutes: 75,
         confidence: 4,
         source: 'manual',
+        notes: 'Sample demonstration entry',
+        isSample: true,
         createdAt: now - 10000,
         updatedAt: now - 10000,
       },
@@ -1200,10 +1861,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: addDays(today, -1),
         subjectId: 'sub-phy',
         subjectName: 'Physics',
-        topic: 'Kinematics',
+        topic: 'Kinematics (Sample)',
         minutes: 60,
         confidence: 3,
         source: 'focus',
+        notes: 'Sample demonstration entry',
+        isSample: true,
         createdAt: now - 86400000,
         updatedAt: now - 86400000,
       },
@@ -1212,10 +1875,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: addDays(today, -2),
         subjectId: 'sub-cs',
         subjectName: 'Computer Science',
-        topic: 'Sorting Algorithms',
+        topic: 'Sorting Algorithms (Sample)',
         minutes: 90,
         confidence: 5,
         source: 'manual',
+        notes: 'Sample demonstration entry',
+        isSample: true,
         createdAt: now - 172800000,
         updatedAt: now - 172800000,
       },
@@ -1224,10 +1889,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: addDays(today, -4),
         subjectId: 'sub-chem',
         subjectName: 'Chemistry',
-        topic: 'Atomic Structure',
+        topic: 'Atomic Structure (Sample)',
         minutes: 45,
         confidence: 2,
         source: 'manual',
+        notes: 'Sample demonstration entry',
+        isSample: true,
         createdAt: now - 345600000,
         updatedAt: now - 345600000,
       },
@@ -1236,23 +1903,67 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         date: addDays(today, -5),
         subjectId: 'sub-math',
         subjectName: 'Mathematics',
-        topic: 'Trigonometry',
+        topic: 'Trigonometry (Sample)',
         minutes: 80,
         confidence: 4,
         source: 'manual',
+        notes: 'Sample demonstration entry',
+        isSample: true,
         createdAt: now - 432000000,
         updatedAt: now - 432000000,
       },
     ];
-    setStudyLogs((prev) => [...sampleLogs, ...prev]);
-    setRevisions((prev) =>
-      prev.length > 0
-        ? prev
+    // Preserve all real user entries by filtering out prior sample entries only and keeping real entries untouched
+    setStudyLogs((prev) => [...prev.filter((l) => !l.isSample), ...sampleLogs]);
+    setHomeworkItems((prev) => [
+      ...prev.filter((h) => !h.isSample),
+      ...(prev.some((h) => !h.isSample)
+        ? []
+        : [
+            {
+              id: generateId('hw'),
+              title: 'Solve NCERT Quadratic Equations Exercise 4.2 (Sample)',
+              subjectId: 'sub-math',
+              subjectName: 'Mathematics',
+              chapter: 'Quadratic Equations',
+              description: 'Sample assignment: Complete problems 1–10 with verification steps.',
+              dueDate: addDays(today, 1),
+              priority: 'high' as const,
+              completed: false,
+              isSample: true,
+              createdAt: now,
+            },
+          ]),
+    ]);
+    setExamPrepPlans((prev) => [
+      ...prev.filter((e) => !e.isSample),
+      ...(prev.some((e) => !e.isSample)
+        ? []
+        : [
+            {
+              id: generateId('eprep'),
+              examName: 'Unit Test 1 — Physics (Sample)',
+              subjectId: 'sub-phy',
+              subjectName: 'Physics',
+              examDate: addDays(today, 8),
+              chapters: [
+                { id: generateId('ch'), name: 'Motion in a Straight Line', completed: true, revised: false, priority: 'high' as const },
+                { id: generateId('ch'), name: 'Laws of Motion', completed: false, revised: false, priority: 'high' as const },
+              ],
+              isSample: true,
+              createdAt: now,
+            },
+          ]),
+    ]);
+    setRevisions((prev) => [
+      ...prev.filter((r) => !r.isSample),
+      ...(prev.some((r) => !r.isSample)
+        ? []
         : [
             {
               id: generateId('rev'),
               subjectId: 'sub-chem',
-              topic: 'Quantum Numbers & Orbitals',
+              topic: 'Quantum Numbers & Orbitals (Sample)',
               stageIndex: 1,
               intervals: [1, 3, 7, 14, 30],
               nextDueDate: today,
@@ -1260,51 +1971,74 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               history: [
                 { date: addDays(today, -3), stageIndex: 0, confidence: 3, completedAt: now - 259200000 },
               ],
+              isSample: true,
               createdAt: now - 345600000,
             },
-          ]
-    );
-    setPlannerTasks((prev) =>
-      prev.length > 0
-        ? prev
+          ]),
+    ]);
+    setPlannerTasks((prev) => [
+      ...prev.filter((t) => !t.isSample),
+      ...(prev.some((t) => !t.isSample)
+        ? []
         : [
             {
               id: generateId('task'),
-              title: 'Solve 15 Kinematics numericals',
+              title: 'Solve 15 Kinematics numericals (Sample)',
               subjectId: 'sub-phy',
               topic: 'Kinematics',
               dueDate: today,
-              priority: 'high',
+              priority: 'high' as const,
               plannedMinutes: 45,
               completed: false,
+              isSample: true,
               createdAt: now,
             },
             {
               id: generateId('task'),
-              title: 'Revise Periodic Trends notes',
+              title: 'Revise Periodic Trends notes (Sample)',
               subjectId: 'sub-chem',
               topic: 'Atomic Structure',
               dueDate: addDays(today, 1),
-              priority: 'medium',
+              priority: 'medium' as const,
               plannedMinutes: 30,
               completed: false,
+              isSample: true,
               createdAt: now,
             },
-          ]
-    );
-    pushToast('info', 'Loaded sample study records for demonstration');
+          ]),
+    ]);
+    pushToast('info', 'Loaded sample week (labeled as Sample; real entries preserved)');
+  }, [pushToast]);
+
+  const clearSampleDemoData = useCallback(() => {
+    setStudyLogs((prev) => prev.filter((l) => !l.isSample));
+    setHomeworkItems((prev) => prev.filter((h) => !h.isSample));
+    setExamPrepPlans((prev) => prev.filter((e) => !e.isSample));
+    setRevisions((prev) => prev.filter((r) => !r.isSample));
+    setPlannerTasks((prev) => prev.filter((t) => !t.isSample));
+    pushToast('info', 'Cleared sample demonstration data; real study records preserved');
   }, [pushToast]);
 
   const resetAllData = useCallback(async () => {
-    await clearWorkspaceStorage();
-    setProfile(DEFAULT_PROFILE);
+    await clearWorkspaceStorage(activeScope);
+    setProfile({
+      ...DEFAULT_PROFILE,
+      name: authUser?.displayName || DEFAULT_PROFILE.name,
+    });
     setSubjects(DEFAULT_SUBJECTS);
     setStudyLogs([]);
     setPlannerTasks([]);
+    setDailySessions([]);
+    setStudyPlans([]);
+    setHomeworkItems([]);
+    setExamPrepPlans([]);
     setTimetableSlots([]);
     setNotesDocs([]);
     setLearningProgress([]);
     setExams(SAMPLE_EXAMS);
+    setDailyQuizAttempts([]);
+    setMistakeNotebook([]);
+    setSelectedMarksheetRef(null);
     setWorksheets(SAMPLE_WORKSHEETS);
     setRevisions([]);
     setFlashcards([]);
@@ -1314,10 +2048,18 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setDismissedAlerts([]);
     setAiPerformanceAnalysis(null);
     pushToast('info', 'Application data reset to clean initial state');
-  }, [pushToast]);
+  }, [activeScope, authUser?.displayName, pushToast]);
 
   const value: StudyContextValue = {
     hydrated,
+    startupPhase,
+    initError,
+    storageWarning,
+    dismissStorageWarning,
+    retryInitialization,
+    guestId,
+    notFoundPath,
+    clearNotFound,
     theme,
     setTheme,
     activeSection,
@@ -1326,6 +2068,16 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSidebarCollapsed,
     globalSearch,
     setGlobalSearch,
+    authUser,
+    authLoading,
+    firebaseAuthAvailable: hasFirebaseConfig(),
+    welcomeOpen,
+    setWelcomeOpen,
+    continueAsGuest,
+    signInGoogle,
+    logoutAccount,
+    isFullscreen,
+    toggleFullscreen,
     aiStatus,
     refreshAIStatus,
     aiPerformanceAnalysis,
@@ -1347,6 +2099,24 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updatePlannerTask,
     togglePlannerTask,
     deletePlannerTask,
+    dailySessions,
+    addDailySession,
+    addDailySessionsBatch,
+    updateDailySession,
+    toggleDailySessionComplete,
+    deleteDailySession,
+    studyPlans,
+    addStudyPlan,
+    deleteStudyPlan,
+    homeworkItems,
+    addHomeworkItem,
+    updateHomeworkItem,
+    toggleHomeworkComplete,
+    deleteHomeworkItem,
+    examPrepPlans,
+    addExamPrepPlan,
+    updateExamPrepPlan,
+    deleteExamPrepPlan,
     timetableSlots,
     addTimetableSlot,
     updateTimetableSlot,
@@ -1364,8 +2134,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     exams,
     addExam,
     deleteExam,
+    deleteExamAttempt,
     submitExamAttempt,
     updateExamManualMarks,
+    saveAttemptMarksheetInsight,
+    selectedMarksheetRef,
+    openMarksheet,
+    clearSelectedMarksheet,
+    dailyQuizAttempts,
+    submitDailyQuizAttempt,
+    deleteDailyQuizAttempt,
+    mistakeNotebook,
+    addMistakesToNotebook,
+    markMistakePracticed,
+    deleteMistakeEntry,
     worksheets,
     addWorksheet,
     updateWorksheet,
@@ -1388,12 +2170,16 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     chatConversations,
     createChatConversation,
     appendChatMessages,
+    replaceLastAssistantMessage,
     clearChatConversation,
     deleteChatConversation,
+    todayMinutes,
+    monthlyMinutes,
     weeklyProgress,
     studyStreak,
     revisionStreak,
     subjectStats,
+    strongestSubject,
     weakestSubjects,
     smartAlerts,
     activeAlerts,
@@ -1413,7 +2199,9 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     exportBackupJson,
     exportStudyLogsCsv,
     importBackupJson,
+    hasSampleData,
     loadSampleDemoWeek,
+    clearSampleDemoData,
     resetAllData,
   };
 

@@ -4,19 +4,30 @@ export type NavSection =
   | 'dashboard'
   | 'assistant'
   | 'planner'
+  | 'history'
+  | 'subjects'
+  | 'notes'
+  | 'revisions'
+  | 'tests'
+  | 'daily-quiz'
+  | 'test-history'
+  | 'marksheets'
+  | 'mistakes'
+  | 'test-analytics'
+  | 'homework'
+  | 'exams'
+  | 'calendar'
+  | 'analytics'
+  | 'notifications'
+  | 'profile'
+  | 'settings'
   | 'timetable'
   | 'learning'
-  | 'notes'
   | 'periodic-table'
-  | 'tests'
   | 'worksheets'
-  | 'revisions'
   | 'focus'
   | 'calculator'
-  | 'dsa'
-  | 'analytics'
-  | 'profile'
-  | 'settings';
+  | 'dsa';
 
 export type SubjectPriority = 'high' | 'medium' | 'low';
 
@@ -26,6 +37,8 @@ export interface SubjectItem {
   color: string;
   priority: SubjectPriority;
   topics: string[];
+  chapters?: string[];
+  confidenceRating?: number; // 1..5 self baseline
   archived: boolean;
 }
 
@@ -68,23 +81,84 @@ export interface AIPerformanceAnalysis {
   generatedAt: number;
 }
 
+export interface GradeBand {
+  label: string;
+  minPercent: number;
+  remark: string;
+  colorHex: string;
+}
+
+export type AvatarStyle = 'scholar' | 'creator' | 'explorer' | 'minimal' | 'athlete';
+export type AvatarHairStyle = 'short' | 'wavy' | 'bob' | 'spiky' | 'curly' | 'bun' | 'parted';
+export type AvatarFaceStyle = 'oval' | 'round' | 'angular';
+export type AvatarEyeStyle = 'classic' | 'cheerful' | 'focused' | 'wink' | 'sparkle';
+export type AvatarClothingStyle = 'hoodie' | 'blazer' | 'tshirt' | 'sweater' | 'collared';
+export type AvatarAccessory = 'none' | 'glasses' | 'round_glasses' | 'headphones' | 'cap' | 'headband';
+export type AvatarTheme = 'sky' | 'indigo' | 'emerald' | 'sunset' | 'violet' | 'mint';
+export type AvatarFrameShape = 'circle' | 'rounded_square' | 'hexagon' | 'shield';
+
+export interface AvatarConfig {
+  style: AvatarStyle;
+  skinColor: string;
+  hairStyle: AvatarHairStyle;
+  hairColor: string;
+  faceStyle: AvatarFaceStyle;
+  eyes: AvatarEyeStyle;
+  clothing: AvatarClothingStyle;
+  clothingColor: string;
+  accessory: AvatarAccessory;
+  bgColor: string;
+  avatarTheme: AvatarTheme;
+  frameShape: AvatarFrameShape;
+}
+
+export type ExplanationStyle =
+  | 'step_by_step'
+  | 'conceptual_first'
+  | 'example_driven'
+  | 'exam_oriented'
+  | 'socratic';
+
+export type LearningFormatPreference = 'examples' | 'diagrams' | 'step-by-step' | 'short-notes';
+
 export interface StudentProfile {
   name: string;
-  studentClass: '9' | '10' | '11' | '12';
+  preferredName?: string;
+  age?: number;
+  studentClass: '6' | '7' | '8' | '9' | '10' | '11' | '12';
   board: string;
   school: string;
+  schoolName?: string;
+  section?: string;
+  rollNumber?: string;
+  academicSession?: string;
+  gradingScale?: GradeBand[];
   avatarId: string;
+  avatarConfig?: AvatarConfig;
   academicGoals: string;
   targetExaminations: string;
   careerAspirations: string;
+  favouriteSubject?: string;
+  mostDifficultSubject?: string;
+  subjectToImprove?: string;
+  strongTopics?: string[];
+  strugglingTopics?: string[];
   strongSubjects: string[];
   weakSubjects: string[];
+  difficultChapters?: string;
   currentPerformance: string;
   dailyAvailableHours: number;
   preferredStudyTimings: string;
+  schoolTimings?: string;
+  tuitionTimings?: string;
+  sleepTimings?: string;
+  breakPreferences?: string;
+  homeworkLoad?: string;
   upcomingExamsNote: string;
   personalChallenges: string;
-  language: 'English' | 'Hindi';
+  language: 'English' | 'Hindi' | 'Hinglish';
+  preferredExplanationStyle?: ExplanationStyle;
+  learningFormats?: LearningFormatPreference[];
   studyPreferences: string;
   improvementAreas: string[];
   interests: string[];
@@ -92,6 +166,9 @@ export interface StudentProfile {
   onboardingCompleted: boolean;
   notificationsEnabled: boolean;
   browserNotificationsEnabled: boolean;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   defaultRevisionIntervals: number[];
   aiEnabled: boolean;
   aiModel: 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
@@ -103,14 +180,21 @@ export interface StudyEntry {
   date: string; // YYYY-MM-DD
   subjectId: string;
   subjectName: string;
+  chapter?: string;
   topic: string;
   minutes: number;
+  startTime?: string; // HH:MM
+  endTime?: string; // HH:MM
+  activityType?: 'study' | 'practice';
   confidence: number; // 1..5
   source: 'manual' | 'focus';
   notes?: string;
+  isSample?: boolean;
   createdAt: number;
   updatedAt: number;
 }
+
+export type PlannerSessionType = 'new_learning' | 'revision' | 'homework' | 'practice' | 'exam_prep';
 
 export interface PlannerTask {
   id: string;
@@ -123,9 +207,99 @@ export interface PlannerTask {
   plannedMinutes: number;
   completed: boolean;
   completedAt?: number;
+  sessionType?: PlannerSessionType;
   learningObjective?: string;
   revisionRequirement?: string;
   aiGenerated?: boolean;
+  isSample?: boolean;
+  createdAt: number;
+}
+
+export interface DailyScheduleSession {
+  id: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM
+  subjectId: string;
+  subjectName: string;
+  chapter?: string;
+  topic: string;
+  durationMinutes: number;
+  priority: SubjectPriority;
+  sessionType: PlannerSessionType;
+  isBreak: boolean;
+  completed: boolean;
+  completedAt?: number;
+  aiGenerated?: boolean;
+  reason?: string;
+  notes?: string;
+}
+
+export interface SubjectTimeAllocation {
+  subjectId: string;
+  subjectName: string;
+  plannedMinutes: number;
+  priority: SubjectPriority;
+  reason: string;
+}
+
+export interface StudyPlanRecord {
+  id: string;
+  title: string;
+  horizon: 'daily' | 'weekly' | 'monthly' | 'goal';
+  goalTitle?: string;
+  startDate: string;
+  endDate: string;
+  subjectAllocations: SubjectTimeAllocation[];
+  summary: string;
+  reasoning: string;
+  dataUsed: string[];
+  missingInfo: string;
+  aiGenerated: boolean;
+  createdAt: number;
+}
+
+export interface HomeworkSubtask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface HomeworkItem {
+  id: string;
+  title: string;
+  subjectId: string;
+  subjectName: string;
+  chapter: string;
+  description: string;
+  dueDate: string; // YYYY-MM-DD
+  priority: SubjectPriority;
+  completed: boolean;
+  completedAt?: number;
+  subtasks?: HomeworkSubtask[];
+  isSample?: boolean;
+  createdAt: number;
+}
+
+export interface ExamPrepChapter {
+  id: string;
+  name: string;
+  completed: boolean;
+  revised: boolean;
+  priority: SubjectPriority;
+  notes?: string;
+}
+
+export interface ExamPrepPlan {
+  id: string;
+  examName: string;
+  subjectId: string;
+  subjectName: string;
+  examDate: string; // YYYY-MM-DD
+  chapters: ExamPrepChapter[];
+  notes?: string;
+  aiRecommendations?: string[];
+  isSample?: boolean;
   createdAt: number;
 }
 
@@ -140,12 +314,48 @@ export interface TimetableSlot {
   notes?: string;
 }
 
-export type NotePageLayout = 'standard' | 'cornell' | 'grid' | 'lined';
+export type NotePageLayout = 'standard' | 'cornell' | 'grid' | 'lined' | 'dotted';
+
+export type CanvasShapeType =
+  | 'line'
+  | 'arrow'
+  | 'rect'
+  | 'ellipse'
+  | 'triangle'
+  | 'diamond'
+  | 'star'
+  | 'heart';
+
+export interface CanvasPoint {
+  x: number;
+  y: number;
+  pressure?: number;
+}
+
+export interface CanvasObject {
+  id: string;
+  kind: 'freehand' | 'shape' | 'text';
+  shapeType?: CanvasShapeType;
+  points?: CanvasPoint[];
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation?: number;
+  strokeColor: string;
+  fillColor: string;
+  strokeWidth: number;
+  opacity?: number;
+  text?: string;
+  fontSize?: number;
+  locked?: boolean;
+}
 
 export interface NotePage {
   id: string;
   htmlContent: string;
   drawingDataUrl?: string;
+  drawingObjects?: CanvasObject[];
   layout: NotePageLayout;
 }
 
@@ -153,6 +363,9 @@ export interface NoteDocument {
   id: string;
   title: string;
   folder: string;
+  subjectId?: string;
+  chapter?: string;
+  pinned?: boolean;
   bookmarked?: boolean;
   pages: NotePage[];
   createdAt: number;
@@ -175,18 +388,42 @@ export interface LearningProgressRecord {
   updatedAt: number;
 }
 
-export type QuestionType = 'mcq' | 'true_false' | 'short' | 'long';
+export type QuestionType = 'mcq' | 'true_false' | 'fill_blank' | 'short' | 'numerical' | 'long';
+
+export type TestMode =
+  | 'subject'
+  | 'chapter'
+  | 'topic'
+  | 'full_syllabus'
+  | 'mixed_subject'
+  | 'practice'
+  | 'timed';
 
 export interface AssessmentQuestion {
   id: string;
   subjectId: string;
+  chapter?: string;
+  topic?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
   type: QuestionType;
   prompt: string;
   options?: string[];
   correctIndex?: number;
   answerKey?: string;
+  numericTolerance?: number;
   explanation?: string;
   marks: number;
+}
+
+export interface MarksheetInsight {
+  teacherRemark: string;
+  strengths: string[];
+  areasToImprove: string[];
+  topicsMastered: string[];
+  topicsNeedingRevision: string[];
+  recommendedNextSteps: string[];
+  generatedAt: number;
+  aiGenerated: boolean;
 }
 
 export interface ExamAttempt {
@@ -198,6 +435,10 @@ export interface ExamAttempt {
   totalMarksAwarded: number;
   maxMarks: number;
   timeSpentSeconds: number;
+  questionTimesSeconds?: Record<string, number>;
+  flaggedQuestionIds?: string[];
+  autoSubmitted?: boolean;
+  marksheetInsight?: MarksheetInsight;
 }
 
 export interface ExamRecord {
@@ -207,12 +448,56 @@ export interface ExamRecord {
   durationMinutes: number;
   totalMarks: number;
   isFridayCombined: boolean;
+  testMode?: TestMode;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  selectedChapters?: string[];
+  coveredChapters?: string[];
+  excludedChapters?: string[];
+  randomizedOrder?: boolean;
   isSample?: boolean;
   aiGenerated?: boolean;
   subjectAllocations: { subjectId: string; maxMarks: number }[];
   questions: AssessmentQuestion[];
   attempts: ExamAttempt[];
   createdAt: number;
+}
+
+export interface DailyQuizAttempt {
+  id: string;
+  date: string; // YYYY-MM-DD
+  completedAt: number;
+  mode: 'quick' | 'standard' | 'challenge';
+  style: 'topic' | 'mixed';
+  subjectId: string;
+  subjectName: string;
+  topic: string;
+  aiRecommendedSubject?: boolean;
+  containsRepeatedFallback?: boolean;
+  questions: AssessmentQuestion[];
+  answers: Record<string, string | number>;
+  scoreMarks: number;
+  maxMarks: number;
+  correctCount: number;
+  wrongCount: number;
+  unattemptedCount: number;
+  accuracyPercent: number;
+  timeSpentSeconds: number;
+}
+
+export interface MistakeEntry {
+  id: string;
+  source: 'test' | 'daily_quiz';
+  sourceTitle: string;
+  subjectId: string;
+  subjectName: string;
+  chapter?: string;
+  topic?: string;
+  question: AssessmentQuestion;
+  studentAnswer: string | number | undefined;
+  recordedAt: number;
+  retryCount: number;
+  mastered: boolean;
+  masteredAt?: number;
 }
 
 export interface WorksheetAttempt {
@@ -260,6 +545,7 @@ export interface RevisionItem {
   nextDueDate: string; // YYYY-MM-DD
   completed: boolean;
   history: RevisionHistoryItem[];
+  isSample?: boolean;
   createdAt: number;
 }
 
@@ -315,6 +601,10 @@ export interface StudySprintBackup {
   subjects: SubjectItem[];
   studyLogs: StudyEntry[];
   plannerTasks: PlannerTask[];
+  dailySessions?: DailyScheduleSession[];
+  studyPlans?: StudyPlanRecord[];
+  homeworkItems?: HomeworkItem[];
+  examPrepPlans?: ExamPrepPlan[];
   timetableSlots: TimetableSlot[];
   notesDocs: NoteDocument[];
   learningProgress: LearningProgressRecord[];
@@ -325,5 +615,7 @@ export interface StudySprintBackup {
   dsaProgress: DsaProgressRecord[];
   chatConversations?: ChatConversation[];
   flashcards?: FlashcardItem[];
+  dailyQuizAttempts?: DailyQuizAttempt[];
+  mistakeNotebook?: MistakeEntry[];
   dismissedAlerts: string[];
 }

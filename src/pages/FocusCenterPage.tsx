@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Bot, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { getTodayStr } from '../utils/date';
 import { analyzePerformanceWithAI } from '../services/aiClient';
 
 export const FocusCenterPage: React.FC = () => {
-  const { subjects, focusSessions, recordFocusSession, profile, aiStatus, pushToast } = useStudy();
+  const { subjects, focusSessions, recordFocusSession, profile, aiStatus, pushToast, isFullscreen, toggleFullscreen } = useStudy();
 
   const [mode, setMode] = useState<'focus' | 'shortBreak' | 'longBreak'>('focus');
   const [focusMins, setFocusMins] = useState(25);
@@ -25,9 +25,33 @@ export const FocusCenterPage: React.FC = () => {
     (mode === 'focus' ? focusMins : mode === 'shortBreak' ? shortBreakMins : longBreakMins) * 60;
 
   const endTimestampRef = useRef<number | null>(null);
+  const latestFocusConfigRef = useRef({
+    mode,
+    focusMins,
+    shortBreakMins,
+    longBreakMins,
+    subjectId,
+    topic,
+    autoLogStudy,
+    soundEnabled,
+    recordFocusSession,
+    pushToast,
+  });
+  latestFocusConfigRef.current = {
+    mode,
+    focusMins,
+    shortBreakMins,
+    longBreakMins,
+    subjectId,
+    topic,
+    autoLogStudy,
+    soundEnabled,
+    recordFocusSession,
+    pushToast,
+  };
 
-  const playChime = () => {
-    if (!soundEnabled) return;
+  const playChime = (enabled: boolean) => {
+    if (!enabled) return;
     try {
       const ctx = new AudioContext();
       const osc = ctx.createOscillator();
@@ -40,6 +64,9 @@ export const FocusCenterPage: React.FC = () => {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.5);
+      setTimeout(() => {
+        ctx.close().catch(() => {});
+      }, 700);
     } catch {
       // audio blocked
     }
@@ -57,21 +84,27 @@ export const FocusCenterPage: React.FC = () => {
       setSecondsLeft(rem);
       if (rem === 0) {
         setRunning(false);
-        playChime();
-        const mins = mode === 'focus' ? focusMins : mode === 'shortBreak' ? shortBreakMins : longBreakMins;
-        recordFocusSession(
+        const cfg = latestFocusConfigRef.current;
+        playChime(cfg.soundEnabled);
+        const mins =
+          cfg.mode === 'focus'
+            ? cfg.focusMins
+            : cfg.mode === 'shortBreak'
+            ? cfg.shortBreakMins
+            : cfg.longBreakMins;
+        cfg.recordFocusSession(
           {
             date: getTodayStr(),
-            mode,
+            mode: cfg.mode,
             durationMinutes: mins,
-            subjectId: mode === 'focus' ? subjectId : undefined,
-            topic: mode === 'focus' ? topic || 'Pomodoro Focus' : undefined,
+            subjectId: cfg.mode === 'focus' ? cfg.subjectId : undefined,
+            topic: cfg.mode === 'focus' ? cfg.topic || 'Pomodoro Focus' : undefined,
           },
-          autoLogStudy && mode === 'focus'
+          cfg.autoLogStudy && cfg.mode === 'focus'
         );
-        pushToast(
+        cfg.pushToast(
           'success',
-          mode === 'focus'
+          cfg.mode === 'focus'
             ? `Completed ${mins}m Focus session`
             : `Completed ${mins}m break`
         );
@@ -143,14 +176,25 @@ export const FocusCenterPage: React.FC = () => {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((s) => !s)}
-            aria-label={soundEnabled ? 'Mute chime' : 'Enable chime'}
-            className="rounded-lg border border-[var(--border-hairline)] p-2 text-[var(--text-secondary)]"
-          >
-            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen focus' : 'Enter fullscreen focus'}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium"
+            >
+              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              aria-label={soundEnabled ? 'Mute chime' : 'Enable chime'}
+              className="rounded-lg border border-[var(--border-hairline)] p-2 text-[var(--text-secondary)]"
+            >
+              {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         {/* Circular Timer */}

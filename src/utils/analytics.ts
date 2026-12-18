@@ -1,6 +1,13 @@
 import {
+  AssessmentQuestion,
+  DailyQuizAttempt,
+  DailyScheduleSession,
+  ExamAttempt,
+  ExamPrepPlan,
   ExamRecord,
   FocusSessionRecord,
+  GradeBand,
+  HomeworkItem,
   PlannerTask,
   RevisionItem,
   SmartAlert,
@@ -10,6 +17,7 @@ import {
   TimetableSlot,
 } from '../types/studysprint';
 import { addDays, daysBetween, getLastNDays, getTodayStr, timeToMinutes } from './date';
+import { DEFAULT_GRADING_SCALE } from './storage';
 
 export interface SubjectStats {
   subject: SubjectItem;
@@ -21,6 +29,15 @@ export interface SubjectStats {
   daysSinceLastStudied: number | null;
   revisionCount: number;
   examAveragePercent: number | null;
+}
+
+export function computeTodayMinutes(logs: StudyEntry[], todayStr: string = getTodayStr()): number {
+  return logs.filter((l) => l.date === todayStr).reduce((acc, l) => acc + l.minutes, 0);
+}
+
+export function computeMonthlyMinutes(logs: StudyEntry[], todayStr: string = getTodayStr()): number {
+  const monthPrefix = todayStr.slice(0, 7); // YYYY-MM
+  return logs.filter((l) => l.date.startsWith(monthPrefix)).reduce((acc, l) => acc + l.minutes, 0);
 }
 
 export function computeWeeklyProgress(
@@ -111,7 +128,6 @@ export function computeSubjectStats(
     const daysSinceLastStudied = lastStudiedDate ? daysBetween(lastStudiedDate, todayStr) : null;
     const revisionCount = revisions.filter((r) => r.subjectId === subject.id).length;
 
-    // Calculate average exam percentage for this subject across completed attempts
     const subjectPercentages: number[] = [];
     exams.forEach((exam) => {
       const subQuestions = exam.questions.filter((q) => q.subjectId === subject.id);
@@ -120,15 +136,8 @@ export function computeSubjectStats(
       const latest = exam.attempts[exam.attempts.length - 1];
       let awarded = 0;
       subQuestions.forEach((q) => {
-        if (q.type === 'mcq' && typeof q.correctIndex === 'number') {
-          if (latest.answers[q.id] === q.correctIndex) awarded += q.marks;
-        } else if (q.type === 'short' && q.answerKey) {
-          const userAns = String(latest.answers[q.id] || '').trim().toLowerCase();
-          const key = q.answerKey.trim().toLowerCase();
-          if (userAns && (userAns === key || userAns.includes(key))) awarded += q.marks;
-        } else if (typeof latest.manualMarks[q.id] === 'number') {
-          awarded += latest.manualMarks[q.id];
-        }
+        const res = evaluateQuestionAttempt(q, latest.answers[q.id], latest.manualMarks[q.id]);
+        awarded += res.marksAwarded;
       });
       subjectPercentages.push(Math.round((awarded / subMax) * 100));
     });
@@ -186,6 +195,77 @@ export function computeWeakestSubjects(subjectStats: SubjectStats[]): WeakestSub
   };
 }
 
+export function computeStrongestSubject(subjectStats: SubjectStats[]): SubjectStats | null {
+  const activeWithData = subjectStats.filter(
+    (s) => !s.subject.archived && s.averageConfidence !== null && s.totalSessions >= 1
+  );
+  if (activeWithData.length === 0) return null;
+  return [...activeWithData].sort((a, b) => {
+    const confDiff = (b.averageConfidence || 0) - (a.averageConfidence || 0);
+    if (Math.abs(confDiff) > 0.01) return confDiff;
+    return b.totalMinutes - a.totalMinutes;
+  })[0];
+}
+
+export interface ScheduleValidationResult {
+  valid: boolean;
+  overlappingPairs: number;
+  dailyLoadWarnings: { date: string; plannedMinutes: number; capacityMinutes: number }[];
+  warnings: string[];
+}
+
+export function validateGeneratedSchedule(
+  sessions: Omit<DailyScheduleSession, 'id'>[],
+  dailyAvailableHours: number
+): ScheduleValidationResult {
+  const byDate = new Map<string, Omit<DailyScheduleSession, 'id'>[]>();
+  sessions.forEach((s) => {
+    const list = byDate.get(s.date) || [];
+    list.push(s);
+    byDate.set(s.date, list);
+  });
+
+  let overlappingPairs = 0;
+  const dailyLoadWarnings: { date: string; plannedMinutes: number; capacityMinutes: number }[] = [];
+  const warnings: string[] = [];
+  const capacityMinutes = Math.max(30, Math.round((dailyAvailableHours || 2) * 60));
+
+  byDate.forEach((daySessions, date) => {
+    let studyMinutes = 0;
+    for (let i = 0; i < daySessions.length; i++) {
+      const a = daySessions[i];
+      if (!a.isBreak) studyMinutes += a.durationMinutes;
+      for (let j = i + 1; j < daySessions.length; j++) {
+        const b = daySessions[j];
+        const aS = timeToMinutes(a.startTime);
+        const aE = timeToMinutes(a.endTime);
+        const bS = timeToMinutes(b.startTime);
+        const bE = timeToMinutes(b.endTime);
+        if (aS < bE && bS < aE) {
+          overlappingPairs += 1;
+        }
+      }
+    }
+    if (studyMinutes > capacityMinutes + 30) {
+      dailyLoadWarnings.push({ date, plannedMinutes: studyMinutes, capacityMinutes });
+      warnings.push(
+        `${date}: Planned ${Math.round(studyMinutes / 60 * 10) / 10} hrs exceeds your ${dailyAvailableHours} hr daily capacity.`
+      );
+    }
+  });
+
+  if (overlappingPairs > 0) {
+    warnings.unshift(`Detected ${overlappingPairs} overlapping schedule block(s). Review start/end times before saving.`);
+  }
+
+  return {
+    valid: overlappingPairs === 0 && dailyLoadWarnings.length === 0,
+    overlappingPairs,
+    dailyLoadWarnings,
+    warnings,
+  };
+}
+
 export function generateSmartAlerts(params: {
   profile: StudentProfile;
   subjects: SubjectItem[];
@@ -193,9 +273,20 @@ export function generateSmartAlerts(params: {
   revisions: RevisionItem[];
   plannerTasks: PlannerTask[];
   exams: ExamRecord[];
+  homeworkItems?: HomeworkItem[];
+  examPrepPlans?: ExamPrepPlan[];
   todayStr?: string;
 }): SmartAlert[] {
-  const { profile, subjects, studyLogs, revisions, plannerTasks, exams } = params;
+  const {
+    profile,
+    subjects,
+    studyLogs,
+    revisions,
+    plannerTasks,
+    exams,
+    homeworkItems = [],
+    examPrepPlans = [],
+  } = params;
   const todayStr = params.todayStr || getTodayStr();
   const alerts: SmartAlert[] = [];
   const activeSubjects = subjects.filter((s) => !s.archived);
@@ -277,12 +368,62 @@ export function generateSmartAlerts(params: {
       title: 'Revision due today',
       message: `${dueTodayRevs.length} revision topic${dueTodayRevs.length > 1 ? 's are' : ' is'} scheduled for today (${dueTodayRevs[0].topic}).`,
       ruleExplanation: `Rule: Active spaced-repetition item has nextDueDate equal to today (${todayStr}).`,
-      actionLabel: 'Open Revision Center',
+      actionLabel: 'Open Revision Centre',
       targetSection: 'revisions',
     });
   }
 
-  // 4. Subject attention balance alert (7-day window)
+  // 4. Homework deadlines (overdue or due within 2 days)
+  const overdueHw = homeworkItems.filter((h) => !h.completed && h.dueDate < todayStr);
+  const soonHw = homeworkItems.filter(
+    (h) => !h.completed && h.dueDate >= todayStr && h.dueDate <= addDays(todayStr, 2)
+  );
+  if (overdueHw.length > 0) {
+    alerts.push({
+      id: `hw-overdue-${overdueHw.length}-${todayStr}`,
+      type: 'danger',
+      title: 'Overdue homework',
+      message: `${overdueHw.length} homework assignment${overdueHw.length > 1 ? 's are' : ' is'} past due (${overdueHw[0].title}).`,
+      ruleExplanation: `Rule: Incomplete homework item has dueDate < ${todayStr}.`,
+      actionLabel: 'Open Homework',
+      targetSection: 'homework',
+    });
+  } else if (soonHw.length > 0) {
+    alerts.push({
+      id: `hw-soon-${soonHw.length}-${todayStr}`,
+      type: 'warning',
+      title: 'Upcoming homework deadline',
+      message: `${soonHw.length} homework item${soonHw.length > 1 ? 's are' : ' is'} due soon (${soonHw[0].title} on ${soonHw[0].dueDate}).`,
+      ruleExplanation: `Rule: Incomplete homework item due within 48 hours of ${todayStr}.`,
+      actionLabel: 'View Homework',
+      targetSection: 'homework',
+    });
+  }
+
+  // 5. Upcoming Exam Prep countdown alert (within 14 days)
+  const upcomingExamPreps = examPrepPlans
+    .map((ex) => ({
+      ex,
+      daysLeft: daysBetween(todayStr, ex.examDate),
+      pendingChapters: ex.chapters.filter((c) => !c.completed).length,
+    }))
+    .filter((x) => x.daysLeft >= 0 && x.daysLeft <= 14)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+  if (upcomingExamPreps.length > 0) {
+    const nextEx = upcomingExamPreps[0];
+    alerts.push({
+      id: `exam-countdown-${nextEx.ex.id}-${nextEx.daysLeft}`,
+      type: nextEx.daysLeft <= 3 ? 'danger' : 'warning',
+      title: `${nextEx.ex.examName} in ${nextEx.daysLeft} day${nextEx.daysLeft === 1 ? '' : 's'}`,
+      message: `${nextEx.ex.subjectName} exam on ${nextEx.ex.examDate} (${nextEx.pendingChapters} syllabus chapter${nextEx.pendingChapters === 1 ? '' : 's'} pending).`,
+      ruleExplanation: `Rule: Upcoming exam roadmap scheduled within 14 days of ${todayStr}.`,
+      actionLabel: 'Open Exams Centre',
+      targetSection: 'exams',
+    });
+  }
+
+  // 6. Subject attention balance alert (7-day window)
   const totalWeeklyMins = stats.reduce((s, x) => s + x.weeklyMinutes, 0);
   if (totalWeeklyMins > 0 && activeSubjects.length >= 2) {
     const avgShare = 100 / activeSubjects.length;
@@ -308,7 +449,7 @@ export function generateSmartAlerts(params: {
     }
   }
 
-  // 5. Overdue planner tasks alert
+  // 7. Overdue planner tasks alert
   const overdueTasks = plannerTasks.filter((t) => !t.completed && t.dueDate < todayStr);
   if (overdueTasks.length > 0) {
     alerts.push({
@@ -414,7 +555,6 @@ export function buildRuleBasedTimetableSuggestion(params: {
   const active = params.subjects.filter((s) => !s.archived);
   if (active.length === 0) return [];
 
-  // Deterministic scoring: higher weight for high priority + lower confidence + lower weekly minutes
   const scored = active.map((sub) => {
     const stat = params.subjectStats.find((x) => x.subject.id === sub.id);
     const priorityScore = sub.priority === 'high' ? 3 : sub.priority === 'medium' ? 2 : 1;
@@ -430,7 +570,6 @@ export function buildRuleBasedTimetableSuggestion(params: {
   let cursorIdx = 0;
 
   for (let day = 0; day < 6; day++) {
-    // Mon-Sat study blocks
     let minuteCursor = params.startHour * 60;
     for (let s = 0; s < params.sessionsPerDay; s++) {
       const picked = scored[cursorIdx % scored.length].sub;
@@ -629,17 +768,13 @@ export function evaluateMathExpression(expr: string, angleMode: 'DEG' | 'RAD' = 
       continue;
     }
     if (ch === '%') {
-      // treat % as divide by 100 unary postfix
       tokens.push({ type: 'op', value: 'u%' });
       i++;
       continue;
     }
     if (['+', '-', '*', '/', '^'].includes(ch)) {
       const prev = tokens[tokens.length - 1];
-      if (
-        ch === '-' &&
-        (!prev || prev.type === 'op' || prev.type === 'lparen')
-      ) {
+      if (ch === '-' && (!prev || prev.type === 'op' || prev.type === 'lparen')) {
         tokens.push({ type: 'op', value: 'u-' });
       } else {
         tokens.push({ type: 'op', value: ch });
@@ -781,3 +916,545 @@ export function evaluateMathExpression(expr: string, angleMode: 'DEG' | 'RAD' = 
   }
   return Number(stack[0].toFixed(10));
 }
+
+export interface QuestionEvalResult {
+  answered: boolean;
+  isAutoGradable: boolean;
+  isCorrect: boolean | null;
+  marksAwarded: number;
+  status: 'correct' | 'incorrect' | 'unattempted' | 'manual';
+}
+
+export function evaluateQuestionAttempt(
+  q: AssessmentQuestion,
+  rawAnswer: string | number | undefined,
+  manualMark?: number
+): QuestionEvalResult {
+  if (q.type === 'mcq' || q.type === 'true_false') {
+    const answered = typeof rawAnswer === 'number' && Number.isInteger(rawAnswer);
+    if (!answered) {
+      return { answered: false, isAutoGradable: true, isCorrect: false, marksAwarded: 0, status: 'unattempted' };
+    }
+    const ok = typeof q.correctIndex === 'number' && rawAnswer === q.correctIndex;
+    return {
+      answered: true,
+      isAutoGradable: true,
+      isCorrect: ok,
+      marksAwarded: ok ? q.marks : 0,
+      status: ok ? 'correct' : 'incorrect',
+    };
+  }
+
+  const textAns = rawAnswer !== undefined && rawAnswer !== null ? String(rawAnswer).trim() : '';
+  const answered = textAns.length > 0;
+
+  if (q.type === 'fill_blank') {
+    if (!answered) {
+      return { answered: false, isAutoGradable: true, isCorrect: false, marksAwarded: 0, status: 'unattempted' };
+    }
+    const normalized = textAns.toLowerCase().replace(/\s+/g, ' ');
+    const validKeys = String(q.answerKey || '')
+      .split('|')
+      .map((k) => k.trim().toLowerCase().replace(/\s+/g, ' '))
+      .filter(Boolean);
+    const ok = validKeys.includes(normalized);
+    return {
+      answered: true,
+      isAutoGradable: true,
+      isCorrect: ok,
+      marksAwarded: ok ? q.marks : 0,
+      status: ok ? 'correct' : 'incorrect',
+    };
+  }
+
+  if (q.type === 'numerical') {
+    if (!answered) {
+      return { answered: false, isAutoGradable: true, isCorrect: false, marksAwarded: 0, status: 'unattempted' };
+    }
+    const parseNum = (s: string) => {
+      const m = s.replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+      return m ? Number(m[0]) : NaN;
+    };
+    const stuVal = parseNum(textAns);
+    const keyVal = parseNum(String(q.answerKey || ''));
+    const tol = typeof q.numericTolerance === 'number' ? q.numericTolerance : 0.01;
+    const ok = Number.isFinite(stuVal) && Number.isFinite(keyVal) && Math.abs(stuVal - keyVal) <= tol;
+    return {
+      answered: true,
+      isAutoGradable: true,
+      isCorrect: ok,
+      marksAwarded: ok ? q.marks : 0,
+      status: ok ? 'correct' : 'incorrect',
+    };
+  }
+
+  if (q.type === 'short') {
+    if (!answered) {
+      return { answered: false, isAutoGradable: true, isCorrect: false, marksAwarded: 0, status: 'unattempted' };
+    }
+    if (q.answerKey && q.answerKey.trim()) {
+      const normalized = textAns.toLowerCase();
+      const validKeys = q.answerKey
+        .split('|')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+      const ok = validKeys.some((k) => normalized === k || normalized.includes(k));
+      return {
+        answered: true,
+        isAutoGradable: true,
+        isCorrect: ok,
+        marksAwarded: ok ? q.marks : 0,
+        status: ok ? 'correct' : 'incorrect',
+      };
+    }
+    const awarded = Math.max(0, Math.min(q.marks, manualMark ?? 0));
+    return { answered: true, isAutoGradable: false, isCorrect: null, marksAwarded: awarded, status: 'manual' };
+  }
+
+  // long answer
+  const awarded = Math.max(0, Math.min(q.marks, manualMark ?? 0));
+  return {
+    answered,
+    isAutoGradable: false,
+    isCorrect: null,
+    marksAwarded: answered ? awarded : 0,
+    status: answered ? 'manual' : 'unattempted',
+  };
+}
+
+export function gradeExamAttempt(
+  questions: AssessmentQuestion[],
+  answers: Record<string, string | number>,
+  existingManualMarks: Record<string, number> = {}
+) {
+  let autoMarks = 0;
+  const manualMarks: Record<string, number> = {};
+  let maxMarks = 0;
+  let correctCount = 0;
+  let wrongCount = 0;
+  let unattemptedCount = 0;
+  let manualQuestionCount = 0;
+
+  questions.forEach((q) => {
+    maxMarks += q.marks;
+    const res = evaluateQuestionAttempt(q, answers[q.id], existingManualMarks[q.id]);
+    if (res.isAutoGradable) {
+      autoMarks += res.marksAwarded;
+      if (res.status === 'correct') correctCount += 1;
+      else if (res.status === 'incorrect') wrongCount += 1;
+      else unattemptedCount += 1;
+    } else {
+      manualQuestionCount += 1;
+      manualMarks[q.id] = res.marksAwarded;
+      if (!res.answered) unattemptedCount += 1;
+    }
+  });
+
+  const manualSum = Object.values(manualMarks).reduce((s, v) => s + v, 0);
+  const totalMarksAwarded = Math.min(maxMarks, autoMarks + manualSum);
+
+  return {
+    autoMarks,
+    manualMarks,
+    totalMarksAwarded,
+    maxMarks,
+    correctCount,
+    wrongCount,
+    unattemptedCount,
+    manualQuestionCount,
+  };
+}
+
+export function computeGradeFromPercent(
+  percent: number,
+  gradingScale: GradeBand[] = DEFAULT_GRADING_SCALE
+): GradeBand {
+  const scale = gradingScale.length > 0 ? [...gradingScale].sort((a, b) => b.minPercent - a.minPercent) : DEFAULT_GRADING_SCALE;
+  const found = scale.find((band) => percent >= band.minPercent);
+  return found || scale[scale.length - 1];
+}
+
+export interface MarksheetSubjectRow {
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  maxMarks: number;
+  marksObtained: number | null;
+  percentage: number | null;
+  grade: string;
+  gradeColor: string;
+  status: 'Evaluated' | 'Unattempted' | 'Absent / Not Tested';
+  questionCount: number;
+  correctCount: number;
+  wrongCount: number;
+}
+
+export interface ComputedMarksheet {
+  examId: string;
+  attemptId: string;
+  examTitle: string;
+  examDate: string;
+  schoolName: string;
+  studentName: string;
+  studentClass: string;
+  section: string;
+  rollNumber: string;
+  academicSession: string;
+  subjectRows: MarksheetSubjectRow[];
+  totalMaxMarks: number;
+  totalMarksObtained: number;
+  overallPercent: number;
+  overallGrade: GradeBand;
+  resultStatus: 'PASS' | 'NEEDS IMPROVEMENT';
+  hasPendingManualQuestions: boolean;
+  highestSubject: MarksheetSubjectRow | null;
+  weakestSubject: MarksheetSubjectRow | null;
+  correctCount: number;
+  wrongCount: number;
+  unattemptedCount: number;
+  timeSpentSeconds: number;
+  coveredChapters: string[];
+  excludedChapters: string[];
+  gradingScaleUsed: GradeBand[];
+}
+
+export function buildMarksheetData(params: {
+  exam: ExamRecord;
+  attempt: ExamAttempt;
+  profile: StudentProfile;
+  subjects: SubjectItem[];
+}): ComputedMarksheet {
+  const { exam, attempt, profile, subjects } = params;
+  const scale = profile.gradingScale && profile.gradingScale.length > 0 ? profile.gradingScale : DEFAULT_GRADING_SCALE;
+
+  // Determine subject IDs actually represented in this exam (allocations + questions)
+  const subjectIdOrder: string[] = [];
+  exam.subjectAllocations.forEach((a) => {
+    if (a.subjectId && !subjectIdOrder.includes(a.subjectId)) subjectIdOrder.push(a.subjectId);
+  });
+  exam.questions.forEach((q) => {
+    if (q.subjectId && !subjectIdOrder.includes(q.subjectId)) subjectIdOrder.push(q.subjectId);
+  });
+
+  let totalCorrect = 0;
+  let totalWrong = 0;
+  let totalUnattempted = 0;
+  let hasPendingManualQuestions = false;
+
+  const subjectRows: MarksheetSubjectRow[] = subjectIdOrder.map((subId) => {
+    const subObj = subjects.find((s) => s.id === subId);
+    const subQs = exam.questions.filter((q) => q.subjectId === subId);
+    const alloc = exam.subjectAllocations.find((a) => a.subjectId === subId);
+    const qMax = subQs.reduce((s, q) => s + q.marks, 0);
+    const maxMarks = qMax > 0 ? qMax : alloc?.maxMarks || 0;
+
+    if (subQs.length === 0) {
+      return {
+        subjectId: subId,
+        subjectName: subObj?.name || 'Subject',
+        subjectColor: subObj?.color || '#6366F1',
+        maxMarks,
+        marksObtained: null,
+        percentage: null,
+        grade: '—',
+        gradeColor: '#64748B',
+        status: 'Absent / Not Tested',
+        questionCount: 0,
+        correctCount: 0,
+        wrongCount: 0,
+      };
+    }
+
+    let obtained = 0;
+    let answeredInSub = 0;
+    let cCount = 0;
+    let wCount = 0;
+
+    subQs.forEach((q) => {
+      const res = evaluateQuestionAttempt(q, attempt.answers[q.id], attempt.manualMarks[q.id]);
+      obtained += res.marksAwarded;
+      if (res.answered) answeredInSub += 1;
+      else totalUnattempted += 1;
+
+      if (res.status === 'correct') {
+        cCount += 1;
+        totalCorrect += 1;
+      } else if (res.status === 'incorrect') {
+        wCount += 1;
+        totalWrong += 1;
+      } else if (res.status === 'manual') {
+        if (attempt.manualMarks[q.id] === undefined) {
+          hasPendingManualQuestions = true;
+        }
+      }
+    });
+
+    if (answeredInSub === 0) {
+      return {
+        subjectId: subId,
+        subjectName: subObj?.name || 'Subject',
+        subjectColor: subObj?.color || '#6366F1',
+        maxMarks,
+        marksObtained: 0,
+        percentage: 0,
+        grade: computeGradeFromPercent(0, scale).label,
+        gradeColor: '#EF4444',
+        status: 'Unattempted',
+        questionCount: subQs.length,
+        correctCount: 0,
+        wrongCount: 0,
+      };
+    }
+
+    const pct = maxMarks > 0 ? Math.round((obtained / maxMarks) * 100) : 0;
+    const band = computeGradeFromPercent(pct, scale);
+    return {
+      subjectId: subId,
+      subjectName: subObj?.name || 'Subject',
+      subjectColor: subObj?.color || '#6366F1',
+      maxMarks,
+      marksObtained: obtained,
+      percentage: pct,
+      grade: band.label,
+      gradeColor: band.colorHex,
+      status: 'Evaluated',
+      questionCount: subQs.length,
+      correctCount: cCount,
+      wrongCount: wCount,
+    };
+  });
+
+  const evaluatedRows = subjectRows.filter((r) => r.marksObtained !== null && r.percentage !== null);
+  const sortedByPct = [...evaluatedRows].sort((a, b) => (b.percentage || 0) - (a.percentage || 0));
+  const highestSubject = sortedByPct[0] || null;
+  const weakestSubject = sortedByPct.length > 1 ? sortedByPct[sortedByPct.length - 1] : null;
+
+  const totalMaxMarks = attempt.maxMarks;
+  const totalMarksObtained = attempt.totalMarksAwarded;
+  const overallPercent = totalMaxMarks > 0 ? Math.round((totalMarksObtained / totalMaxMarks) * 100) : 0;
+  const overallGrade = computeGradeFromPercent(overallPercent, scale);
+  const passThreshold = Math.min(...scale.filter((b) => b.label !== 'E').map((b) => b.minPercent), 33);
+
+  const chapterSet = new Set<string>(exam.coveredChapters || []);
+  exam.questions.forEach((q) => {
+    if (q.chapter && q.chapter.trim()) chapterSet.add(q.chapter.trim());
+  });
+
+  return {
+    examId: exam.id,
+    attemptId: attempt.id,
+    examTitle: exam.title,
+    examDate: exam.date,
+    schoolName: profile.schoolName?.trim() || profile.school?.trim() || 'StudySprint Academy (Configurable)',
+    studentName: profile.name || 'Student',
+    studentClass: profile.studentClass,
+    section: profile.section?.trim() || '—',
+    rollNumber: profile.rollNumber?.trim() || '—',
+    academicSession: profile.academicSession?.trim() || '2026–27',
+    subjectRows,
+    totalMaxMarks,
+    totalMarksObtained,
+    overallPercent,
+    overallGrade,
+    resultStatus: overallPercent >= passThreshold ? 'PASS' : 'NEEDS IMPROVEMENT',
+    hasPendingManualQuestions,
+    highestSubject,
+    weakestSubject,
+    correctCount: totalCorrect,
+    wrongCount: totalWrong,
+    unattemptedCount: totalUnattempted,
+    timeSpentSeconds: attempt.timeSpentSeconds,
+    coveredChapters: Array.from(chapterSet),
+    excludedChapters: exam.excludedChapters || [],
+    gradingScaleUsed: [...scale].sort((a, b) => b.minPercent - a.minPercent),
+  };
+}
+
+export function computeDailyQuizStreak(
+  attempts: DailyQuizAttempt[],
+  todayStr: string = getTodayStr()
+): number {
+  if (attempts.length === 0) return 0;
+  const dates = new Set(attempts.map((a) => a.date));
+  let cursor = todayStr;
+  if (!dates.has(cursor)) {
+    const yesterday = addDays(todayStr, -1);
+    if (!dates.has(yesterday)) return 0;
+    cursor = yesterday;
+  }
+  let streak = 0;
+  while (dates.has(cursor)) {
+    streak += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return streak;
+}
+
+export interface LearningTimelineItem {
+  id: string;
+  date: string;
+  subjectId: string;
+  subjectName: string;
+  subjectColor: string;
+  chapter: string;
+  topic: string;
+  startTime?: string;
+  endTime?: string;
+  minutes: number;
+  confidence?: number;
+  category: 'study' | 'practice' | 'test' | 'daily_quiz';
+  notes?: string;
+}
+
+export interface SubjectTimeBreakdown {
+  subject: SubjectItem;
+  studyMinutes: number;
+  practiceMinutes: number;
+  testMinutes: number;
+  quizMinutes: number;
+  totalMinutes: number;
+  chapters: { chapter: string; minutes: number; lastDate: string }[];
+}
+
+export function computeSubjectLearningTimeBreakdown(params: {
+  subjects: SubjectItem[];
+  studyLogs: StudyEntry[];
+  exams: ExamRecord[];
+  dailyQuizAttempts: DailyQuizAttempt[];
+}): {
+  bySubject: SubjectTimeBreakdown[];
+  timeline: LearningTimelineItem[];
+} {
+  const { subjects, studyLogs, exams, dailyQuizAttempts } = params;
+  const subMap = new Map<string, SubjectItem>();
+  subjects.forEach((s) => subMap.set(s.id, s));
+
+  const timeline: LearningTimelineItem[] = [];
+  const agg = new Map<
+    string,
+    {
+      studyMinutes: number;
+      practiceMinutes: number;
+      testMinutes: number;
+      quizMinutes: number;
+      chapters: Map<string, { minutes: number; lastDate: string }>;
+    }
+  >();
+
+  const ensureSub = (id: string) => {
+    if (!agg.has(id)) {
+      agg.set(id, {
+        studyMinutes: 0,
+        practiceMinutes: 0,
+        testMinutes: 0,
+        quizMinutes: 0,
+        chapters: new Map(),
+      });
+    }
+    return agg.get(id)!;
+  };
+
+  studyLogs.forEach((log) => {
+    const bucket = ensureSub(log.subjectId);
+    const cat = log.activityType === 'practice' ? 'practice' : 'study';
+    if (cat === 'practice') bucket.practiceMinutes += log.minutes;
+    else bucket.studyMinutes += log.minutes;
+
+    const chap = log.chapter?.trim() || log.topic;
+    const prevChap = bucket.chapters.get(chap);
+    bucket.chapters.set(chap, {
+      minutes: (prevChap?.minutes || 0) + log.minutes,
+      lastDate: !prevChap || log.date > prevChap.lastDate ? log.date : prevChap.lastDate,
+    });
+
+    const sub = subMap.get(log.subjectId);
+    timeline.push({
+      id: log.id,
+      date: log.date,
+      subjectId: log.subjectId,
+      subjectName: sub?.name || log.subjectName,
+      subjectColor: sub?.color || '#6366F1',
+      chapter: log.chapter?.trim() || 'General',
+      topic: log.topic,
+      startTime: log.startTime,
+      endTime: log.endTime,
+      minutes: log.minutes,
+      confidence: log.confidence,
+      category: cat,
+      notes: log.notes,
+    });
+  });
+
+  exams.forEach((exam) => {
+    exam.attempts.forEach((att) => {
+      const attDate = new Date(att.submittedAt).toISOString().slice(0, 10);
+      const mins = Math.max(1, Math.round(att.timeSpentSeconds / 60));
+      const subCounts = new Map<string, number>();
+      exam.questions.forEach((q) => {
+        subCounts.set(q.subjectId, (subCounts.get(q.subjectId) || 0) + 1);
+      });
+      const totalQ = Math.max(1, exam.questions.length);
+      subCounts.forEach((count, sId) => {
+        const shareMins = Math.max(1, Math.round((mins * count) / totalQ));
+        const bucket = ensureSub(sId);
+        bucket.testMinutes += shareMins;
+        const sub = subMap.get(sId);
+        timeline.push({
+          id: `${att.id}-${sId}`,
+          date: attDate,
+          subjectId: sId,
+          subjectName: sub?.name || 'Subject',
+          subjectColor: sub?.color || '#6366F1',
+          chapter: exam.coveredChapters?.[0] || 'Assessment',
+          topic: exam.title,
+          minutes: shareMins,
+          category: 'test',
+        });
+      });
+    });
+  });
+
+  dailyQuizAttempts.forEach((dq) => {
+    const mins = Math.max(1, Math.round(dq.timeSpentSeconds / 60));
+    const bucket = ensureSub(dq.subjectId);
+    bucket.quizMinutes += mins;
+    const sub = subMap.get(dq.subjectId);
+    timeline.push({
+      id: dq.id,
+      date: dq.date,
+      subjectId: dq.subjectId,
+      subjectName: sub?.name || dq.subjectName,
+      subjectColor: sub?.color || '#06B6D4',
+      chapter: dq.topic || 'Daily Quiz',
+      topic: `Daily Quiz (${dq.mode})`,
+      minutes: mins,
+      category: 'daily_quiz',
+    });
+  });
+
+  const bySubject: SubjectTimeBreakdown[] = subjects.map((sub) => {
+    const b = agg.get(sub.id);
+    const studyMinutes = b?.studyMinutes || 0;
+    const practiceMinutes = b?.practiceMinutes || 0;
+    const testMinutes = b?.testMinutes || 0;
+    const quizMinutes = b?.quizMinutes || 0;
+    const chapters = b
+      ? Array.from(b.chapters.entries())
+          .map(([chapter, info]) => ({ chapter, ...info }))
+          .sort((a, c) => c.minutes - a.minutes)
+      : [];
+    return {
+      subject: sub,
+      studyMinutes,
+      practiceMinutes,
+      testMinutes,
+      quizMinutes,
+      totalMinutes: studyMinutes + practiceMinutes + testMinutes + quizMinutes,
+      chapters,
+    };
+  });
+
+  timeline.sort((a, b) => b.date.localeCompare(a.date));
+  return { bySubject, timeline };
+}
+

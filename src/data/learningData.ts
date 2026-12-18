@@ -10,7 +10,7 @@ export interface LearningPracticeQuestion {
 
 export interface LearningTopic {
   id: string;
-  studentClass: '9' | '10' | '11' | '12';
+  studentClass: '6' | '7' | '8' | '9' | '10' | '11' | '12';
   subjectName: string;
   chapter: string;
   title: string;
@@ -22,6 +22,81 @@ export interface LearningTopic {
 }
 
 export const LEARNING_TOPICS: LearningTopic[] = [
+  {
+    id: 'learn-math-fractions-6',
+    studentClass: '6',
+    subjectName: 'Mathematics',
+    chapter: 'Fractions & Decimals',
+    title: 'Fractions, Equivalent Ratios & Number Line',
+    estimatedMinutes: 25,
+    keyPoints: [
+      'A fraction p/q represents p equal parts out of q total equal parts (q ≠ 0)',
+      'Multiply or divide numerator and denominator by the same non-zero number to form equivalent fractions',
+      'Compare unlike fractions by converting them to a common LCM denominator',
+    ],
+    notesBody:
+      'Fractions bridge whole numbers and real-world measurements. Always simplify final answers by dividing numerator and denominator by their HCF (highest common factor).',
+    formulas: ['Equivalent: a/b = (a×k)/(b×k)', 'Addition: a/c + b/c = (a+b)/c'],
+    practice: [
+      {
+        id: 'q-frac6-1',
+        prompt: 'Which fraction is equivalent to 3/4?',
+        options: ['6/10', '9/12', '8/12', '12/15'],
+        correctIndex: 1,
+        explanation: 'Multiplying numerator and denominator of 3/4 by 3 gives 9/12.',
+      },
+    ],
+  },
+  {
+    id: 'learn-phy-motion-7',
+    studentClass: '7',
+    subjectName: 'Physics',
+    chapter: 'Motion & Time',
+    title: 'Speed, Average Velocity & Distance-Time Graphs',
+    estimatedMinutes: 25,
+    keyPoints: [
+      'Speed equals total distance travelled divided by total time taken',
+      'SI unit of speed is metres per second (m/s); 1 m/s = 3.6 km/h',
+      'A straight sloping line on a distance-time graph indicates uniform speed',
+    ],
+    notesBody:
+      'Plotting distance on the vertical axis and time on the horizontal axis lets you visualize whether an object is stationary (flat horizontal line), moving steadily (straight diagonal), or accelerating.',
+    formulas: ['Speed = Distance / Time', 'Distance = Speed × Time'],
+    practice: [
+      {
+        id: 'q-mot7-1',
+        prompt: 'A cyclist covers 36 km in 2 hours. What is the speed in km/h?',
+        options: ['12 km/h', '18 km/h', '24 km/h', '72 km/h'],
+        correctIndex: 1,
+        explanation: 'Speed = Distance / Time = 36 / 2 = 18 km/h.',
+      },
+    ],
+  },
+  {
+    id: 'learn-chem-combustion-8',
+    studentClass: '8',
+    subjectName: 'Chemistry',
+    chapter: 'Combustion & Flame',
+    title: 'Conditions for Combustion & Zones of a Flame',
+    estimatedMinutes: 30,
+    keyPoints: [
+      'Combustion requires three essentials: fuel, oxygen (air), and ignition temperature',
+      'The outermost non-luminous zone of a candle flame is the hottest due to complete combustion',
+      'Ideal fuels balance high calorific value, safe storage, and minimal residue',
+    ],
+    notesBody:
+      'Removing any one leg of the fire triangle (fuel, oxygen, or heat above ignition temperature) extinguishes fire. Incomplete combustion produces yellow soot and toxic carbon monoxide.',
+    formulas: ['Calorific Value = Heat Released (kJ) / Mass of Fuel (kg)'],
+    practice: [
+      {
+        id: 'q-comb8-1',
+        prompt: 'Which zone of a candle flame is the hottest?',
+        options: ['Innermost dark zone', 'Middle luminous yellow zone', 'Outermost non-luminous blue zone', 'Base wick zone'],
+        correctIndex: 2,
+        explanation: 'Complete combustion with ample oxygen makes the outer blue zone the hottest part.',
+      },
+    ],
+  },
   {
     id: 'learn-math-quadratics',
     studentClass: '10',

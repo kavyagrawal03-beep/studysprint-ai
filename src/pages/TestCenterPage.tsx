@@ -1,10 +1,109 @@
-import React, { useEffect, useState } from 'react';
-import { Award, Bot, CheckCircle2, Clock, Loader2, Play, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  BookOpen,
+  Bot,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileCheck2,
+  Flag,
+  Layers,
+  Loader2,
+  NotebookPen,
+  Play,
+  Plus,
+  RotateCcw,
+  ScrollText,
+  ShieldCheck,
+  Shuffle,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { AssessmentQuestion, ExamRecord, QuestionType } from '../types/studysprint';
+import { AssessmentQuestion, ExamRecord, QuestionType, TestMode } from '../types/studysprint';
 import { getTodayStr } from '../utils/date';
 import { generateId } from '../utils/storage';
+import { computeGradeFromPercent, evaluateQuestionAttempt, gradeExamAttempt } from '../utils/analytics';
 import { evaluateSubjectiveWithAI, generateQuizWithAI } from '../services/aiClient';
+
+const ALL_QUESTION_TYPES: { id: QuestionType; label: string }[] = [
+  { id: 'mcq', label: 'MCQ' },
+  { id: 'true_false', label: 'True / False' },
+  { id: 'fill_blank', label: 'Fill in Blanks' },
+  { id: 'short', label: 'Short Answer' },
+  { id: 'numerical', label: 'Numerical' },
+  { id: 'long', label: 'Long Answer' },
+];
+
+const TEST_MODE_CARDS: {
+  id: TestMode;
+  title: string;
+  desc: string;
+  accent: string;
+  bg: string;
+}[] = [
+  {
+    id: 'subject',
+    title: 'Subject-wise Test',
+    desc: 'Focused test across one subject',
+    accent: 'text-[#3B82F6]',
+    bg: 'bg-blue-50 border-blue-200',
+  },
+  {
+    id: 'chapter',
+    title: 'Chapter-wise Test',
+    desc: 'Target specific syllabus chapters',
+    accent: 'text-[#10B981]',
+    bg: 'bg-emerald-50 border-emerald-200',
+  },
+  {
+    id: 'topic',
+    title: 'Topic-wise Test',
+    desc: 'Drill down on a single concept',
+    accent: 'text-[#06B6D4]',
+    bg: 'bg-cyan-50 border-cyan-200',
+  },
+  {
+    id: 'full_syllabus',
+    title: 'Full Syllabus Exam',
+    desc: 'Multi-chapter balanced exam paper',
+    accent: 'text-[#6366F1]',
+    bg: 'bg-indigo-50 border-indigo-200',
+  },
+  {
+    id: 'mixed_subject',
+    title: 'Mixed Subject Test',
+    desc: 'Combine multiple subjects in one paper',
+    accent: 'text-[#8B5CF6]',
+    bg: 'bg-purple-50 border-purple-200',
+  },
+  {
+    id: 'practice',
+    title: 'Practice Test',
+    desc: 'Flexible untimed concept practice',
+    accent: 'text-[#F59E0B]',
+    bg: 'bg-amber-50 border-amber-200',
+  },
+  {
+    id: 'timed',
+    title: 'Timed Examination',
+    desc: 'Strict countdown with auto-submit',
+    accent: 'text-[#EF4444]',
+    bg: 'bg-red-50 border-red-200',
+  },
+];
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export const TestCenterPage: React.FC = () => {
   const {
@@ -15,82 +114,189 @@ export const TestCenterPage: React.FC = () => {
     deleteExam,
     submitExamAttempt,
     updateExamManualMarks,
+    addMistakesToNotebook,
+    openMarksheet,
+    setActiveSection,
+    subjectStats,
     aiStatus,
     pushToast,
   } = useStudy();
 
-  const [mode, setMode] = useState<'list' | 'create' | 'ai_generate' | 'attempt' | 'results'>('list');
-  const [activeExam, setActiveExam] = useState<ExamRecord | null>(null);
+  const activeSubjects = useMemo(() => subjects.filter((s) => !s.archived), [subjects]);
 
-  // Create exam state
+  const [mode, setMode] = useState<'list' | 'create' | 'ai_generate' | 'attempt' | 'review_submit' | 'results'>('list');
+  const [activeExam, setActiveExam] = useState<ExamRecord | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Manual Custom Exam Builder state
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(getTodayStr());
   const [durationMinutes, setDurationMinutes] = useState('60');
-  const [isFridayCombined, setIsFridayCombined] = useState(true);
-  const [targetTotalMarks, setTargetTotalMarks] = useState('100');
+  const [manualTestMode, setManualTestMode] = useState<TestMode>('subject');
+  const [manualDifficulty, setManualDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [isFridayCombined, setIsFridayCombined] = useState(false);
   const [draftQuestions, setDraftQuestions] = useState<AssessmentQuestion[]>([]);
 
-  // Draft question inputs
-  const [qSubjectId, setQSubjectId] = useState(subjects[0]?.id || '');
+  // Manual question inputs
+  const [qSubjectId, setQSubjectId] = useState(activeSubjects[0]?.id || subjects[0]?.id || '');
+  const [qChapter, setQChapter] = useState('');
+  const [qTopic, setQTopic] = useState('');
   const [qType, setQType] = useState<QuestionType>('mcq');
   const [qPrompt, setQPrompt] = useState('');
   const [qOptions, setQOptions] = useState(['', '', '', '']);
   const [qCorrectIndex, setQCorrectIndex] = useState(0);
   const [qAnswerKey, setQAnswerKey] = useState('');
-  const [qMarks, setQMarks] = useState('4');
+  const [qExplanation, setQExplanation] = useState('');
+  const [qMarks, setQMarks] = useState('2');
 
-  // AI Quiz Generator state
-  const [aiSubId, setAiSubId] = useState(subjects[0]?.id || '');
-  const [aiChapter, setAiChapter] = useState('');
+  // AI Test Configurator state
+  const [aiTestMode, setAiTestMode] = useState<TestMode>('subject');
+  const [aiClass, setAiClass] = useState(profile.studentClass);
+  const [aiSelectedSubjectIds, setAiSelectedSubjectIds] = useState<string[]>(
+    activeSubjects[0] ? [activeSubjects[0].id] : []
+  );
+  const [aiSelectedChapters, setAiSelectedChapters] = useState<string[]>([]);
+  const [aiCustomChapter, setAiCustomChapter] = useState('');
   const [aiTopic, setAiTopic] = useState('');
   const [aiDifficulty, setAiDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
-  const [aiCount, setAiCount] = useState('5');
-  const [aiFormat, setAiFormat] = useState<'mixed' | 'mcq' | 'true_false' | 'short' | 'long'>('mixed');
+  const [aiCount, setAiCount] = useState('8');
+  const [aiDuration, setAiDuration] = useState('25');
+  const [aiTargetTotalMarks, setAiTargetTotalMarks] = useState('');
+  const [aiQuestionTypes, setAiQuestionTypes] = useState<QuestionType[]>(['mcq', 'true_false', 'fill_blank', 'short']);
+  const [aiRandomize, setAiRandomize] = useState(true);
   const [aiGenLoading, setAiGenLoading] = useState(false);
   const [aiGenError, setAiGenError] = useState<string | null>(null);
 
-  // AI Subjective evaluation feedback cache per question ID
+  // Subjective AI evaluation cache
   const [subjEvalLoading, setSubjEvalLoading] = useState<Record<string, boolean>>({});
   const [subjEvalFeedback, setSubjEvalFeedback] = useState<
     Record<string, { suggestedMarks: number; strengths: string; gaps: string; limitationNote: string }>
   >({});
 
-  // Attempt state
+  // Attempt runner state
+  const [orderedQuestions, setOrderedQuestions] = useState<AssessmentQuestion[]>([]);
+  const [currentQIdx, setCurrentQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | number>>({});
+  const [flaggedIds, setFlaggedIds] = useState<string[]>([]);
+  const [questionTimes, setQuestionTimes] = useState<Record<string, number>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [isUntimedAttempt, setIsUntimedAttempt] = useState(false);
   const [startTimeMs, setStartTimeMs] = useState(0);
+  const autoSubmitTriggeredRef = useRef(false);
 
-  // Timer countdown while attempting
+  // Retry wrong questions state in Results view
+  const [retryMode, setRetryMode] = useState(false);
+  const [retryAnswers, setRetryAnswers] = useState<Record<string, string | number>>({});
+  const [retryChecked, setRetryChecked] = useState(false);
+
+  const primaryAiSubject = useMemo(
+    () => subjects.find((s) => s.id === aiSelectedSubjectIds[0]) || activeSubjects[0] || subjects[0],
+    [subjects, activeSubjects, aiSelectedSubjectIds]
+  );
+
+  const availableChaptersForSelection = useMemo(() => {
+    const list: { subjectId: string; subjectName: string; chapter: string }[] = [];
+    aiSelectedSubjectIds.forEach((sId) => {
+      const s = subjects.find((sub) => sub.id === sId);
+      if (!s) return;
+      const chs = s.chapters && s.chapters.length > 0 ? s.chapters : s.topics;
+      chs.forEach((ch) => list.push({ subjectId: s.id, subjectName: s.name, chapter: ch }));
+    });
+    return list;
+  }, [aiSelectedSubjectIds, subjects]);
+
+  const openModeConfigurator = (chosenMode: TestMode) => {
+    setAiTestMode(chosenMode);
+    setAiGenError(null);
+    if (chosenMode === 'full_syllabus' || chosenMode === 'mixed_subject') {
+      const pickedIds =
+        chosenMode === 'mixed_subject'
+          ? activeSubjects.slice(0, 3).map((s) => s.id)
+          : activeSubjects[0]
+          ? [activeSubjects[0].id]
+          : [];
+      setAiSelectedSubjectIds(pickedIds);
+      const allChs: string[] = [];
+      pickedIds.forEach((id) => {
+        const s = subjects.find((sub) => sub.id === id);
+        (s?.chapters || s?.topics || []).forEach((c) => allChs.push(c));
+      });
+      setAiSelectedChapters(allChs);
+      setAiCount(chosenMode === 'full_syllabus' ? '12' : '10');
+      setAiDuration(chosenMode === 'full_syllabus' ? '45' : '30');
+    } else if (chosenMode === 'timed') {
+      setAiCount('10');
+      setAiDuration('20');
+    } else if (chosenMode === 'practice') {
+      setAiCount('6');
+      setAiDuration('0');
+    }
+    setMode('ai_generate');
+  };
+
+  // Countdown + per-question active timer
   useEffect(() => {
-    if (mode !== 'attempt' || secondsLeft <= 0) return;
+    if (mode !== 'attempt' && mode !== 'review_submit') return;
     const t = setInterval(() => {
-      setSecondsLeft((s) => Math.max(0, s - 1));
+      if (!isUntimedAttempt) {
+        setSecondsLeft((prev) => Math.max(0, prev - 1));
+      }
+      if (mode === 'attempt') {
+        const activeQ = orderedQuestions[currentQIdx];
+        if (activeQ) {
+          setQuestionTimes((prev) => ({
+            ...prev,
+            [activeQ.id]: (prev[activeQ.id] || 0) + 1,
+          }));
+        }
+      }
     }, 1000);
     return () => clearInterval(t);
-  }, [mode, secondsLeft]);
+  }, [mode, isUntimedAttempt, orderedQuestions, currentQIdx]);
+
+  // Auto-submit cleanly when timed exam reaches 00:00
+  useEffect(() => {
+    if ((mode === 'attempt' || mode === 'review_submit') && !isUntimedAttempt && secondsLeft === 0 && !autoSubmitTriggeredRef.current && startTimeMs > 0) {
+      autoSubmitTriggeredRef.current = true;
+      finalizeAttempt(true);
+    }
+  });
 
   const addDraftQuestion = () => {
-    if (!qPrompt.trim()) return;
+    if (!qPrompt.trim()) {
+      pushToast('error', 'Enter a question prompt first.');
+      return;
+    }
     const marks = Math.max(1, Number(qMarks) || 1);
     const q: AssessmentQuestion = {
       id: generateId('q'),
       subjectId: qSubjectId,
+      chapter: qChapter.trim() || undefined,
+      topic: qTopic.trim() || undefined,
+      difficulty: manualDifficulty,
       type: qType,
       prompt: qPrompt.trim(),
+      explanation: qExplanation.trim() || undefined,
       marks,
       ...(qType === 'mcq'
         ? {
             options: qOptions.map((o, idx) => o.trim() || `Option ${idx + 1}`),
             correctIndex: qCorrectIndex,
           }
-        : qType === 'short'
-        ? { answerKey: qAnswerKey.trim() }
-        : { answerKey: qAnswerKey.trim() }),
+        : qType === 'true_false'
+        ? {
+            options: ['True', 'False'],
+            correctIndex: qCorrectIndex === 1 ? 1 : 0,
+          }
+        : {
+            answerKey: qAnswerKey.trim(),
+          }),
     };
     setDraftQuestions((prev) => [...prev, q]);
     setQPrompt('');
     setQOptions(['', '', '', '']);
     setQAnswerKey('');
+    setQExplanation('');
   };
 
   const handleSaveExam = (e: React.FormEvent) => {
@@ -102,16 +308,21 @@ export const TestCenterPage: React.FC = () => {
 
     const totalQuestionMarks = draftQuestions.reduce((s, q) => s + q.marks, 0);
     const subMap = new Map<string, number>();
+    const coveredSet = new Set<string>();
     draftQuestions.forEach((q) => {
       subMap.set(q.subjectId, (subMap.get(q.subjectId) || 0) + q.marks);
+      if (q.chapter) coveredSet.add(q.chapter);
     });
 
     addExam({
       title: title.trim(),
       date,
-      durationMinutes: Math.max(5, Number(durationMinutes) || 30),
-      totalMarks: isFridayCombined ? Math.max(totalQuestionMarks, Number(targetTotalMarks) || 100) : totalQuestionMarks,
+      durationMinutes: manualTestMode === 'practice' ? 0 : Math.max(5, Number(durationMinutes) || 30),
+      totalMarks: totalQuestionMarks,
       isFridayCombined,
+      testMode: manualTestMode,
+      difficulty: manualDifficulty,
+      coveredChapters: Array.from(coveredSet),
       subjectAllocations: Array.from(subMap.entries()).map(([subjectId, maxMarks]) => ({
         subjectId,
         maxMarks,
@@ -122,51 +333,77 @@ export const TestCenterPage: React.FC = () => {
     setTitle('');
     setDraftQuestions([]);
     setMode('list');
-    pushToast('success', 'Examination created');
+    pushToast('success', `Examination created (${totalQuestionMarks} marks)`);
   };
 
   const startAttempt = (exam: ExamRecord) => {
+    const qs = exam.randomizedOrder ? shuffleArray(exam.questions) : [...exam.questions];
     setActiveExam(exam);
+    setOrderedQuestions(qs);
+    setCurrentQIdx(0);
     setAnswers({});
-    setSecondsLeft(exam.durationMinutes * 60);
+    setFlaggedIds([]);
+    setQuestionTimes({});
+    setRetryMode(false);
+    setRetryAnswers({});
+    setRetryChecked(false);
+    autoSubmitTriggeredRef.current = false;
+    const untimed = exam.testMode === 'practice' || exam.durationMinutes <= 0;
+    setIsUntimedAttempt(untimed);
+    setSecondsLeft(untimed ? 0 : exam.durationMinutes * 60);
     setStartTimeMs(Date.now());
     setMode('attempt');
   };
 
-  const handleSubmitAttempt = () => {
+  const finalizeAttempt = (autoSubmitted = false) => {
     if (!activeExam) return;
-    let autoMarks = 0;
-    const manualMarks: Record<string, number> = {};
-    const maxMarks = activeExam.questions.reduce((s, q) => s + q.marks, 0);
+    const graded = gradeExamAttempt(activeExam.questions, answers);
+    const elapsed = Math.max(1, Math.round((Date.now() - startTimeMs) / 1000));
 
-    activeExam.questions.forEach((q) => {
-      const ans = answers[q.id];
-      if ((q.type === 'mcq' || q.type === 'true_false') && typeof q.correctIndex === 'number') {
-        if (ans === q.correctIndex) autoMarks += q.marks;
-      } else if (q.type === 'short' && q.answerKey) {
-        const cleaned = String(ans || '').trim().toLowerCase();
-        const key = q.answerKey.trim().toLowerCase();
-        if (cleaned && (cleaned === key || cleaned.includes(key))) {
-          autoMarks += q.marks;
-        }
-      } else {
-        manualMarks[q.id] = 0;
-      }
-    });
-
-    const elapsed = Math.round((Date.now() - startTimeMs) / 1000);
-    submitExamAttempt(activeExam.id, {
+    const savedAttempt = submitExamAttempt(activeExam.id, {
       submittedAt: Date.now(),
       answers,
-      manualMarks,
-      autoMarks,
-      totalMarksAwarded: autoMarks,
-      maxMarks,
+      manualMarks: graded.manualMarks,
+      autoMarks: graded.autoMarks,
+      totalMarksAwarded: graded.totalMarksAwarded,
+      maxMarks: graded.maxMarks,
       timeSpentSeconds: elapsed,
+      questionTimesSeconds: questionTimes,
+      flaggedQuestionIds: flaggedIds,
+      autoSubmitted,
     });
 
+    // Record wrong / unattempted auto-gradable questions into Mistake Notebook automatically
+    const mistakes = activeExam.questions
+      .filter((q) => {
+        const res = evaluateQuestionAttempt(q, answers[q.id]);
+        return res.isAutoGradable && (res.status === 'incorrect' || res.status === 'unattempted');
+      })
+      .map((q) => {
+        const sub = subjects.find((s) => s.id === q.subjectId);
+        return {
+          source: 'test' as const,
+          sourceTitle: activeExam.title,
+          subjectId: q.subjectId,
+          subjectName: sub?.name || 'Subject',
+          chapter: q.chapter,
+          topic: q.topic,
+          question: q,
+          studentAnswer: answers[q.id],
+        };
+      });
+
+    if (mistakes.length > 0) {
+      addMistakesToNotebook(mistakes);
+    }
+
     setMode('results');
-    pushToast('success', `Examination submitted (${autoMarks}/${maxMarks} auto-marked)`);
+    pushToast(
+      autoSubmitted ? 'info' : 'success',
+      autoSubmitted
+        ? `Time expired — auto-submitted (${graded.totalMarksAwarded}/${graded.maxMarks} marks)`
+        : `Submitted! Scored ${graded.totalMarksAwarded}/${graded.maxMarks} marks (Saved ${savedAttempt.id.slice(0, 6)})`
+    );
   };
 
   const handleGenerateAIQuiz = async (e: React.FormEvent) => {
@@ -175,37 +412,108 @@ export const TestCenterPage: React.FC = () => {
       setAiGenError('AI assistance is disabled in Settings.');
       return;
     }
-    const subjectObj = subjects.find((s) => s.id === aiSubId) || subjects[0];
-    if (!aiTopic.trim()) {
-      setAiGenError('Please enter a topic for AI quiz generation.');
+    if (aiSelectedSubjectIds.length === 0) {
+      setAiGenError('Select at least one subject.');
       return;
     }
+    if (aiQuestionTypes.length === 0) {
+      setAiGenError('Select at least one question format.');
+      return;
+    }
+
+    const selectedSubs = subjects.filter((s) => aiSelectedSubjectIds.includes(s.id));
+    const allChaptersAvailable = availableChaptersForSelection.map((x) => x.chapter);
+    const chosenChapters =
+      aiSelectedChapters.length > 0
+        ? [...aiSelectedChapters, ...(aiCustomChapter.trim() ? [aiCustomChapter.trim()] : [])]
+        : aiCustomChapter.trim()
+        ? [aiCustomChapter.trim()]
+        : allChaptersAvailable.slice(0, 4);
+
+    const excludedChapters = allChaptersAvailable.filter((c) => !chosenChapters.includes(c));
+    const recentPrompts = exams
+      .slice(0, 5)
+      .flatMap((ex) => ex.questions.map((q) => q.prompt))
+      .slice(0, 12);
+
+    const statSummary = selectedSubs
+      .map((s) => {
+        const st = subjectStats.find((x) => x.subject.id === s.id);
+        return `${s.name}: ${st?.weeklyMinutes || 0}m/wk, avg test ${
+          st?.examAveragePercent !== null && st?.examAveragePercent !== undefined ? `${st.examAveragePercent}%` : 'no tests yet'
+        }`;
+      })
+      .join('; ');
+
     setAiGenLoading(true);
     setAiGenError(null);
     try {
+      const qCount = Math.max(1, Math.min(25, Number(aiCount) || 8));
+      const durationMins = aiTestMode === 'practice' ? 0 : Math.max(5, Math.min(180, Number(aiDuration) || 25));
+      const targetTotal = Number(aiTargetTotalMarks) > 0 ? Number(aiTargetTotalMarks) : undefined;
+
       const quiz = await generateQuizWithAI({
-        studentClass: profile.studentClass,
+        studentClass: aiClass,
         board: profile.board,
-        subjectName: subjectObj?.name || 'Science',
-        chapter: aiChapter.trim() || 'Core Chapter',
-        topic: aiTopic.trim(),
+        subjectName: selectedSubs[0]?.name || 'Science',
+        subjectsList: selectedSubs.map((s) => s.name),
+        chapter: chosenChapters[0] || 'Core Chapter',
+        chapters: chosenChapters,
+        topic: aiTopic.trim() || (chosenChapters.length > 0 ? chosenChapters.join(', ') : 'Core Syllabus'),
         difficulty: aiDifficulty,
-        count: Math.max(1, Math.min(15, Number(aiCount) || 5)),
-        format: aiFormat,
+        count: qCount,
+        format: aiQuestionTypes.length === 1 ? aiQuestionTypes[0] : 'mixed',
+        questionTypes: aiQuestionTypes,
+        testMode: aiTestMode,
+        durationMinutes: durationMins || 20,
+        targetTotalMarks: targetTotal,
+        avoidPrompts: recentPrompts,
+        performanceHint: [
+          statSummary,
+          `Preferred language: ${profile.language}`,
+          profile.subjectToImprove ? `Focus priority: ${profile.subjectToImprove}` : '',
+          profile.strugglingTopics?.length ? `Struggling topics: ${profile.strugglingTopics.join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
         model: profile.aiModel,
       });
 
-      const mappedQs: AssessmentQuestion[] = (quiz.questions || []).map((gq) => {
-        const qTypeNorm: QuestionType =
-          gq.type === 'mcq' || gq.type === 'true_false' || gq.type === 'short' || gq.type === 'long'
-            ? gq.type
-            : 'mcq';
+      const rawQs = quiz.questions || [];
+      const seenNormalized = new Set(recentPrompts.map((p) => p.trim().toLowerCase()));
+      const dedupedRawQs = rawQs.filter((gq) => {
+        const key = (gq.prompt || '').trim().toLowerCase();
+        if (!key || seenNormalized.has(key)) return false;
+        seenNormalized.add(key);
+        return true;
+      });
+      const finalSourceQs = dedupedRawQs.length > 0 ? dedupedRawQs : rawQs;
+      let mappedQs: AssessmentQuestion[] = finalSourceQs.map((gq, idx) => {
+        const allowed: QuestionType[] = ['mcq', 'true_false', 'fill_blank', 'short', 'numerical', 'long'];
+        const qTypeNorm: QuestionType = allowed.includes(gq.type as QuestionType)
+          ? (gq.type as QuestionType)
+          : 'mcq';
+        const matchedSub =
+          selectedSubs.find(
+            (s) => gq.subjectName && s.name.toLowerCase().includes(gq.subjectName.toLowerCase())
+          ) || selectedSubs[idx % selectedSubs.length];
+
         return {
           id: generateId('aiq'),
-          subjectId: subjectObj?.id || '',
+          subjectId: matchedSub?.id || selectedSubs[0].id,
+          chapter: gq.chapter || chosenChapters[idx % Math.max(1, chosenChapters.length)] || 'Core Chapter',
+          topic: gq.topic || aiTopic.trim() || 'Syllabus Topic',
+          difficulty: aiDifficulty,
           type: qTypeNorm,
           prompt: gq.prompt,
-          options: gq.options,
+          options:
+            qTypeNorm === 'true_false'
+              ? ['True', 'False']
+              : qTypeNorm === 'mcq'
+              ? gq.options && gq.options.length >= 2
+                ? gq.options
+                : ['Option A', 'Option B', 'Option C', 'Option D']
+              : undefined,
           correctIndex: typeof gq.correctIndex === 'number' ? gq.correctIndex : undefined,
           answerKey: gq.answerKey,
           explanation: gq.explanation,
@@ -213,22 +521,53 @@ export const TestCenterPage: React.FC = () => {
         };
       });
 
+      // Strictly enforce consistency if targetTotalMarks was requested
+      if (targetTotal && mappedQs.length > 0) {
+        const basePerQ = Math.max(1, Math.floor(targetTotal / mappedQs.length));
+        let remainder = Math.max(0, targetTotal - basePerQ * mappedQs.length);
+        mappedQs = mappedQs.map((q) => {
+          const extra = remainder > 0 ? 1 : 0;
+          if (remainder > 0) remainder -= 1;
+          return { ...q, marks: basePerQ + extra };
+        });
+      }
+
+      if (aiRandomize) {
+        mappedQs = shuffleArray(mappedQs);
+      }
+
       const maxMarks = mappedQs.reduce((s, q) => s + q.marks, 0);
+      const allocMap = new Map<string, number>();
+      const coveredSet = new Set<string>();
+      mappedQs.forEach((q) => {
+        allocMap.set(q.subjectId, (allocMap.get(q.subjectId) || 0) + q.marks);
+        if (q.chapter) coveredSet.add(q.chapter);
+      });
+
       const created = addExam({
-        title: quiz.title || `AI Quiz: ${aiTopic.trim()}`,
+        title: quiz.title || `${aiTestMode.replace('_', ' ').toUpperCase()}: ${selectedSubs.map((s) => s.name).join(' + ')}`,
         date: getTodayStr(),
-        durationMinutes: Math.max(10, mappedQs.length * 3),
+        durationMinutes: durationMins,
         totalMarks: maxMarks,
-        isFridayCombined: false,
+        isFridayCombined: selectedSubs.length > 1,
+        testMode: aiTestMode,
+        difficulty: aiDifficulty,
+        selectedChapters: chosenChapters,
+        coveredChapters: Array.from(coveredSet),
+        excludedChapters,
+        randomizedOrder: aiRandomize,
         aiGenerated: true,
-        subjectAllocations: [{ subjectId: subjectObj?.id || '', maxMarks }],
+        subjectAllocations: Array.from(allocMap.entries()).map(([subjectId, m]) => ({
+          subjectId,
+          maxMarks: m,
+        })),
         questions: mappedQs,
       });
 
-      pushToast('success', `Generated "${created.title}" (${mappedQs.length} questions)`);
+      pushToast('success', `Generated "${created.title}" (${mappedQs.length} Qs · ${maxMarks} marks)`);
       startAttempt(created);
     } catch (err) {
-      setAiGenError(err instanceof Error ? err.message : 'Unable to generate quiz with AI.');
+      setAiGenError(err instanceof Error ? err.message : 'Unable to generate test with AI.');
     } finally {
       setAiGenLoading(false);
     }
@@ -255,17 +594,39 @@ export const TestCenterPage: React.FC = () => {
 
   const latestSyncedExam = activeExam ? exams.find((e) => e.id === activeExam.id) || activeExam : null;
 
+  const toggleAiSubject = (subId: string) => {
+    if (aiTestMode === 'mixed_subject' || aiTestMode === 'full_syllabus') {
+      setAiSelectedSubjectIds((prev) =>
+        prev.includes(subId) ? (prev.length > 1 ? prev.filter((id) => id !== subId) : prev) : [...prev, subId]
+      );
+    } else {
+      setAiSelectedSubjectIds([subId]);
+      setAiSelectedChapters([]);
+    }
+  };
+
+  const toggleQuestionType = (qt: QuestionType) => {
+    setAiQuestionTypes((prev) =>
+      prev.includes(qt) ? (prev.length > 1 ? prev.filter((t) => t !== qt) : prev) : [...prev, qt]
+    );
+  };
+
   return (
     <div className="space-y-6 ss-enter">
-      {/* Top Bar */}
+      {/* Top Action Header */}
       <div className="ss-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-            Test Center & Friday Combined Exams
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Build custom or Friday 100-mark combined exams, run timed attempts, and review deterministic + manual marks
-          </p>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-[#6366F1]">
+            <Award className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-lg font-bold text-[#172033]">
+              Test Centre &amp; Examination Suite
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              Create AI-powered or custom exams, attempt timed papers, review mistakes, and open school marksheets
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -273,310 +634,591 @@ export const TestCenterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMode('list')}
-              className="rounded-lg border border-[var(--border-hairline)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)]"
+              className="ss-btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
-              Back to Exams
+              Back to Test Dashboard
             </button>
           )}
           <button
             type="button"
-            onClick={() => setMode('ai_generate')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/50 bg-[var(--accent-soft)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary)]"
+            onClick={() => openModeConfigurator('subject')}
+            className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
           >
             <Bot className="h-3.5 w-3.5" />
-            <span>Generate AI Quiz</span>
+            <span>Start AI Test</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('create')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+            className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Create Examination</span>
+            <span>Custom Paper</span>
           </button>
         </div>
       </div>
 
-      {/* LIST MODE */}
+      {/* DASHBOARD / LIST MODE */}
       {mode === 'list' && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {exams.map((exam) => {
-            const latestAttempt = exam.attempts[exam.attempts.length - 1];
-            const qMax = exam.questions.reduce((s, q) => s + q.marks, 0);
-            return (
-              <div key={exam.id} className="ss-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {exam.date} · {exam.durationMinutes} mins · {exam.questions.length} questions
-                        {exam.isFridayCombined ? ' · Friday Combined' : ''}
-                        {exam.isSample ? ' · Sample' : ''}
-                      </p>
-                      <h3 className="mt-1 font-display text-base font-bold text-[var(--text-primary)]">
-                        {exam.title}
-                      </h3>
+        <div className="space-y-6">
+          {/* Quick Mode Launcher Grid */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {TEST_MODE_CARDS.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => openModeConfigurator(card.id)}
+                className={`ss-card rounded-2xl border p-4 text-left transition-all hover:shadow-md ${card.bg}`}
+              >
+                <p className={`font-display text-sm font-bold ${card.accent}`}>{card.title}</p>
+                <p className="mt-1 text-xs text-[#475569]">{card.desc}</p>
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('test-analytics')}
+              className="ss-card rounded-2xl border border-[#E8EDF3] bg-white p-4 text-left transition-all hover:shadow-md"
+            >
+              <p className="flex items-center gap-1.5 font-display text-sm font-bold text-[#172033]">
+                <TrendingUp className="h-4 w-4 text-[#8B5CF6]" />
+                <span>Test Performance</span>
+              </p>
+              <p className="mt-1 text-xs text-[#64748B]">View score trends, topic accuracy &amp; history</p>
+            </button>
+          </div>
+
+          {/* Quick Links Strip */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveSection('daily-quiz')}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#B45309]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span>Open Daily Quiz</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('test-history')}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <ScrollText className="h-3.5 w-3.5 text-[#3B82F6]" />
+              <span>Previous Tests ({exams.filter((e) => e.attempts.length > 0).length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('marksheets')}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <FileCheck2 className="h-3.5 w-3.5 text-[#10B981]" />
+              <span>School Marksheets</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSection('mistakes')}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <NotebookPen className="h-3.5 w-3.5 text-[#EF4444]" />
+              <span>Mistake Notebook</span>
+            </button>
+          </div>
+
+          {/* Saved & Available Tests */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {exams.map((exam) => {
+              const latestAttempt = exam.attempts[exam.attempts.length - 1];
+              const qMax = exam.questions.reduce((s, q) => s + q.marks, 0);
+              const pct = latestAttempt
+                ? Math.round((latestAttempt.totalMarksAwarded / Math.max(1, latestAttempt.maxMarks)) * 100)
+                : null;
+              const grade = pct !== null ? computeGradeFromPercent(pct, profile.gradingScale) : null;
+
+              return (
+                <div key={exam.id} className="ss-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] text-[#64748B]">
+                          {exam.date} · {exam.durationMinutes > 0 ? `${exam.durationMinutes} mins` : 'Untimed Practice'} ·{' '}
+                          {exam.questions.length} questions
+                          {exam.testMode ? ` · ${exam.testMode.replace('_', ' ')}` : ''}
+                          {exam.difficulty ? ` · ${exam.difficulty}` : ''}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-base font-bold text-[#172033]">{exam.title}</h3>
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                              exam.aiGenerated
+                                ? 'bg-purple-50 border border-purple-200 text-[#6D28D9]'
+                                : exam.isSample
+                                ? 'bg-emerald-50 border border-emerald-200 text-[#047857]'
+                                : 'bg-blue-50 border border-blue-200 text-[#1D4ED8]'
+                            }`}
+                          >
+                            {exam.aiGenerated ? 'AI-Generated Paper' : exam.isSample ? 'Verified Sample' : 'Custom Paper'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {!exam.isSample && (
+                        confirmDeleteId === exam.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteExam(exam.id);
+                                setConfirmDeleteId(null);
+                                pushToast('info', 'Test deleted');
+                              }}
+                              className="rounded-lg bg-[#EF4444] px-2 py-1 text-[11px] font-semibold text-white"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-lg border border-[#E8EDF3] px-2 py-1 text-[11px] text-[#64748B]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(exam.id)}
+                            aria-label={`Delete ${exam.title}`}
+                            className="rounded p-1 text-[#64748B] hover:text-[#EF4444]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )
+                      )}
                     </div>
-                    {!exam.isSample && (
-                      <button
-                        type="button"
-                        onClick={() => deleteExam(exam.id)}
-                        aria-label={`Delete ${exam.title}`}
-                        className="rounded p-1 text-[var(--text-muted)] hover:text-red-500"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[var(--text-secondary)]">
-                    {exam.subjectAllocations.map((alloc) => {
-                      const sub = subjects.find((s) => s.id === alloc.subjectId);
-                      return (
-                        <span
-                          key={alloc.subjectId}
-                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1"
-                        >
-                          {sub?.name || 'Subject'}: {alloc.maxMarks} marks
+                    <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                      {exam.subjectAllocations.map((alloc) => {
+                        const sub = subjects.find((s) => s.id === alloc.subjectId);
+                        return (
+                          <span
+                            key={alloc.subjectId}
+                            className="rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 font-medium text-[#475569]"
+                          >
+                            {sub?.name || 'Subject'}: {alloc.maxMarks} marks
+                          </span>
+                        );
+                      })}
+                      {exam.coveredChapters && exam.coveredChapters.length > 0 && (
+                        <span className="rounded-lg bg-indigo-50 px-2 py-1 font-medium text-[#4F46E5]">
+                          {exam.coveredChapters.length} chapter(s) covered
                         </span>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-3">
-                  <div className="text-xs">
-                    {latestAttempt ? (
-                      <span className="font-mono font-semibold text-emerald-500">
-                        Latest: {latestAttempt.totalMarksAwarded}/{latestAttempt.maxMarks} (
-                        {Math.round((latestAttempt.totalMarksAwarded / Math.max(1, latestAttempt.maxMarks)) * 100)}%)
-                      </span>
-                    ) : (
-                      <span className="text-[var(--text-muted)]">Max score: {qMax} marks · Not attempted</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {latestAttempt && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EDF3] pt-3">
+                    <div className="text-xs">
+                      {latestAttempt && pct !== null && grade ? (
+                        <span className="font-mono font-semibold text-[#10B981]">
+                          Latest: {latestAttempt.totalMarksAwarded}/{latestAttempt.maxMarks} ({pct}% · {grade.label})
+                        </span>
+                      ) : (
+                        <span className="text-[#64748B]">Max score: {qMax} marks · Ready to attempt</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {latestAttempt && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openMarksheet(exam.id, latestAttempt.id, true, 'tests')}
+                            className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#047857] hover:bg-emerald-100"
+                          >
+                            View Marksheet
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveExam(exam);
+                              setMode('results');
+                            }}
+                            className="ss-btn-secondary rounded-xl px-3 py-1.5 text-xs font-medium"
+                          >
+                            Review Answers
+                          </button>
+                        </>
+                      )}
                       <button
                         type="button"
-                        onClick={() => {
-                          setActiveExam(exam);
-                          setMode('results');
-                        }}
-                        className="rounded-lg border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                        onClick={() => startAttempt(exam)}
+                        className="ss-btn-primary inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
                       >
-                        View Results
+                        <Play className="h-3.5 w-3.5" />
+                        <span>{latestAttempt ? 'Retake' : 'Start Test'}</span>
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => startAttempt(exam)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      <span>Attempt</span>
-                    </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* AI QUIZ GENERATOR MODE */}
+      {/* AI TEST GENERATOR & CONFIGURATOR */}
       {mode === 'ai_generate' && (
-        <form onSubmit={handleGenerateAIQuiz} className="ss-card rounded-2xl p-6 space-y-4">
-          <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
-              <Bot className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span>AI Test & Quiz Generator (Class {profile.studentClass} · {profile.board})</span>
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              Generate authentic practice tests with answer keys and explanations tailored to your syllabus.
-            </p>
+        <form onSubmit={handleGenerateAIQuiz} className="ss-card rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EDF3] pb-4">
+            <div>
+              <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#172033]">
+                <Bot className="h-4.5 w-4.5 text-[#6366F1]" />
+                <span>Intelligent AI Examination Builder</span>
+              </h3>
+              <p className="text-xs text-[#64748B]">
+                Configure class, subject(s), chapters, question types, difficulty, duration, and total marks
+              </p>
+            </div>
+            <select
+              value={aiTestMode}
+              onChange={(e) => openModeConfigurator(e.target.value as TestMode)}
+              aria-label="Test Mode"
+              className="ss-input rounded-xl px-3 py-1.5 text-xs font-semibold"
+            >
+              {TEST_MODE_CARDS.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
           </div>
 
           {!profile.aiEnabled && (
-            <p className="text-xs text-amber-500">AI assistance is disabled in Settings.</p>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              AI assistance is disabled in Settings. Enable it in Settings or use &quot;Custom Paper&quot;.
+            </div>
           )}
           {profile.aiEnabled && !aiStatus.configured && (
-            <p className="text-xs text-amber-500">AI Quiz Generator unavailable: {aiStatus.message}</p>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              AI Test Generator unavailable: {aiStatus.message}
+            </div>
           )}
           {aiGenError && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-500">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-[#EF4444]">
               {aiGenError}
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {/* Class + Subjects */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Subject</label>
+              <label className="block text-xs font-semibold text-[#172033] mb-1.5">Class</label>
               <select
-                value={aiSubId}
-                onChange={(e) => setAiSubId(e.target.value)}
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
+                value={aiClass}
+                onChange={(e) => setAiClass(e.target.value as typeof profile.studentClass)}
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
               >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
+                {(['6', '7', '8', '9', '10', '11', '12'] as const).map((cls) => (
+                  <option key={cls} value={cls}>
+                    Class {cls} ({profile.board})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <label className="block text-xs font-semibold text-[#172033] mb-1.5">
+                {aiTestMode === 'mixed_subject' || aiTestMode === 'full_syllabus'
+                  ? 'Select Subject(s) (Multi-select supported)'
+                  : 'Select Subject'}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {subjects.map((s) => {
+                  const selected = aiSelectedSubjectIds.includes(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => toggleAiSubject(s.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        selected
+                          ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
+                          : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#475569]'
+                      }`}
+                    >
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                      <span>{s.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Chapter Multi-Select & Topic */}
+          <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-[#172033]">
+                Chapters Included ({aiSelectedChapters.length} selected)
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAiSelectedChapters(availableChaptersForSelection.map((c) => c.chapter))}
+                  className="text-[11px] font-semibold text-[#4F46E5] hover:underline"
+                >
+                  Select All Syllabus
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiSelectedChapters([])}
+                  className="text-[11px] font-medium text-[#64748B] hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {availableChaptersForSelection.map((item) => {
+                const checked = aiSelectedChapters.includes(item.chapter);
+                return (
+                  <button
+                    key={`${item.subjectId}-${item.chapter}`}
+                    type="button"
+                    onClick={() =>
+                      setAiSelectedChapters((prev) =>
+                        prev.includes(item.chapter)
+                          ? prev.filter((x) => x !== item.chapter)
+                          : [...prev, item.chapter]
+                      )
+                    }
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      checked
+                        ? 'border-[#10B981] bg-emerald-50 text-[#047857]'
+                        : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                    }`}
+                  >
+                    {aiSelectedSubjectIds.length > 1 ? `${item.subjectName}: ` : ''}
+                    {item.chapter}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={aiCustomChapter}
+                onChange={(e) => setAiCustomChapter(e.target.value)}
+                placeholder="Or enter additional chapter name..."
+                className="ss-input rounded-xl px-3 py-2 text-xs"
+              />
+              <input
+                type="text"
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                placeholder={
+                  aiTestMode === 'full_syllabus'
+                    ? 'Topic focus (optional — full syllabus distributes evenly)'
+                    : `Specific topic (e.g., ${primaryAiSubject?.topics[0] || 'Core Concepts'})`
+                }
+                className="ss-input rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Parameters: Difficulty, Question Count, Duration, Total Marks */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">Difficulty</label>
+              <select
+                value={aiDifficulty}
+                onChange={(e) => setAiDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+              >
+                <option value="easy">Easy (Foundational)</option>
+                <option value="medium">Medium (Board Level)</option>
+                <option value="hard">Hard (HOTS / Competitive)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">No. of Questions (1–25)</label>
+              <input
+                type="number"
+                min={1}
+                max={25}
+                value={aiCount}
+                onChange={(e) => setAiCount(e.target.value)}
+                className="ss-input w-full rounded-xl px-3 py-2 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">
+                Duration (mins · 0 = untimed)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={180}
+                value={aiDuration}
+                onChange={(e) => setAiDuration(e.target.value)}
+                className="ss-input w-full rounded-xl px-3 py-2 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">
+                Total Marks (Optional exact)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={200}
+                value={aiTargetTotalMarks}
+                onChange={(e) => setAiTargetTotalMarks(e.target.value)}
+                placeholder="Auto from questions"
+                className="ss-input w-full rounded-xl px-3 py-2 font-mono text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Question Types Multi-Select + Shuffle */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[#172033]">
+              Question Types Included
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {ALL_QUESTION_TYPES.map((qt) => {
+                const active = aiQuestionTypes.includes(qt.id);
+                return (
+                  <button
+                    key={qt.id}
+                    type="button"
+                    onClick={() => toggleQuestionType(qt.id)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[#3B82F6] bg-blue-50 text-[#1D4ED8]'
+                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                    }`}
+                  >
+                    {qt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiRandomize}
+                onChange={(e) => setAiRandomize(e.target.checked)}
+                className="accent-[#6366F1]"
+              />
+              <Shuffle className="h-3.5 w-3.5 text-[#6366F1]" />
+              <span>Randomize question order on start</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={aiGenLoading || !profile.aiEnabled || !aiStatus.configured}
+              className="ss-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
+            >
+              {aiGenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
+              <span>{aiGenLoading ? 'Generating Examination...' : 'Generate & Launch Test'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* MANUAL CUSTOM EXAM BUILDER */}
+      {mode === 'create' && (
+        <form onSubmit={handleSaveExam} className="ss-card rounded-2xl p-6 space-y-5">
+          <h3 className="font-display text-base font-bold text-[#172033]">
+            Build Custom Examination Paper
+          </h3>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#172033] mb-1">Exam Title</label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Unit Test — Algebra & Mechanics"
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">Test Mode</label>
+              <select
+                value={manualTestMode}
+                onChange={(e) => setManualTestMode(e.target.value as TestMode)}
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+              >
+                {TEST_MODE_CARDS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Chapter</label>
-              <input
-                type="text"
-                value={aiChapter}
-                onChange={(e) => setAiChapter(e.target.value)}
-                placeholder="e.g., Thermodynamics"
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Topic</label>
-              <input
-                type="text"
-                value={aiTopic}
-                onChange={(e) => setAiTopic(e.target.value)}
-                placeholder="e.g., First Law & Carnot Engine"
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Difficulty</label>
-              <select
-                value={aiDifficulty}
-                onChange={(e) => setAiDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
-              >
-                <option value="easy">Easy (Foundational)</option>
-                <option value="medium">Medium (Board Level)</option>
-                <option value="hard">Hard (Competitive / HOTS)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Question Count
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={15}
-                value={aiCount}
-                onChange={(e) => setAiCount(e.target.value)}
-                className="ss-input w-full rounded-lg px-3 py-2 font-mono text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Question Format
-              </label>
-              <select
-                value={aiFormat}
-                onChange={(e) =>
-                  setAiFormat(e.target.value as 'mixed' | 'mcq' | 'true_false' | 'short' | 'long')
-                }
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
-              >
-                <option value="mixed">Mixed Formats</option>
-                <option value="mcq">Multiple Choice (MCQ)</option>
-                <option value="true_false">True / False</option>
-                <option value="short">Short Answer</option>
-                <option value="long">Long Answer</option>
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={aiGenLoading || !profile.aiEnabled || !aiStatus.configured}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
-          >
-            {aiGenLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
-            <span>{aiGenLoading ? 'Generating Quiz...' : 'Generate & Start Quiz'}</span>
-          </button>
-        </form>
-      )}
-
-      {/* CREATE MODE */}
-      {mode === 'create' && (
-        <form onSubmit={handleSaveExam} className="ss-card rounded-2xl p-6 space-y-5">
-          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-            Configure Examination
-          </h3>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Exam Title</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Friday Combined Mock Test — Week 3"
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Date</label>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">Date</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Duration (mins)</label>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">Duration (mins)</label>
               <input
                 type="number"
                 min={5}
                 max={300}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs font-mono"
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs font-mono"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <label className="inline-flex items-center gap-2 text-[#172033] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFridayCombined}
                 onChange={(e) => setIsFridayCombined(e.target.checked)}
+                className="accent-[#6366F1]"
               />
-              <span>Friday Combined Examination (Default 100 max marks)</span>
+              <span>Tag as Friday / Combined Subject Exam</span>
             </label>
-            {isFridayCombined && (
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-[var(--text-muted)]">Target Max Marks:</span>
-                <input
-                  type="number"
-                  min={10}
-                  max={500}
-                  value={targetTotalMarks}
-                  onChange={(e) => setTargetTotalMarks(e.target.value)}
-                  className="ss-input w-20 rounded-md px-2 py-1 font-mono text-xs"
-                />
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <span className="text-[#64748B]">Difficulty:</span>
+              <select
+                value={manualDifficulty}
+                onChange={(e) => setManualDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
+                className="ss-input rounded-lg px-2 py-1 text-xs"
+              >
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
           </div>
 
-          {/* Add Question Builder */}
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3">
-            <h4 className="font-display text-xs font-bold text-[var(--text-primary)]">Add Question</h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Add Question Sub-panel */}
+          <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3">
+            <h4 className="font-display text-xs font-bold text-[#172033]">Add Question</h4>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
               <select
                 value={qSubjectId}
                 onChange={(e) => setQSubjectId(e.target.value)}
-                className="ss-input rounded-lg px-3 py-2 text-xs"
+                className="ss-input rounded-xl px-3 py-2 text-xs"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -587,12 +1229,28 @@ export const TestCenterPage: React.FC = () => {
               <select
                 value={qType}
                 onChange={(e) => setQType(e.target.value as QuestionType)}
-                className="ss-input rounded-lg px-3 py-2 text-xs"
+                className="ss-input rounded-xl px-3 py-2 text-xs"
               >
-                <option value="mcq">Multiple Choice (Auto-marked)</option>
-                <option value="short">Short Answer (Exact/Key matched)</option>
-                <option value="long">Long Answer (Manual review)</option>
+                {ALL_QUESTION_TYPES.map((qt) => (
+                  <option key={qt.id} value={qt.id}>
+                    {qt.label}
+                  </option>
+                ))}
               </select>
+              <input
+                type="text"
+                value={qChapter}
+                onChange={(e) => setQChapter(e.target.value)}
+                placeholder="Chapter (optional)"
+                className="ss-input rounded-xl px-3 py-2 text-xs"
+              />
+              <input
+                type="text"
+                value={qTopic}
+                onChange={(e) => setQTopic(e.target.value)}
+                placeholder="Topic (optional)"
+                className="ss-input rounded-xl px-3 py-2 text-xs"
+              />
               <input
                 type="number"
                 min={1}
@@ -600,7 +1258,7 @@ export const TestCenterPage: React.FC = () => {
                 value={qMarks}
                 onChange={(e) => setQMarks(e.target.value)}
                 placeholder="Marks"
-                className="ss-input rounded-lg px-3 py-2 text-xs font-mono"
+                className="ss-input rounded-xl px-3 py-2 text-xs font-mono"
               />
             </div>
 
@@ -608,8 +1266,12 @@ export const TestCenterPage: React.FC = () => {
               type="text"
               value={qPrompt}
               onChange={(e) => setQPrompt(e.target.value)}
-              placeholder="Enter question prompt..."
-              className="ss-input w-full rounded-lg px-3 py-2 text-xs"
+              placeholder={
+                qType === 'fill_blank'
+                  ? 'Enter prompt with _____ for the blank...'
+                  : 'Enter question prompt...'
+              }
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs"
             />
 
             {qType === 'mcq' ? (
@@ -630,10 +1292,32 @@ export const TestCenterPage: React.FC = () => {
                         setQOptions((prev) => prev.map((o, i) => (i === idx ? e.target.value : o)))
                       }
                       placeholder={`Option ${idx + 1}`}
-                      className="ss-input flex-1 rounded-lg px-2.5 py-1.5 text-xs"
+                      className="ss-input flex-1 rounded-xl px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 ))}
+              </div>
+            ) : qType === 'true_false' ? (
+              <div className="flex items-center gap-4 text-xs">
+                <span className="font-medium text-[#475569]">Correct Answer:</span>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="tfCorrect"
+                    checked={qCorrectIndex === 0}
+                    onChange={() => setQCorrectIndex(0)}
+                  />
+                  True
+                </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="tfCorrect"
+                    checked={qCorrectIndex === 1}
+                    onChange={() => setQCorrectIndex(1)}
+                  />
+                  False
+                </label>
               </div>
             ) : (
               <input
@@ -641,42 +1325,56 @@ export const TestCenterPage: React.FC = () => {
                 value={qAnswerKey}
                 onChange={(e) => setQAnswerKey(e.target.value)}
                 placeholder={
-                  qType === 'short'
-                    ? 'Exact expected answer key (case-insensitive)'
-                    : 'Reference rubric / sample answer for manual self-grading'
+                  qType === 'numerical'
+                    ? 'Exact numeric answer (e.g., 9.8 or 42)'
+                    : qType === 'fill_blank'
+                    ? 'Exact blank answer (use | for alternates, e.g., Newton | newton)'
+                    : qType === 'short'
+                    ? 'Expected concise answer key'
+                    : 'Marking rubric / sample answer'
                 }
-                className="ss-input w-full rounded-lg px-3 py-2 text-xs"
+                className="ss-input w-full rounded-xl px-3 py-2 text-xs"
               />
             )}
+
+            <input
+              type="text"
+              value={qExplanation}
+              onChange={(e) => setQExplanation(e.target.value)}
+              placeholder="Solution explanation (optional — shown after submission)"
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+            />
 
             <button
               type="button"
               onClick={addDraftQuestion}
-              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+              className="ss-btn-secondary rounded-xl px-3.5 py-1.5 text-xs font-semibold"
             >
-              + Add Question to Exam
+              + Add Question to Paper
             </button>
           </div>
 
-          {/* Draft Questions Preview */}
           {draftQuestions.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Added Questions ({draftQuestions.length} · Total{' '}
-                {draftQuestions.reduce((s, q) => s + q.marks, 0)} marks)
+              <p className="text-xs font-semibold text-[#172033]">
+                Questions ({draftQuestions.length} · Total Marks:{' '}
+                <span className="font-mono text-[#4F46E5]">
+                  {draftQuestions.reduce((s, q) => s + q.marks, 0)}
+                </span>
+                )
               </p>
               {draftQuestions.map((dq, idx) => (
                 <div
                   key={dq.id}
-                  className="flex items-center justify-between rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-2 text-xs"
                 >
-                  <span>
+                  <span className="truncate pr-3">
                     {idx + 1}. [{dq.type.toUpperCase()} · {dq.marks}m] {dq.prompt}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDraftQuestions((p) => p.filter((x) => x.id !== dq.id))}
-                    className="text-red-500 text-xs"
+                    className="text-xs font-medium text-[#EF4444] shrink-0"
                   >
                     Remove
                   </button>
@@ -685,181 +1383,586 @@ export const TestCenterPage: React.FC = () => {
             </div>
           )}
 
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-white"
-          >
-            Save Examination
+          <button type="submit" className="ss-btn-primary rounded-xl px-5 py-2.5 text-xs font-semibold">
+            Save Examination ({draftQuestions.reduce((s, q) => s + q.marks, 0)} Marks)
           </button>
         </form>
       )}
 
-      {/* ATTEMPT MODE */}
-      {mode === 'attempt' && latestSyncedExam && (
-        <div className="ss-card rounded-2xl p-6 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-            <div>
-              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                {latestSyncedExam.title}
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Answer all questions below. Free-form long answers are marked manually after submission.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2 font-mono text-sm font-bold tabular-nums text-[var(--accent-secondary)]">
-              <Clock className="h-4 w-4" />
-              <span>
-                {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
-                {String(secondsLeft % 60).padStart(2, '0')}
-              </span>
-            </div>
-          </div>
+      {/* INTERACTIVE ATTEMPT MODE */}
+      {mode === 'attempt' && latestSyncedExam && orderedQuestions.length > 0 && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Question Stage */}
+          <div className="ss-card rounded-2xl p-6 space-y-5 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#172033]">{latestSyncedExam.title}</h3>
+                <p className="text-xs text-[#64748B]">
+                  Question {currentQIdx + 1} of {orderedQuestions.length} ·{' '}
+                  {isUntimedAttempt ? 'Practice (Untimed)' : 'Timed Examination'}
+                </p>
+              </div>
 
-          <div className="space-y-4">
-            {latestSyncedExam.questions.map((q, idx) => {
-              const sub = subjects.find((s) => s.id === q.subjectId);
-              return (
+              {!isUntimedAttempt && (
                 <div
-                  key={q.id}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3"
+                  className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-sm font-bold tabular-nums ${
+                    secondsLeft <= 60
+                      ? 'border-red-200 bg-red-50 text-[#EF4444]'
+                      : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#172033]'
+                  }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                    <span>
-                      Question {idx + 1} · {sub?.name || 'Subject'} · {q.type.toUpperCase()}
-                    </span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{q.marks} marks</span>
+                  <Clock className="h-4 w-4 text-[#3B82F6]" />
+                  <span>
+                    {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
+                    {String(secondsLeft % 60).padStart(2, '0')}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {(() => {
+              const q = orderedQuestions[currentQIdx];
+              const sub = subjects.find((s) => s.id === q.subjectId);
+              const isFlagged = flaggedIds.includes(q.id);
+              return (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="rounded-lg px-2 py-0.5 font-semibold"
+                        style={{
+                          backgroundColor: `${sub?.color || '#6366F1'}18`,
+                          color: sub?.color || '#6366F1',
+                        }}
+                      >
+                        {sub?.name || 'Subject'}
+                      </span>
+                      {q.chapter && (
+                        <span className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 text-[#475569]">
+                          {q.chapter}
+                        </span>
+                      )}
+                      <span className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 font-mono uppercase text-[#64748B]">
+                        {q.type.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-[#172033]">{q.marks} marks</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFlaggedIds((prev) =>
+                            prev.includes(q.id) ? prev.filter((id) => id !== q.id) : [...prev, q.id]
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                          isFlagged
+                            ? 'border-amber-300 bg-amber-50 text-amber-700'
+                            : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                        }`}
+                      >
+                        <Flag className="h-3 w-3" />
+                        <span>{isFlagged ? 'Flagged' : 'Flag for Review'}</span>
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{q.prompt}</p>
+
+                  <p className="text-sm sm:text-base font-medium leading-relaxed text-[#172033]">{q.prompt}</p>
 
                   {(q.type === 'mcq' || q.type === 'true_false') && q.options ? (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {q.options.map((opt, oIdx) => (
-                        <button
-                          key={oIdx}
-                          type="button"
-                          onClick={() => setAnswers((p) => ({ ...p, [q.id]: oIdx }))}
-                          className={`rounded-lg border px-3 py-2 text-left text-xs ${
-                            answers[q.id] === oIdx
-                              ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      ))}
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {q.options.map((opt, oIdx) => {
+                        const chosen = answers[q.id] === oIdx;
+                        return (
+                          <button
+                            key={oIdx}
+                            type="button"
+                            onClick={() => setAnswers((p) => ({ ...p, [q.id]: oIdx }))}
+                            className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-xs sm:text-sm transition-all ${
+                              chosen
+                                ? 'border-[#4F46E5] bg-indigo-50 text-[#172033] font-semibold shadow-2xs'
+                                : 'border-[#E8EDF3] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold ${
+                                chosen ? 'bg-[#4F46E5] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                              }`}
+                            >
+                              {String.fromCharCode(65 + oIdx)}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  ) : q.type === 'short' ? (
+                  ) : q.type === 'fill_blank' || q.type === 'numerical' || q.type === 'short' ? (
                     <input
-                      type="text"
+                      type={q.type === 'numerical' ? 'text' : 'text'}
+                      inputMode={q.type === 'numerical' ? 'decimal' : 'text'}
                       value={String(answers[q.id] || '')}
                       onChange={(e) => setAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
-                      placeholder="Enter your short answer..."
-                      className="ss-input w-full rounded-lg px-3 py-2 text-xs"
+                      placeholder={
+                        q.type === 'numerical'
+                          ? 'Enter numerical value (e.g., 9.8 or 42)...'
+                          : q.type === 'fill_blank'
+                          ? 'Type the missing word or phrase...'
+                          : 'Enter your short answer...'
+                      }
+                      className="ss-input w-full rounded-xl px-4 py-3 text-sm"
                     />
                   ) : (
                     <textarea
-                      rows={3}
+                      rows={5}
                       value={String(answers[q.id] || '')}
                       onChange={(e) => setAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
-                      placeholder="Write your detailed response..."
-                      className="ss-input w-full rounded-lg p-3 text-xs"
+                      placeholder="Write your detailed step-by-step response..."
+                      className="ss-input w-full rounded-xl p-4 text-sm"
                     />
                   )}
                 </div>
               );
-            })}
+            })()}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={currentQIdx === 0}
+                  onClick={() => setCurrentQIdx((i) => Math.max(0, i - 1))}
+                  className="ss-btn-secondary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={currentQIdx === orderedQuestions.length - 1}
+                  onClick={() => setCurrentQIdx((i) => Math.min(orderedQuestions.length - 1, i + 1))}
+                  className="ss-btn-secondary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-40"
+                >
+                  Next Question
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMode('review_submit')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:opacity-95"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Review &amp; Submit</span>
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSubmitAttempt}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>Submit Examination</span>
-          </button>
+          {/* Question Navigator Sidebar */}
+          <div className="ss-card rounded-2xl p-5 space-y-4 lg:col-span-4 h-fit">
+            <h4 className="font-display text-sm font-bold text-[#172033]">Question Navigator</h4>
+            <div className="grid grid-cols-5 gap-2">
+              {orderedQuestions.map((q, idx) => {
+                const ans = answers[q.id];
+                const answered =
+                  typeof ans === 'number' || (typeof ans === 'string' && ans.trim().length > 0);
+                const flagged = flaggedIds.includes(q.id);
+                const current = idx === currentQIdx;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => setCurrentQIdx(idx)}
+                    className={`relative rounded-xl border py-2 font-mono text-xs font-bold transition-all ${
+                      current
+                        ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/30 bg-indigo-50 text-[#4338CA]'
+                        : flagged
+                        ? 'border-amber-300 bg-amber-50 text-amber-800'
+                        : answered
+                        ? 'border-emerald-300 bg-emerald-50 text-[#047857]'
+                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                    }`}
+                  >
+                    {idx + 1}
+                    {flagged && (
+                      <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1.5 border-t border-[#E8EDF3] pt-3 text-[11px] text-[#64748B]">
+              <div className="flex justify-between">
+                <span>Answered</span>
+                <span className="font-mono font-bold text-[#10B981]">
+                  {
+                    orderedQuestions.filter((q) => {
+                      const a = answers[q.id];
+                      return typeof a === 'number' || (typeof a === 'string' && a.trim().length > 0);
+                    }).length
+                  }{' '}
+                  / {orderedQuestions.length}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Flagged for review</span>
+                <span className="font-mono font-bold text-[#F59E0B]">{flaggedIds.length}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMode('review_submit')}
+              className="ss-btn-primary w-full rounded-xl py-2.5 text-xs font-semibold"
+            >
+              Finish &amp; Review Answers
+            </button>
+          </div>
         </div>
       )}
 
-      {/* RESULTS MODE */}
-      {mode === 'results' && latestSyncedExam && (
+      {/* PRE-SUBMIT REVIEW SCREEN */}
+      {mode === 'review_submit' && latestSyncedExam && (
         <div className="ss-card rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+            <div>
+              <h3 className="font-display text-lg font-bold text-[#172033]">
+                Pre-Submission Answer Check — {latestSyncedExam.title}
+              </h3>
+              <p className="text-xs text-[#64748B]">
+                Review answered, unattempted, and flagged questions before final submission.
+              </p>
+            </div>
+            {!isUntimedAttempt && (
+              <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3.5 py-2 font-mono text-sm font-bold text-[#172033]">
+                {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
+                {String(secondsLeft % 60).padStart(2, '0')} remaining
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {orderedQuestions.map((q, idx) => {
+              const a = answers[q.id];
+              const answered = typeof a === 'number' || (typeof a === 'string' && a.trim().length > 0);
+              const flagged = flaggedIds.includes(q.id);
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => {
+                    setCurrentQIdx(idx);
+                    setMode('attempt');
+                  }}
+                  className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-left text-xs hover:border-[#6366F1]"
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="font-semibold text-[#172033]">
+                      Q{idx + 1} · {q.type.toUpperCase()} ({q.marks}m)
+                    </p>
+                    <p className="truncate text-[11px] text-[#64748B]">{q.prompt}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      flagged
+                        ? 'bg-amber-100 text-amber-800'
+                        : answered
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {flagged ? 'Flagged' : answered ? 'Answered' : 'Skipped'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+            <button
+              type="button"
+              onClick={() => setMode('attempt')}
+              className="ss-btn-secondary rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              Return to Questions
+            </button>
+            <button
+              type="button"
+              onClick={() => finalizeAttempt(false)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Confirm &amp; Submit Examination</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* RESULTS & DETAILED ANSWER REVIEW */}
+      {mode === 'results' && latestSyncedExam && (
+        <div className="space-y-6">
           {latestSyncedExam.attempts.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">No attempts recorded yet.</p>
+            <div className="ss-card rounded-2xl p-6 text-sm text-[#64748B]">No attempts recorded yet.</div>
           ) : (
             (() => {
               const latest = latestSyncedExam.attempts[latestSyncedExam.attempts.length - 1];
               const pct = Math.round((latest.totalMarksAwarded / Math.max(1, latest.maxMarks)) * 100);
+              const gradeBand = computeGradeFromPercent(pct, profile.gradingScale);
+              const wrongQuestions = latestSyncedExam.questions.filter((q) => {
+                const ev = evaluateQuestionAttempt(q, latest.answers[q.id], latest.manualMarks[q.id]);
+                return ev.isAutoGradable && (ev.status === 'incorrect' || ev.status === 'unattempted');
+              });
+
               return (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                        {latestSyncedExam.title} — Results
-                      </h3>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Completed in {Math.floor(latest.timeSpentSeconds / 60)}m {latest.timeSpentSeconds % 60}s ·{' '}
-                        {latestSyncedExam.attempts.length} total attempt(s)
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-2.5">
-                      <Award className="h-5 w-5 text-emerald-500" />
-                      <div className="font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                        {latest.totalMarksAwarded} / {latest.maxMarks} ({pct}%)
+                  {/* Result Summary Banner */}
+                  <div className="ss-card rounded-2xl p-6 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8EDF3] pb-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-lg font-bold text-[#172033]">
+                            {latestSyncedExam.title} — Evaluation Summary
+                          </h3>
+                          {latest.autoSubmitted && (
+                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              Auto-Submitted on Time Expiry
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#64748B]">
+                          Time taken: {Math.floor(latest.timeSpentSeconds / 60)}m {latest.timeSpentSeconds % 60}s ·{' '}
+                          {latestSyncedExam.attempts.length} attempt(s)
+                        </p>
                       </div>
+
+                      <div className="flex items-center gap-3 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] px-4 py-3">
+                        <Award className="h-6 w-6 text-[#10B981]" />
+                        <div>
+                          <p className="font-mono text-xl font-bold tabular-nums text-[#172033]">
+                            {latest.totalMarksAwarded} / {latest.maxMarks} ({pct}%)
+                          </p>
+                          <p className="text-[11px] font-semibold" style={{ color: gradeBand.colorHex }}>
+                            Grade {gradeBand.label} · {gradeBand.remark}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Honest Chapter Coverage Disclosure */}
+                    {((latestSyncedExam.coveredChapters && latestSyncedExam.coveredChapters.length > 0) ||
+                      (latestSyncedExam.excludedChapters && latestSyncedExam.excludedChapters.length > 0)) && (
+                      <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-xs space-y-1">
+                        {latestSyncedExam.coveredChapters && latestSyncedExam.coveredChapters.length > 0 && (
+                          <p className="text-[#172033]">
+                            <strong>Covered Chapters:</strong> {latestSyncedExam.coveredChapters.join(', ')}
+                          </p>
+                        )}
+                        {latestSyncedExam.excludedChapters && latestSyncedExam.excludedChapters.length > 0 && (
+                          <p className="text-[#64748B]">
+                            <strong>Not Included in This Paper:</strong>{' '}
+                            {latestSyncedExam.excludedChapters.join(', ')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openMarksheet(latestSyncedExam.id, latest.id, true, 'tests')}
+                        className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+                      >
+                        <FileCheck2 className="h-4 w-4" />
+                        <span>View Marksheet</span>
+                      </button>
+
+                      {wrongQuestions.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRetryMode((v) => !v);
+                            setRetryAnswers({});
+                            setRetryChecked(false);
+                          }}
+                          className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-[#EF4444]"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>
+                            {retryMode
+                              ? 'Hide Retry Mode'
+                              : `Retry Incorrect Questions (${wrongQuestions.length})`}
+                          </span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('mistakes')}
+                        className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+                      >
+                        <NotebookPen className="h-3.5 w-3.5 text-[#EF4444]" />
+                        <span>Open Mistake Notebook</span>
+                      </button>
                     </div>
                   </div>
 
-                  <div className="space-y-3">
+                  {/* Interactive Retry Incorrect Questions Panel */}
+                  {retryMode && wrongQuestions.length > 0 && (
+                    <div className="ss-card rounded-2xl border-l-4 border-l-[#F59E0B] p-6 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-display text-base font-bold text-[#172033]">
+                          Targeted Retry — Missed &amp; Incorrect Questions
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => setRetryChecked(true)}
+                          className="ss-btn-primary rounded-xl px-4 py-1.5 text-xs font-semibold"
+                        >
+                          Check Retry Answers
+                        </button>
+                      </div>
+                      <div className="space-y-3">
+                        {wrongQuestions.map((wq, i) => {
+                          const retryEval = retryChecked
+                            ? evaluateQuestionAttempt(wq, retryAnswers[wq.id])
+                            : null;
+                          return (
+                            <div
+                              key={`retry-${wq.id}`}
+                              className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-2 text-xs"
+                            >
+                              <p className="font-semibold text-[#172033]">
+                                {i + 1}. {wq.prompt}
+                              </p>
+                              {(wq.type === 'mcq' || wq.type === 'true_false') && wq.options ? (
+                                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                  {wq.options.map((opt, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() =>
+                                        setRetryAnswers((p) => ({ ...p, [wq.id]: idx }))
+                                      }
+                                      className={`rounded-lg border px-3 py-1.5 text-left ${
+                                        retryAnswers[wq.id] === idx
+                                          ? 'border-[#4F46E5] bg-indigo-50 font-semibold'
+                                          : 'border-[#E8EDF3] bg-white'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={String(retryAnswers[wq.id] || '')}
+                                  onChange={(e) =>
+                                    setRetryAnswers((p) => ({ ...p, [wq.id]: e.target.value }))
+                                  }
+                                  placeholder="Type your corrected answer..."
+                                  className="ss-input w-full rounded-lg px-3 py-1.5 text-xs"
+                                />
+                              )}
+                              {retryEval && (
+                                <p
+                                  className={`font-semibold ${
+                                    retryEval.status === 'correct' ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                  }`}
+                                >
+                                  {retryEval.status === 'correct'
+                                    ? 'Correct on retry!'
+                                    : `Still incorrect. Key: ${
+                                        wq.options ? wq.options[wq.correctIndex ?? 0] : wq.answerKey
+                                      }`}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Full Question-by-Question Review */}
+                  <div className="ss-card rounded-2xl p-6 space-y-3">
+                    <h4 className="font-display text-sm font-bold text-[#172033]">
+                      Detailed Question Review
+                    </h4>
                     {latestSyncedExam.questions.map((q, idx) => {
                       const ans = latest.answers[q.id];
-                      const isObjCorrect =
-                        (q.type === 'mcq' || q.type === 'true_false') && ans === q.correctIndex;
-                      const isShortCorrect =
-                        q.type === 'short' &&
-                        q.answerKey &&
-                        String(ans || '').trim().toLowerCase() === q.answerKey.trim().toLowerCase();
+                      const ev = evaluateQuestionAttempt(q, ans, latest.manualMarks[q.id]);
                       const aiEval = subjEvalFeedback[q.id];
+                      const sub = subjects.find((s) => s.id === q.subjectId);
+                      const qTime = latest.questionTimesSeconds?.[q.id];
+
                       return (
                         <div
                           key={q.id}
-                          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs space-y-2"
+                          className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 text-xs space-y-2"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              Q{idx + 1}. {q.prompt}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#172033]">Q{idx + 1}.</span>
+                              <span className="rounded bg-white border border-[#E8EDF3] px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
+                                {sub?.name || 'Subject'}
+                              </span>
+                              {q.topic && (
+                                <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-[#4F46E5]">
+                                  {q.chapter ? `${q.chapter} · ` : ''}
+                                  {q.topic}
+                                </span>
+                              )}
+                              {typeof qTime === 'number' && qTime > 0 && (
+                                <span className="font-mono text-[10px] text-[#64748B]">{qTime}s spent</span>
+                              )}
+                            </div>
+                            <span
+                              className={`font-mono font-bold ${
+                                ev.status === 'correct'
+                                  ? 'text-[#10B981]'
+                                  : ev.status === 'incorrect'
+                                  ? 'text-[#EF4444]'
+                                  : 'text-[#6366F1]'
+                              }`}
+                            >
+                              {ev.marksAwarded} / {q.marks} marks
                             </span>
-                            <span className="font-mono text-[var(--text-muted)]">{q.marks}m</span>
                           </div>
-                          <p className="text-[var(--text-secondary)]">
-                            Your Answer:{' '}
-                            <strong>
-                              {(q.type === 'mcq' || q.type === 'true_false') && typeof ans === 'number'
-                                ? q.options?.[ans] || '—'
-                                : String(ans || 'No answer')}
-                            </strong>
-                          </p>
-                          {(q.type === 'mcq' || q.type === 'true_false') && (
-                            <p className={isObjCorrect ? 'text-emerald-500' : 'text-amber-500'}>
-                              {isObjCorrect
-                                ? `Correct (+${q.marks})`
-                                : `Answer Key: ${q.options?.[q.correctIndex ?? 0]}`}
+
+                          <p className="text-sm font-medium text-[#172033]">{q.prompt}</p>
+
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <p className="text-[#475569]">
+                              Your Answer:{' '}
+                              <strong className="text-[#172033]">
+                                {(q.type === 'mcq' || q.type === 'true_false') && typeof ans === 'number'
+                                  ? q.options?.[ans] || '—'
+                                  : String(ans || 'Unattempted')}
+                              </strong>
                             </p>
-                          )}
-                          {q.type === 'short' && (
-                            <p className={isShortCorrect ? 'text-emerald-500' : 'text-amber-500'}>
-                              Expected Key: {q.answerKey || 'None'}
-                            </p>
-                          )}
+                            {ev.isAutoGradable && (
+                              <p className={ev.status === 'correct' ? 'text-[#10B981]' : 'text-[#EF4444]'}>
+                                Correct Answer:{' '}
+                                <strong>
+                                  {q.type === 'mcq' || q.type === 'true_false'
+                                    ? q.options?.[q.correctIndex ?? 0]
+                                    : q.answerKey || '—'}
+                                </strong>
+                              </p>
+                            )}
+                          </div>
+
                           {q.explanation && (
-                            <p className="text-[11px] text-[var(--text-muted)]">
-                              Explanation: {q.explanation}
+                            <p className="rounded-lg bg-white border border-[#E8EDF3] p-2.5 text-[11px] text-[#475569]">
+                              <strong>Explanation:</strong> {q.explanation}
                             </p>
                           )}
-                          {q.type === 'long' && (
-                            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-2">
+
+                          {!ev.isAutoGradable && (
+                            <div className="space-y-2 border-t border-[#E8EDF3] pt-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[var(--text-muted)]">
+                                <span className="text-[#64748B]">
                                   Rubric: {q.answerKey || 'Self-evaluate written answer'}
                                 </span>
                                 <div className="flex items-center gap-2">
@@ -867,14 +1970,14 @@ export const TestCenterPage: React.FC = () => {
                                     type="button"
                                     disabled={subjEvalLoading[q.id] || !profile.aiEnabled || !aiStatus.configured}
                                     onClick={() => handleEvaluateSubjective(q, String(ans || ''))}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] disabled:opacity-45"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-[#4F46E5] disabled:opacity-45"
                                   >
                                     {subjEvalLoading[q.id] ? (
                                       <Loader2 className="h-3 w-3 animate-spin" />
                                     ) : (
                                       <Bot className="h-3 w-3" />
                                     )}
-                                    <span>AI Feedback</span>
+                                    <span>AI Rubric Feedback</span>
                                   </button>
                                   <span>Awarded Marks:</span>
                                   <input
@@ -889,18 +1992,18 @@ export const TestCenterPage: React.FC = () => {
                                         [q.id]: val,
                                       });
                                     }}
-                                    className="ss-input w-16 rounded px-2 py-1 font-mono text-xs"
+                                    className="ss-input w-16 rounded-lg px-2 py-1 font-mono text-xs"
                                   />
                                 </div>
                               </div>
                               {aiEval && (
-                                <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-[11px] space-y-1">
-                                  <p className="font-semibold text-[var(--accent-secondary)]">
-                                    AI Feedback (Suggested: {aiEval.suggestedMarks}/{q.marks} marks)
+                                <div className="rounded-lg border border-[#E8EDF3] bg-white p-3 text-[11px] space-y-1">
+                                  <p className="font-semibold text-[#4F46E5]">
+                                    AI Suggested: {aiEval.suggestedMarks}/{q.marks} marks
                                   </p>
-                                  <p className="text-[var(--text-primary)]">Strengths: {aiEval.strengths}</p>
-                                  <p className="text-[var(--text-secondary)]">Gaps: {aiEval.gaps}</p>
-                                  <p className="text-[var(--text-muted)]">Note: {aiEval.limitationNote}</p>
+                                  <p className="text-[#172033]">Strengths: {aiEval.strengths}</p>
+                                  <p className="text-[#475569]">Gaps: {aiEval.gaps}</p>
+                                  <p className="text-[#64748B]">Note: {aiEval.limitationNote}</p>
                                 </div>
                               )}
                             </div>

@@ -6,15 +6,21 @@ import {
   CheckCircle2,
   Database,
   Download,
-  Monitor,
-  Moon,
+  LogIn,
+  LogOut,
+  Palette,
   RefreshCw,
   Smartphone,
-  Sun,
+  Sparkles,
   Trash2,
   Upload,
+  UserCheck,
 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+
+import { DEFAULT_GRADING_SCALE } from '../utils/storage';
+import { StudentAvatar } from '../components/AvatarCreator';
+import { AppLanguage, useTranslation } from '../i18n/translations';
 import { ThemeMode } from '../types/studysprint';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -24,10 +30,17 @@ interface BeforeInstallPromptEvent extends Event {
 
 export const SettingsPage: React.FC = () => {
   const {
+    authUser,
+    guestId,
     theme,
     setTheme,
+    firebaseAuthAvailable,
+    signInGoogle,
+    logoutAccount,
     profile,
     updateProfile,
+    setActiveSection,
+    setOnboardingOpen,
     aiStatus,
     refreshAIStatus,
     restoreDismissedAlerts,
@@ -38,9 +51,17 @@ export const SettingsPage: React.FC = () => {
     resetAllData,
     pushToast,
   } = useStudy();
+  const { t, lang, setLanguage } = useTranslation();
 
   const [weeklyGoalInput, setWeeklyGoalInput] = useState(String(profile.weeklyGoalHours));
   const [intervalsInput, setIntervalsInput] = useState(profile.defaultRevisionIntervals.join(', '));
+  const [schoolNameInput, setSchoolNameInput] = useState(profile.schoolName || profile.school || '');
+  const [sectionInput, setSectionInput] = useState(profile.section || '');
+  const [rollNumberInput, setRollNumberInput] = useState(profile.rollNumber || '');
+  const [academicSessionInput, setAcademicSessionInput] = useState(profile.academicSession || '2026–27');
+  const [gradingBands, setGradingBands] = useState(
+    profile.gradingScale && profile.gradingScale.length > 0 ? profile.gradingScale : DEFAULT_GRADING_SCALE
+  );
   const [confirmResetStep, setConfirmResetStep] = useState<0 | 1 | 2>(0);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,6 +87,27 @@ export const SettingsPage: React.FC = () => {
       defaultRevisionIntervals: intervals.length > 0 ? intervals : [1, 3, 7, 14, 30],
     });
     pushToast('success', 'Academic defaults saved');
+  };
+
+  const handleSaveReportCardConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = gradingBands
+      .map((b) => ({
+        ...b,
+        label: b.label.trim() || 'Grade',
+        minPercent: Math.max(0, Math.min(100, Number(b.minPercent) || 0)),
+        remark: b.remark.trim() || 'Evaluated',
+      }))
+      .sort((a, b) => b.minPercent - a.minPercent);
+    updateProfile({
+      schoolName: schoolNameInput.trim() || 'StudySprint Academy (Configurable)',
+      section: sectionInput.trim() || 'A',
+      rollNumber: rollNumberInput.trim(),
+      academicSession: academicSessionInput.trim() || '2026–27',
+      gradingScale: cleaned,
+    });
+    setGradingBands(cleaned);
+    pushToast('success', 'School report card & grading scale saved');
   };
 
   const handleRequestBrowserNotifications = async () => {
@@ -111,6 +153,150 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 ss-enter max-w-5xl">
+      {/* Student Identity & Custom Avatar Card */}
+      <section className="ss-card rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <StudentAvatar
+            config={profile.avatarConfig}
+            name={profile.preferredName || profile.name}
+            size={56}
+          />
+          <div>
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              {profile.name || 'Student'}
+              {profile.preferredName && profile.preferredName !== profile.name
+                ? ` (${profile.preferredName})`
+                : ''}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              {t.common.classLabel} {profile.studentClass} · {profile.board} · {profile.academicSession || '2026–27'} · {t.languageLabel}:{' '}
+              {profile.language}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveSection('profile')}
+            className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+          >
+            <Palette className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <span>{t.header.studentProfile}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnboardingOpen(true)}
+            className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            <span>Quick Guided Setup</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Appearance Studio: Theme & Language */}
+      <section className="ss-card rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              {t.settings.appearanceTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              {t.settings.appearanceSubtitle}
+            </p>
+          </div>
+          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-secondary)]">
+            {t.themes[theme]}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {(
+            [
+              {
+                id: 'dark' as ThemeMode,
+                label: t.themes.dark,
+                swatch: '#080B14',
+                accent: '#8B7CFF',
+                desc: 'Calm futuristic slate contrast for long study sessions',
+              },
+              {
+                id: 'amoled' as ThemeMode,
+                label: t.themes.amoled,
+                swatch: '#000000',
+                accent: '#42C8FF',
+                desc: 'Pure #000000 OLED black with crisp luminous accents',
+              },
+              {
+                id: 'light' as ThemeMode,
+                label: t.themes.light,
+                swatch: '#FFFFFF',
+                accent: '#6366F1',
+                desc: 'Clean bright paper canvas for daytime & printing',
+              },
+            ]
+          ).map((item) => {
+            const active = theme === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTheme(item.id)}
+                className={`rounded-2xl border p-4 text-left transition-all ${
+                  active
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 ring-1 ring-[var(--accent-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-bold text-[var(--text-primary)]">
+                    {item.label}
+                  </span>
+                  <span
+                    className="h-5 w-5 rounded-full border border-[var(--border-strong)] shrink-0"
+                    style={{ background: `linear-gradient(135deg, ${item.swatch} 55%, ${item.accent} 55%)` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{item.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              {t.settings.languageSectionTitle}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              {t.settings.languageSectionDesc}
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
+            {(
+              [
+                { id: 'English', label: 'English' },
+                { id: 'Hindi', label: 'हिन्दी (Devanagari)' },
+                { id: 'Hinglish', label: 'Hinglish' },
+              ] as { id: AppLanguage; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setLanguage(opt.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  lang === opt.id
+                    ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* AI Configuration & Privacy Controls */}
       <section className="ss-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -188,42 +374,188 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Theme Selection */}
+      {/* Guest Session & Optional Account */}
       <section className="ss-card rounded-2xl p-6 space-y-4">
-        <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-          Theme & Appearance
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              { id: 'dark', label: 'Premium Dark', desc: 'Deep navy slate workspace', icon: Moon },
-              { id: 'amoled', label: 'AMOLED Black', desc: 'True #000000 high contrast', icon: Monitor },
-              { id: 'light', label: 'Clean Daylight', desc: 'Crisp porcelain daytime surface', icon: Sun },
-            ] as { id: ThemeMode; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }[]
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = theme === t.id;
-            return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CFF] via-[#6366F1] to-[#42C8FF] text-white">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                Workspace Session &amp; Optional Account
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Guest Mode is always ready automatically · Local device ID:{' '}
+                <code className="font-mono text-[11px] text-[var(--text-primary)]">{guestId}</code>
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary)]">
+            {authUser ? 'Google Linked' : t.header.guestMode}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs">
+          <div>
+            <p className="font-semibold text-[var(--text-primary)]">
+              {authUser
+                ? `Signed in with Google (${authUser.email || authUser.displayName})`
+                : 'Guest Mode Active (No Login Required)'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              {authUser
+                ? 'Signed-in profiles store workspace data under an isolated account key in this browser. Returning to Guest Mode leaves both workspaces intact.'
+                : 'All study logs, notes, and schedules save locally without signing in. You may connect Google optionally.'}
+            </p>
+          </div>
+          {authUser ? (
+            <button
+              type="button"
+              onClick={logoutAccount}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#FF647C]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{t.header.signOut}</span>
+            </button>
+          ) : (
+            firebaseAuthAvailable && (
               <button
-                key={t.id}
                 type="button"
-                onClick={() => setTheme(t.id)}
-                className={`rounded-xl border p-4 text-left transition-colors ${
-                  active
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
-                }`}
+                onClick={signInGoogle}
+                className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                  <Icon className="h-4 w-4 text-[var(--accent-primary)]" />
-                  <span>{t.label}</span>
-                </div>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">{t.desc}</p>
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{t.header.signInGoogle}</span>
               </button>
-            );
-          })}
+            )
+          )}
         </div>
       </section>
+
+      {/* School Report Card Identity & Configurable Grading Scale */}
+      <form onSubmit={handleSaveReportCardConfig} className="ss-card rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              {t.settings.marksheetConfigTitle}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Customize report card details and grade thresholds. Marked clearly as an unofficial personal academic report.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGradingBands(DEFAULT_GRADING_SCALE)}
+            className="ss-btn-secondary rounded-xl px-3 py-1.5 text-xs font-medium"
+          >
+            Reset Default Grades
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">School / Academy Name</label>
+            <input
+              type="text"
+              value={schoolNameInput}
+              onChange={(e) => setSchoolNameInput(e.target.value)}
+              placeholder="e.g., Delhi Public School"
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Section</label>
+            <input
+              type="text"
+              value={sectionInput}
+              onChange={(e) => setSectionInput(e.target.value)}
+              placeholder="e.g., A"
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Roll Number (Optional)</label>
+            <input
+              type="text"
+              value={rollNumberInput}
+              onChange={(e) => setRollNumberInput(e.target.value)}
+              placeholder="e.g., 14"
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Academic Session</label>
+            <input
+              type="text"
+              value={academicSessionInput}
+              onChange={(e) => setAcademicSessionInput(e.target.value)}
+              placeholder="2026–27"
+              className="ss-input w-full rounded-xl px-3 py-2 text-xs font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--text-primary)]">
+              Configurable Grading Scale (Unofficial / Student-Configured)
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)]">Min % threshold → Grade &amp; Remark</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {gradingBands.map((band, idx) => (
+              <div
+                key={`${band.label}-${idx}`}
+                className="flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 text-xs"
+              >
+                <input
+                  type="text"
+                  value={band.label}
+                  onChange={(e) =>
+                    setGradingBands((prev) =>
+                      prev.map((b, i) => (i === idx ? { ...b, label: e.target.value } : b))
+                    )
+                  }
+                  aria-label="Grade label"
+                  className="ss-input w-12 rounded-lg px-2 py-1 font-mono text-xs font-bold text-center"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={band.minPercent}
+                  onChange={(e) =>
+                    setGradingBands((prev) =>
+                      prev.map((b, i) => (i === idx ? { ...b, minPercent: Number(e.target.value) } : b))
+                    )
+                  }
+                  aria-label="Minimum percentage"
+                  className="ss-input w-14 rounded-lg px-1.5 py-1 font-mono text-xs text-center"
+                />
+                <input
+                  type="text"
+                  value={band.remark}
+                  onChange={(e) =>
+                    setGradingBands((prev) =>
+                      prev.map((b, i) => (i === idx ? { ...b, remark: e.target.value } : b))
+                    )
+                  }
+                  aria-label="Grade remark"
+                  className="ss-input min-w-0 flex-1 rounded-lg px-2 py-1 text-[11px]"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button type="submit" className="ss-btn-primary rounded-xl px-4 py-2 text-xs font-semibold">
+          {t.common.save}
+        </button>
+      </form>
 
       {/* Academic Defaults & Notifications */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -261,11 +593,14 @@ export const SettingsPage: React.FC = () => {
             </label>
             <select
               value={profile.language}
-              onChange={(e) => updateProfile({ language: e.target.value as 'English' | 'Hindi' })}
+              onChange={(e) =>
+                updateProfile({ language: e.target.value as 'English' | 'Hindi' | 'Hinglish' })
+              }
               className="ss-input w-full rounded-lg px-3 py-2 text-xs"
             >
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>
+              <option value="Hinglish">Hinglish</option>
             </select>
           </div>
           <button

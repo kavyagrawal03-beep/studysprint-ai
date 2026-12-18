@@ -1,13 +1,45 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, Bot, CheckCircle2, Circle, Compass, BookOpen, HelpCircle, Loader2 } from 'lucide-react';
+import { Bookmark, Bot, Briefcase, CheckCircle2, Circle, Compass, BookOpen, HelpCircle, Loader2, Sparkles } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { LEARNING_TOPICS, LearningTopic } from '../data/learningData';
 import { KnowledgeGalaxy } from '../components/KnowledgeGalaxy';
-import { sendAssistantChat } from '../services/aiClient';
+import { AICareerExplorationResponse, exploreCareersWithAI, sendAssistantChat } from '../services/aiClient';
+
+const CAREER_CLUSTERS = [
+  {
+    id: 'stem-tech',
+    title: 'Software Engineering, AI & Data Science',
+    subjects: ['Mathematics', 'Computer Science', 'Physics'],
+    skills: ['Problem decomposition', 'Algorithms & DSA', 'Statistics & Python'],
+    note: 'Great fit if you enjoy logical puzzles, building digital systems, or quantitative analysis.',
+  },
+  {
+    id: 'health-bio',
+    title: 'Medicine, Biotechnology & Life Sciences',
+    subjects: ['Biology', 'Chemistry', 'Physics'],
+    skills: ['Scientific observation', 'Lab rigor', 'Human & cellular systems'],
+    note: 'Suited for curiosity about human health, genetics, biochemistry, and clinical impact.',
+  },
+  {
+    id: 'finance-econ',
+    title: 'Economics, Finance & Quantitative Policy',
+    subjects: ['Mathematics', 'Economics', 'Accountancy', 'English'],
+    skills: ['Data interpretation', 'Economic modeling', 'Persuasive writing'],
+    note: 'Blends math modeling with real-world markets, sustainability, and public policy.',
+  },
+  {
+    id: 'undecided',
+    title: 'Still Exploring / Multidisciplinary Track',
+    subjects: ['Mathematics', 'English', 'Science', 'Social Science'],
+    skills: ['Clear communication', 'Analytical reading', 'Foundational numeracy'],
+    note: 'Keep strong core habits across languages, math, and science—keeping all university streams open.',
+  },
+];
 
 export const LearningCenterPage: React.FC = () => {
   const {
     profile,
+    subjects,
     learningProgress,
     toggleLearningComplete,
     toggleLearningBookmark,
@@ -15,7 +47,11 @@ export const LearningCenterPage: React.FC = () => {
     aiStatus,
   } = useStudy();
 
-  const [tab, setTab] = useState<'library' | 'galaxy'>('library');
+  const [tab, setTab] = useState<'library' | 'galaxy' | 'careers'>('library');
+  const [careerQuestion, setCareerQuestion] = useState('');
+  const [careerLoading, setCareerLoading] = useState(false);
+  const [careerError, setCareerError] = useState<string | null>(null);
+  const [careerResult, setCareerResult] = useState<AICareerExplorationResponse | null>(null);
   const [classFilter, setClassFilter] = useState<string>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
@@ -93,40 +129,73 @@ export const LearningCenterPage: React.FC = () => {
     }
   };
 
+  const handleExploreCareers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile.aiEnabled || !aiStatus.configured) {
+      setCareerError('AI assistance is disabled in Settings or GEMINI_API_KEY is not configured.');
+      return;
+    }
+    setCareerLoading(true);
+    setCareerError(null);
+    try {
+      const exploration = await exploreCareersWithAI({
+        studentProfile: {
+          preferredName: profile.preferredName || profile.name,
+          studentClass: profile.studentClass,
+          board: profile.board,
+          language: profile.language,
+          preferredExplanationStyle: profile.preferredExplanationStyle,
+          favouriteSubject: profile.favouriteSubject,
+          mostDifficultSubject: profile.mostDifficultSubject,
+          subjectToImprove: profile.subjectToImprove,
+          academicGoals: profile.academicGoals,
+          careerAspirations: profile.careerAspirations,
+          interests: profile.interests,
+          subjects: subjects.filter((s) => !s.archived).map((s) => s.name),
+        },
+        focusQuestion: careerQuestion.trim() || undefined,
+        model: profile.aiModel,
+      });
+      setCareerResult(exploration);
+    } catch (err) {
+      setCareerError(err instanceof Error ? err.message : 'Unable to run Career Explorer.');
+    } finally {
+      setCareerLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 ss-enter">
       {/* Header Strip */}
       <div className="ss-card rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+          <h2 className="font-display text-lg font-bold text-[#172033]">
             Learning Center · Class {profile.studentClass}
           </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Structured curriculum notes, formulas, practice checks, and Knowledge Galaxy map
+          <p className="text-xs text-[#64748B]">
+            Structured curriculum notes, Knowledge Galaxy map, and Career &amp; Stream Explorer
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-right">
-            <p className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+            <p className="font-mono text-sm font-bold tabular-nums text-[#172033]">
               {completedCount} / {LEARNING_TOPICS.length} topics completed
             </p>
-            <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+            <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-[#F1F5F9]">
               <div
-                className="h-full bg-emerald-500 transition-all duration-300"
+                className="h-full bg-[#10B981] transition-all duration-300"
                 style={{ width: `${Math.round((completedCount / LEARNING_TOPICS.length) * 100)}%` }}
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg bg-[var(--bg-elevated)] p-1 border border-[var(--border-hairline)]">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F8FAFC] p-1 border border-[#E8EDF3]">
             <button
               type="button"
               onClick={() => setTab('library')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-                tab === 'library'
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)]'
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                tab === 'library' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -135,20 +204,128 @@ export const LearningCenterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setTab('galaxy')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
-                tab === 'galaxy'
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)]'
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                tab === 'galaxy' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
               <span>Knowledge Galaxy</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setTab('careers')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                tab === 'careers' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+              }`}
+            >
+              <Briefcase className="h-3.5 w-3.5" />
+              <span>Career Explorer</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {tab === 'galaxy' ? (
+      {tab === 'careers' ? (
+        <div className="space-y-6">
+          <div className="ss-card rounded-2xl p-6 space-y-4">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#172033]">
+                Career &amp; Academic Stream Explorer
+              </h3>
+              <p className="text-xs text-[#64748B]">
+                Discover how your Class {profile.studentClass} subjects connect to future pathways—whether you have a clear goal or are keeping options open.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              {profile.favouriteSubject && (
+                <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-[#047857]">
+                  Favourite Subject: {profile.favouriteSubject}
+                </span>
+              )}
+              {profile.interests.length > 0 && (
+                <span className="rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-medium text-[#4338CA]">
+                  Interests: {profile.interests.join(', ')}
+                </span>
+              )}
+              {profile.careerAspirations && (
+                <span className="rounded-lg bg-cyan-50 border border-cyan-200 px-2.5 py-1 font-medium text-[#0E7490]">
+                  Current Idea: {profile.careerAspirations}
+                </span>
+              )}
+            </div>
+
+            <form onSubmit={handleExploreCareers} className="flex flex-col gap-2.5 sm:flex-row">
+              <input
+                type="text"
+                value={careerQuestion}
+                onChange={(e) => setCareerQuestion(e.target.value)}
+                placeholder="Ask e.g. 'I like Maths and Design — what paths fit?' or leave blank for personalized options..."
+                className="ss-input flex-1 rounded-xl px-3.5 py-2.5 text-xs"
+              />
+              <button
+                type="submit"
+                disabled={careerLoading || !profile.aiEnabled || !aiStatus.configured}
+                className="ss-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-45"
+              >
+                {careerLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                <span>Explore Pathways with AI</span>
+              </button>
+            </form>
+
+            {careerError && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{careerError}</p>
+            )}
+
+            {careerResult && (
+              <div className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5">
+                <p className="text-xs leading-relaxed text-[#172033]">{careerResult.summary}</p>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {careerResult.pathways.map((pw, idx) => (
+                    <div key={idx} className="rounded-xl border border-[#E8EDF3] bg-white p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-display text-sm font-bold text-[#172033]">{pw.title}</h4>
+                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4338CA]">
+                          {pw.streamFit}
+                        </span>
+                      </div>
+                      <p className="text-[#475569]">{pw.whyItFits}</p>
+                      <p className="text-[11px] text-[#172033]">
+                        <strong>Key Subjects:</strong> {pw.coreSubjects.join(', ')}
+                      </p>
+                      <p className="text-[11px] text-[#047857]">
+                        <strong>First step this month:</strong> {pw.firstStepThisMonth}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-[#64748B]">{careerResult.guidanceNote}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {CAREER_CLUSTERS.map((cl) => (
+              <div key={cl.id} className="ss-card rounded-2xl p-5 space-y-2.5">
+                <h4 className="font-display text-sm font-bold text-[#172033]">{cl.title}</h4>
+                <p className="text-xs text-[#475569]">{cl.note}</p>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {cl.subjects.map((sub) => (
+                    <span key={sub} className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 font-medium text-[#1D4ED8]">
+                      {sub}
+                    </span>
+                  ))}
+                  {cl.skills.map((sk) => (
+                    <span key={sk} className="rounded-md bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 text-[#64748B]">
+                      {sk}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : tab === 'galaxy' ? (
         <KnowledgeGalaxy />
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -162,6 +339,9 @@ export const LearningCenterPage: React.FC = () => {
                 className="ss-input rounded-lg px-2.5 py-2 text-xs"
               >
                 <option value="all">All Classes</option>
+                <option value="6">Class 6</option>
+                <option value="7">Class 7</option>
+                <option value="8">Class 8</option>
                 <option value="9">Class 9</option>
                 <option value="10">Class 10</option>
                 <option value="11">Class 11</option>

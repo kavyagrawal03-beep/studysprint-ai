@@ -1,15 +1,23 @@
 import {
+  AvatarConfig,
   ChatConversation,
+  DailyQuizAttempt,
+  DailyScheduleSession,
   DsaProgressRecord,
+  ExamPrepPlan,
   ExamRecord,
   FlashcardItem,
   FocusSessionRecord,
+  GradeBand,
+  HomeworkItem,
   LearningProgressRecord,
+  MistakeEntry,
   NoteDocument,
   PlannerTask,
   RevisionItem,
   StudentProfile,
   StudyEntry,
+  StudyPlanRecord,
   StudySprintBackup,
   SubjectItem,
   ThemeMode,
@@ -17,73 +25,153 @@ import {
   WorksheetRecord,
 } from '../types/studysprint';
 
+export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
+  style: 'scholar',
+  skinColor: '#F3C9A5',
+  hairStyle: 'parted',
+  hairColor: '#1E293B',
+  faceStyle: 'oval',
+  eyes: 'classic',
+  clothing: 'hoodie',
+  clothingColor: '#4F46E5',
+  accessory: 'none',
+  bgColor: '#EEF2FF',
+  avatarTheme: 'indigo',
+  frameShape: 'rounded_square',
+};
+
+export const DEFAULT_GRADING_SCALE: GradeBand[] = [
+  { label: 'A1', minPercent: 91, remark: 'Outstanding', colorHex: '#10B981' },
+  { label: 'A2', minPercent: 81, remark: 'Excellent', colorHex: '#06B6D4' },
+  { label: 'B1', minPercent: 71, remark: 'Very Good', colorHex: '#3B82F6' },
+  { label: 'B2', minPercent: 61, remark: 'Good', colorHex: '#6366F1' },
+  { label: 'C1', minPercent: 51, remark: 'Satisfactory', colorHex: '#8B5CF6' },
+  { label: 'C2', minPercent: 41, remark: 'Developing', colorHex: '#F59E0B' },
+  { label: 'D', minPercent: 33, remark: 'Pass / Needs Practice', colorHex: '#F97316' },
+  { label: 'E', minPercent: 0, remark: 'Needs Intensive Support', colorHex: '#EF4444' },
+];
+
 const DB_NAME = 'studysprint_db';
 const DB_VERSION = 1;
 const STORE_KEY = 'workspace_state';
 const LS_THEME_KEY = 'studysprint_theme';
 const LS_SIDEBAR_KEY = 'studysprint_sidebar_collapsed';
 const LS_FALLBACK_KEY = 'studysprint_idb_fallback';
+const LS_WELCOME_DISMISSED_KEY = 'studysprint_auth_welcome_dismissed';
+const LS_GUEST_ID_KEY = 'studysprint_guest_id';
+
+export function getOrCreateGuestId(): string {
+  try {
+    const existing = localStorage.getItem(LS_GUEST_ID_KEY);
+    if (existing && existing.startsWith('guest-')) {
+      return existing;
+    }
+    const created = generateId('guest');
+    localStorage.setItem(LS_GUEST_ID_KEY, created);
+    return created;
+  } catch {
+    return 'guest-ephemeral';
+  }
+}
+
+function getStorageKeyForScope(scope: string): string {
+  return scope === 'guest' || !scope ? 'main' : `user:${scope}`;
+}
+
+function getLsFallbackKeyForScope(scope: string): string {
+  return scope === 'guest' || !scope ? LS_FALLBACK_KEY : `${LS_FALLBACK_KEY}_${scope}`;
+}
 
 export const DEFAULT_SUBJECTS: SubjectItem[] = [
   {
     id: 'sub-math',
     name: 'Mathematics',
-    color: '#6366f1',
+    color: '#6366F1',
     priority: 'high',
     topics: ['Quadratic Equations', 'Trigonometry', 'Calculus Basics', 'Probability'],
+    chapters: ['Real Numbers & Polynomials', 'Quadratic Equations', 'Trigonometric Functions', 'Probability'],
+    confidenceRating: 3,
     archived: false,
   },
   {
     id: 'sub-phy',
     name: 'Physics',
-    color: '#06b6d4',
+    color: '#06B6D4',
     priority: 'high',
     topics: ['Kinematics', 'Laws of Motion', 'Optics', 'Current Electricity'],
+    chapters: ['Motion in a Straight Line', 'Laws of Motion', 'Ray Optics', 'Current Electricity'],
+    confidenceRating: 3,
     archived: false,
   },
   {
     id: 'sub-chem',
     name: 'Chemistry',
-    color: '#10b981',
+    color: '#10B981',
     priority: 'medium',
     topics: ['Atomic Structure', 'Chemical Bonding', 'Thermodynamics', 'Organic Chemistry'],
+    chapters: ['Structure of Atom', 'Chemical Bonding', 'Thermodynamics', 'Organic Principles'],
+    confidenceRating: 3,
     archived: false,
   },
   {
     id: 'sub-cs',
     name: 'Computer Science',
-    color: '#8b5cf6',
+    color: '#8B5CF6',
     priority: 'medium',
     topics: ['Arrays & Strings', 'Recursion', 'Sorting Algorithms', 'SQL & Databases'],
+    chapters: ['Data Representation', 'Programming Logic', 'Algorithms & Complexity', 'Database Management'],
+    confidenceRating: 4,
     archived: false,
   },
   {
     id: 'sub-eng',
     name: 'English',
-    color: '#f59e0b',
+    color: '#F59E0B',
     priority: 'low',
     topics: ['Reading Comprehension', 'Essay Structure', 'Grammar & Editing'],
+    chapters: ['Reading & Inference', 'Writing Skills', 'Grammar & Literature'],
+    confidenceRating: 4,
     archived: false,
   },
 ];
 
 export const DEFAULT_PROFILE: StudentProfile = {
   name: 'Student',
+  preferredName: '',
   studentClass: '11',
   board: 'CBSE',
   school: '',
+  schoolName: 'StudySprint Academy (Configurable)',
+  section: 'A',
+  rollNumber: '',
+  academicSession: '2026–27',
+  gradingScale: DEFAULT_GRADING_SCALE,
   avatarId: 'indigo',
+  avatarConfig: DEFAULT_AVATAR_CONFIG,
   academicGoals: 'Build steady daily study momentum and stay ahead of weekly revisions.',
   targetExaminations: '',
   careerAspirations: '',
+  favouriteSubject: '',
+  mostDifficultSubject: '',
+  subjectToImprove: '',
+  strongTopics: [],
+  strugglingTopics: [],
   strongSubjects: [],
   weakSubjects: [],
+  difficultChapters: '',
   currentPerformance: '',
   dailyAvailableHours: 2.5,
   preferredStudyTimings: 'Morning concept study, evening problem solving',
+  schoolTimings: '08:00 AM - 02:30 PM',
+  tuitionTimings: '',
+  sleepTimings: '11:00 PM - 06:30 AM',
+  breakPreferences: '10 min break after every 45 min block',
+  homeworkLoad: 'Moderate daily assignments (~45 mins)',
   upcomingExamsNote: '',
   personalChallenges: '',
   language: 'English',
+  preferredExplanationStyle: 'step_by_step',
+  learningFormats: ['examples', 'step-by-step'],
   studyPreferences: '45-minute focused blocks with concise summary notes',
   improvementAreas: ['Time Management', 'Regular Revision'],
   interests: ['Science', 'Programming'],
@@ -91,6 +179,9 @@ export const DEFAULT_PROFILE: StudentProfile = {
   onboardingCompleted: false,
   notificationsEnabled: true,
   browserNotificationsEnabled: false,
+  quietHoursEnabled: false,
+  quietHoursStart: '22:30',
+  quietHoursEnd: '06:30',
   defaultRevisionIntervals: [1, 3, 7, 14, 30],
   aiEnabled: true,
   aiModel: 'gemini-4-hydrogen',
@@ -102,6 +193,10 @@ export interface PersistedWorkspaceState {
   subjects: SubjectItem[];
   studyLogs: StudyEntry[];
   plannerTasks: PlannerTask[];
+  dailySessions?: DailyScheduleSession[];
+  studyPlans?: StudyPlanRecord[];
+  homeworkItems?: HomeworkItem[];
+  examPrepPlans?: ExamPrepPlan[];
   timetableSlots: TimetableSlot[];
   notesDocs: NoteDocument[];
   learningProgress: LearningProgressRecord[];
@@ -112,17 +207,21 @@ export interface PersistedWorkspaceState {
   dsaProgress: DsaProgressRecord[];
   chatConversations?: ChatConversation[];
   flashcards?: FlashcardItem[];
+  dailyQuizAttempts?: DailyQuizAttempt[];
+  mistakeNotebook?: MistakeEntry[];
   dismissedAlerts: string[];
 }
 
 export function getInitialTheme(): ThemeMode {
   try {
     const saved = localStorage.getItem(LS_THEME_KEY);
-    if (saved === 'dark' || saved === 'amoled' || saved === 'light') return saved;
+    if (saved === 'dark' || saved === 'amoled' || saved === 'light') {
+      return saved;
+    }
   } catch {
-    // ignore storage access error
+    // ignore
   }
-  return 'dark';
+  return 'light';
 }
 
 export function saveThemePreference(theme: ThemeMode): void {
@@ -149,6 +248,22 @@ export function saveSidebarCollapsed(collapsed: boolean): void {
   }
 }
 
+export function getInitialWelcomeDismissed(): boolean {
+  try {
+    return localStorage.getItem(LS_WELCOME_DISMISSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function saveWelcomeDismissed(dismissed: boolean): void {
+  try {
+    localStorage.setItem(LS_WELCOME_DISMISSED_KEY, String(dismissed));
+  } catch {
+    // ignore
+  }
+}
+
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
@@ -167,59 +282,86 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function loadWorkspaceFromStorage(): Promise<PersistedWorkspaceState | null> {
+export async function loadWorkspaceFromStorage(
+  scope = 'guest'
+): Promise<{ data: PersistedWorkspaceState | null; storageWarning: string | null }> {
+  const idbKey = getStorageKeyForScope(scope);
+  const lsKey = getLsFallbackKeyForScope(scope);
+  let idbFailed = false;
+
   try {
     const db = await openDB();
     const result = await new Promise<PersistedWorkspaceState | null>((resolve, reject) => {
       const tx = db.transaction(STORE_KEY, 'readonly');
       const store = tx.objectStore(STORE_KEY);
-      const getReq = store.get('main');
+      const getReq = store.get(idbKey);
       getReq.onsuccess = () => resolve((getReq.result as PersistedWorkspaceState) || null);
       getReq.onerror = () => reject(getReq.error);
     });
-    if (result) return result;
+    if (result) {
+      return { data: result, storageWarning: null };
+    }
   } catch {
-    // fallback to localStorage if IndexedDB blocked (e.g. restricted private mode)
+    idbFailed = true;
   }
 
   try {
-    const raw = localStorage.getItem(LS_FALLBACK_KEY);
+    const raw = localStorage.getItem(lsKey);
     if (raw) {
-      return JSON.parse(raw) as PersistedWorkspaceState;
+      const parsed = JSON.parse(raw) as PersistedWorkspaceState;
+      return { data: parsed, storageWarning: idbFailed ? 'IndexedDB unavailable; restored from browser backup storage.' : null };
     }
+    return { data: null, storageWarning: null };
   } catch {
-    // ignore corrupt fallback
+    return {
+      data: null,
+      storageWarning: idbFailed
+        ? 'Browser storage appears unavailable or corrupted. You can still use StudySprint and export backups manually.'
+        : 'Saved local backup data was corrupted and skipped safely.',
+    };
   }
-  return null;
 }
 
-export async function saveWorkspaceToStorage(state: PersistedWorkspaceState): Promise<void> {
+export async function saveWorkspaceToStorage(
+  state: PersistedWorkspaceState,
+  scope = 'guest'
+): Promise<boolean> {
+  const idbKey = getStorageKeyForScope(scope);
+  const lsKey = getLsFallbackKeyForScope(scope);
+  let savedAny = false;
+
   try {
     const db = await openDB();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_KEY, 'readwrite');
       const store = tx.objectStore(STORE_KEY);
-      const putReq = store.put(state, 'main');
+      const putReq = store.put(state, idbKey);
       putReq.onsuccess = () => resolve();
       putReq.onerror = () => reject(putReq.error);
     });
+    savedAny = true;
   } catch {
     // ignore IDB error and mirror to localStorage below
   }
 
   try {
-    localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(state));
+    localStorage.setItem(lsKey, JSON.stringify(state));
+    savedAny = true;
   } catch {
     // quota exceeded or unavailable
   }
+
+  return savedAny;
 }
 
-export async function clearWorkspaceStorage(): Promise<void> {
+export async function clearWorkspaceStorage(scope = 'guest'): Promise<void> {
+  const idbKey = getStorageKeyForScope(scope);
+  const lsKey = getLsFallbackKeyForScope(scope);
   try {
     const db = await openDB();
     await new Promise<void>((resolve) => {
       const tx = db.transaction(STORE_KEY, 'readwrite');
-      tx.objectStore(STORE_KEY).clear();
+      tx.objectStore(STORE_KEY).delete(idbKey);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
@@ -227,7 +369,7 @@ export async function clearWorkspaceStorage(): Promise<void> {
     // ignore
   }
   try {
-    localStorage.removeItem(LS_FALLBACK_KEY);
+    localStorage.removeItem(lsKey);
   } catch {
     // ignore
   }

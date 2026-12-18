@@ -160,7 +160,7 @@ export const TimetablePage: React.FC = () => {
 
       {/* Conflict Banner */}
       {conflicts.size > 0 && (
-        <div className="no-print flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-600 dark:text-amber-300">
+        <div className="no-print flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
             Schedule conflict detected: {conflicts.size} overlapping time slots highlighted below. Adjust start or end times to resolve.
