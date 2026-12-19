@@ -3,6 +3,7 @@ import { NavSection } from '../types/studysprint';
 export type RouteResolution =
   | { kind: 'app'; section: NavSection }
   | { kind: 'welcome' }
+  | { kind: 'onboarding' }
   | { kind: 'not_found'; path: string };
 
 const PATH_TO_SECTION: Record<string, NavSection> = {
@@ -80,6 +81,9 @@ export function resolveRouteFromPath(pathname: string): RouteResolution {
   const normalized = normalizePathname(pathname);
   if (normalized === '/welcome' || normalized === '/login') {
     return { kind: 'welcome' };
+  }
+  if (normalized === '/onboarding' || normalized === '/setup') {
+    return { kind: 'onboarding' };
   }
   const matched = PATH_TO_SECTION[normalized];
   if (matched) {

@@ -59,6 +59,9 @@ const LS_SIDEBAR_KEY = 'studysprint_sidebar_collapsed';
 const LS_FALLBACK_KEY = 'studysprint_idb_fallback';
 const LS_WELCOME_DISMISSED_KEY = 'studysprint_auth_welcome_dismissed';
 const LS_GUEST_ID_KEY = 'studysprint_guest_id';
+const SS_GUEST_SESSION_ID_KEY = 'studysprint_guest_session_id';
+const SS_GUEST_ONBOARDING_DONE_KEY = 'studysprint_guest_onboarding_done';
+const LS_ONBOARDING_DRAFT_PREFIX = 'studysprint_onboarding_draft_v2_';
 
 export function getOrCreateGuestId(): string {
   try {
@@ -71,6 +74,105 @@ export function getOrCreateGuestId(): string {
     return created;
   } catch {
     return 'guest-ephemeral';
+  }
+}
+
+export function getActiveGuestSessionId(): string | null {
+  try {
+    const id = sessionStorage.getItem(SS_GUEST_SESSION_ID_KEY);
+    return id && id.length > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function startNewGuestSession(): string {
+  const newSessionId = generateId('gsess');
+  try {
+    sessionStorage.setItem(SS_GUEST_SESSION_ID_KEY, newSessionId);
+    sessionStorage.setItem(SS_GUEST_ONBOARDING_DONE_KEY, 'false');
+  } catch {
+    // ignore storage errors
+  }
+  return newSessionId;
+}
+
+export function ensureActiveGuestSession(): string {
+  const existing = getActiveGuestSessionId();
+  if (existing) return existing;
+  return startNewGuestSession();
+}
+
+export function isGuestOnboardingCompleteInSession(): boolean {
+  try {
+    return (
+      Boolean(sessionStorage.getItem(SS_GUEST_SESSION_ID_KEY)) &&
+      sessionStorage.getItem(SS_GUEST_ONBOARDING_DONE_KEY) === 'true'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markGuestOnboardingCompleteInSession(): void {
+  try {
+    if (!sessionStorage.getItem(SS_GUEST_SESSION_ID_KEY)) {
+      sessionStorage.setItem(SS_GUEST_SESSION_ID_KEY, generateId('gsess'));
+    }
+    sessionStorage.setItem(SS_GUEST_ONBOARDING_DONE_KEY, 'true');
+  } catch {
+    // ignore
+  }
+}
+
+export function clearGuestSession(): void {
+  try {
+    const oldSessionId = sessionStorage.getItem(SS_GUEST_SESSION_ID_KEY);
+    if (oldSessionId) {
+      sessionStorage.removeItem(`${LS_ONBOARDING_DRAFT_PREFIX}guest_${oldSessionId}`);
+    }
+    sessionStorage.removeItem(SS_GUEST_SESSION_ID_KEY);
+    sessionStorage.removeItem(SS_GUEST_ONBOARDING_DONE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function getOnboardingDraftKey(scope: string, guestSessionId?: string | null): string {
+  if (scope === 'guest' || !scope) {
+    return `${LS_ONBOARDING_DRAFT_PREFIX}guest_${guestSessionId || 'active'}`;
+  }
+  return `${LS_ONBOARDING_DRAFT_PREFIX}user_${scope}`;
+}
+
+export function loadOnboardingDraftRaw<T>(scope: string, guestSessionId?: string | null): T | null {
+  try {
+    const key = getOnboardingDraftKey(scope, guestSessionId);
+    const store = scope === 'guest' || !scope ? sessionStorage : localStorage;
+    const raw = store.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOnboardingDraftRaw<T>(scope: string, data: T, guestSessionId?: string | null): void {
+  try {
+    const key = getOnboardingDraftKey(scope, guestSessionId);
+    const store = scope === 'guest' || !scope ? sessionStorage : localStorage;
+    store.setItem(key, JSON.stringify(data));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function clearOnboardingDraftRaw(scope: string, guestSessionId?: string | null): void {
+  try {
+    const key = getOnboardingDraftKey(scope, guestSessionId);
+    const store = scope === 'guest' || !scope ? sessionStorage : localStorage;
+    store.removeItem(key);
+  } catch {
+    // ignore
   }
 }
 
@@ -88,8 +190,8 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
     name: 'Mathematics',
     color: '#6366F1',
     priority: 'high',
-    topics: ['Quadratic Equations', 'Trigonometry', 'Calculus Basics', 'Probability'],
-    chapters: ['Real Numbers & Polynomials', 'Quadratic Equations', 'Trigonometric Functions', 'Probability'],
+    topics: ['Number Systems', 'Linear Equations', 'Geometry Basics', 'Probability'],
+    chapters: ['Number Systems', 'Algebra & Equations', 'Geometry & Mensuration', 'Statistics & Probability'],
     confidenceRating: 3,
     archived: false,
   },
@@ -98,8 +200,8 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
     name: 'Physics',
     color: '#06B6D4',
     priority: 'high',
-    topics: ['Kinematics', 'Laws of Motion', 'Optics', 'Current Electricity'],
-    chapters: ['Motion in a Straight Line', 'Laws of Motion', 'Ray Optics', 'Current Electricity'],
+    topics: ['Motion & Graphs', 'Force & Laws of Motion', 'Work & Energy', 'Sound & Optics'],
+    chapters: ['Motion', 'Force & Laws of Motion', 'Gravitation & Energy', 'Waves & Optics'],
     confidenceRating: 3,
     archived: false,
   },
@@ -108,8 +210,8 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
     name: 'Chemistry',
     color: '#10B981',
     priority: 'medium',
-    topics: ['Atomic Structure', 'Chemical Bonding', 'Thermodynamics', 'Organic Chemistry'],
-    chapters: ['Structure of Atom', 'Chemical Bonding', 'Thermodynamics', 'Organic Principles'],
+    topics: ['Matter & Properties', 'Atoms & Molecules', 'Structure of Atom', 'Chemical Reactions'],
+    chapters: ['Matter Around Us', 'Atoms & Molecules', 'Atomic Structure', 'Chemical Reactions'],
     confidenceRating: 3,
     archived: false,
   },
@@ -118,8 +220,8 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
     name: 'Computer Science',
     color: '#8B5CF6',
     priority: 'medium',
-    topics: ['Arrays & Strings', 'Recursion', 'Sorting Algorithms', 'SQL & Databases'],
-    chapters: ['Data Representation', 'Programming Logic', 'Algorithms & Complexity', 'Database Management'],
+    topics: ['Problem Solving', 'Arrays & Strings', 'Python / Logic Building', 'Data Basics'],
+    chapters: ['Digital Literacy & Logic', 'Programming Fundamentals', 'Data Structures Intro', 'Databases'],
     confidenceRating: 4,
     archived: false,
   },
@@ -128,9 +230,39 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
     name: 'English',
     color: '#F59E0B',
     priority: 'low',
-    topics: ['Reading Comprehension', 'Essay Structure', 'Grammar & Editing'],
-    chapters: ['Reading & Inference', 'Writing Skills', 'Grammar & Literature'],
+    topics: ['Reading Comprehension', 'Essay & Letter Writing', 'Grammar & Editing'],
+    chapters: ['Reading Skills', 'Writing & Expression', 'Grammar & Literature'],
     confidenceRating: 4,
+    archived: false,
+  },
+  {
+    id: 'sub-sst',
+    name: 'Social Science',
+    color: '#EC4899',
+    priority: 'medium',
+    topics: ['Modern History', 'Geography & Climate', 'Civics & Constitution'],
+    chapters: ['History', 'Geography', 'Political Science'],
+    confidenceRating: 3,
+    archived: false,
+  },
+  {
+    id: 'sub-eco',
+    name: 'Economics',
+    color: '#3B82F6',
+    priority: 'medium',
+    topics: ['Basic Economic Concepts', 'Resources & People', 'Markets & Production'],
+    chapters: ['Understanding Economy', 'Human Capital & Sectors', 'Poverty & Growth'],
+    confidenceRating: 3,
+    archived: false,
+  },
+  {
+    id: 'sub-bio',
+    name: 'Biology',
+    color: '#14B8A6',
+    priority: 'medium',
+    topics: ['Cell Structure', 'Tissues', 'Life Processes', 'Diversity & Environment'],
+    chapters: ['Fundamental Unit of Life', 'Tissues & Systems', 'Natural Resources'],
+    confidenceRating: 3,
     archived: false,
   },
 ];
@@ -138,6 +270,8 @@ export const DEFAULT_SUBJECTS: SubjectItem[] = [
 export const DEFAULT_PROFILE: StudentProfile = {
   name: 'Student',
   preferredName: '',
+  email: '',
+  authProvider: 'guest',
   studentClass: '11',
   board: 'CBSE',
   school: '',
@@ -159,16 +293,24 @@ export const DEFAULT_PROFILE: StudentProfile = {
   strongSubjects: [],
   weakSubjects: [],
   difficultChapters: '',
+  difficultChaptersList: [],
   currentPerformance: '',
   dailyAvailableHours: 2.5,
   preferredStudyTimings: 'Morning concept study, evening problem solving',
   schoolTimings: '08:00 AM - 02:30 PM',
+  schoolStartTime: '08:00',
+  schoolEndTime: '14:30',
   tuitionTimings: '',
+  tuitionStartTime: '',
+  tuitionEndTime: '',
   sleepTimings: '11:00 PM - 06:30 AM',
+  sleepStartTime: '23:00',
+  sleepEndTime: '06:30',
   breakPreferences: '10 min break after every 45 min block',
   homeworkLoad: 'Moderate daily assignments (~45 mins)',
   upcomingExamsNote: '',
   personalChallenges: '',
+  studyChallenges: [],
   language: 'English',
   preferredExplanationStyle: 'step_by_step',
   learningFormats: ['examples', 'step-by-step'],
@@ -177,6 +319,7 @@ export const DEFAULT_PROFILE: StudentProfile = {
   interests: ['Science', 'Programming'],
   weeklyGoalHours: 14,
   onboardingCompleted: false,
+  onboardingLastStep: 0,
   notificationsEnabled: true,
   browserNotificationsEnabled: false,
   quietHoursEnabled: false,

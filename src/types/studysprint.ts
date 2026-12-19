@@ -124,6 +124,8 @@ export type LearningFormatPreference = 'examples' | 'diagrams' | 'step-by-step' 
 export interface StudentProfile {
   name: string;
   preferredName?: string;
+  email?: string;
+  authProvider?: 'google' | 'guest';
   age?: number;
   studentClass: '6' | '7' | '8' | '9' | '10' | '11' | '12';
   board: string;
@@ -146,16 +148,24 @@ export interface StudentProfile {
   strongSubjects: string[];
   weakSubjects: string[];
   difficultChapters?: string;
+  difficultChaptersList?: string[];
   currentPerformance: string;
   dailyAvailableHours: number;
   preferredStudyTimings: string;
   schoolTimings?: string;
+  schoolStartTime?: string;
+  schoolEndTime?: string;
   tuitionTimings?: string;
+  tuitionStartTime?: string;
+  tuitionEndTime?: string;
   sleepTimings?: string;
+  sleepStartTime?: string;
+  sleepEndTime?: string;
   breakPreferences?: string;
   homeworkLoad?: string;
   upcomingExamsNote: string;
   personalChallenges: string;
+  studyChallenges?: string[];
   language: 'English' | 'Hindi' | 'Hinglish';
   preferredExplanationStyle?: ExplanationStyle;
   learningFormats?: LearningFormatPreference[];
@@ -164,6 +174,8 @@ export interface StudentProfile {
   interests: string[];
   weeklyGoalHours: number;
   onboardingCompleted: boolean;
+  onboardingLastStep?: number;
+  onboardingCompletedAt?: string;
   notificationsEnabled: boolean;
   browserNotificationsEnabled: boolean;
   quietHoursEnabled?: boolean;

@@ -34,23 +34,28 @@ import {
 import { addDays, getTodayStr, parseLocalDate } from '../utils/date';
 import { sanitizeCsvCell, sanitizeRichHtml } from '../utils/htmlSanitizer';
 import {
+  clearGuestSession,
+  clearOnboardingDraftRaw,
   clearWorkspaceStorage,
   DEFAULT_AVATAR_CONFIG,
   DEFAULT_PROFILE,
   DEFAULT_SUBJECTS,
   downloadTextFile,
+  ensureActiveGuestSession,
   generateId,
+  getActiveGuestSessionId,
   getInitialSidebarCollapsed,
   getInitialTheme,
-  getInitialWelcomeDismissed,
   getOrCreateGuestId,
-  hasExistingLocalWorkspaceSync,
+  isGuestOnboardingCompleteInSession,
   loadWorkspaceFromStorage,
+  markGuestOnboardingCompleteInSession,
   PersistedWorkspaceState,
   saveSidebarCollapsed,
   saveThemePreference,
   saveWelcomeDismissed,
   saveWorkspaceToStorage,
+  startNewGuestSession,
   validateBackupPayload,
 } from '../utils/storage';
 import { getPathForSection, normalizePathname, resolveRouteFromPath } from '../utils/routing';
@@ -121,15 +126,17 @@ interface StudyContextValue {
   globalSearch: string;
   setGlobalSearch: (v: string) => void;
 
-  // Optional Authentication (Guest Mode always works without login)
+  // Authentication & Session-Scoped Onboarding
   authUser: AuthUser | null;
   authLoading: boolean;
   firebaseAuthAvailable: boolean;
+  guestSessionId: string | null;
   welcomeOpen: boolean;
   setWelcomeOpen: (v: boolean) => void;
   continueAsGuest: () => void;
   signInGoogle: () => Promise<boolean>;
   logoutAccount: () => Promise<void>;
+  endGuestSession: () => void;
 
   // Browser Fullscreen API
   isFullscreen: boolean;
@@ -278,7 +285,10 @@ interface StudyContextValue {
   openEditEntryModal: (entry: StudyEntry) => void;
   closeEntryModal: () => void;
   onboardingOpen: boolean;
+  onboardingMode: 'onboarding' | 'edit';
   setOnboardingOpen: (v: boolean) => void;
+  openOnboardingEdit: () => void;
+  completeOnboarding: (profilePatch: Partial<StudentProfile>) => void;
 
   toasts: ToastMessage[];
   pushToast: (type: ToastMessage['type'], text: string) => void;
@@ -321,16 +331,16 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(getInitialSidebarCollapsed);
   const [globalSearch, setGlobalSearch] = useState('');
 
-  // Auth & Fullscreen state — New visitors on / see welcome; returning users go straight to Dashboard
+  // Auth & Fullscreen state — New visitors and new sessions see Welcome; active sessions resume cleanly
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => !hasFirebaseConfig());
   const [authLoading, setAuthLoading] = useState(false);
+  const [guestSessionId, setGuestSessionId] = useState<string | null>(() => getActiveGuestSessionId());
   const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(() => {
     if (initialRoute.kind === 'welcome') return true;
-    if (initialRoute.kind === 'app' && initialRoute.section === 'dashboard') {
-      return !getInitialWelcomeDismissed() && !hasExistingLocalWorkspaceSync();
-    }
-    return false;
+    if (initialRoute.kind === 'onboarding') return false;
+    if (isGuestOnboardingCompleteInSession()) return false;
+    return true;
   });
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
@@ -376,13 +386,27 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [entryModalOpen, setEntryModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<StudyEntry | null>(null);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpenState] = useState<boolean>(() => initialRoute.kind === 'onboarding');
+  const [onboardingMode, setOnboardingMode] = useState<'onboarding' | 'edit'>('onboarding');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const lastSubmitRef = useRef<{ signature: string; time: number } | null>(null);
   const loadedScopeRef = useRef<string | null>(null);
+  const explicitAuthEntryRef = useRef<boolean>(false);
 
   const activeScope = authUser?.uid || 'guest';
+
+  const setOnboardingOpen = useCallback((v: boolean) => {
+    setOnboardingOpenState(v);
+    if (!v && typeof window !== 'undefined' && normalizePathname(window.location.pathname) === '/onboarding') {
+      window.history.pushState({ section: 'dashboard' }, '', getPathForSection('dashboard'));
+    }
+  }, []);
+
+  const openOnboardingEdit = useCallback(() => {
+    setOnboardingMode('edit');
+    setOnboardingOpenState(true);
+  }, []);
 
   const setActiveSection = useCallback((section: NavSection) => {
     setNotFoundPath(null);
@@ -431,13 +455,21 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const resolved = resolveRouteFromPath(window.location.pathname);
       if (resolved.kind === 'welcome') {
         setNotFoundPath(null);
+        setOnboardingOpenState(false);
         setWelcomeOpenState(true);
+      } else if (resolved.kind === 'onboarding') {
+        setNotFoundPath(null);
+        setWelcomeOpenState(false);
+        setOnboardingMode('onboarding');
+        setOnboardingOpenState(true);
       } else if (resolved.kind === 'not_found') {
         setWelcomeOpenState(false);
+        setOnboardingOpenState(false);
         setNotFoundPath(resolved.path);
       } else {
         setNotFoundPath(null);
         setWelcomeOpenState(false);
+        setOnboardingOpenState(false);
         setActiveSectionState(resolved.section);
       }
     };
@@ -465,27 +497,18 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setInitNonce((n) => n + 1);
   }, []);
 
-  // Optional Firebase Auth Listener with safety timeout so offline browsers never hang
+  // Firebase Auth Listener with safety timeout so offline browsers never hang
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setAuthReady(true);
-    }, 1000);
+    }, 1500);
 
     const unsubscribe = initAuthListener((user) => {
       window.clearTimeout(timeoutId);
       setAuthUser(user);
       setAuthReady(true);
       if (user) {
-        if (initialRoute.kind !== 'welcome') {
-          saveWelcomeDismissed(true);
-          setWelcomeOpenState(false);
-        }
-        setProfile((prev) => {
-          if (!prev.name || prev.name === 'Student') {
-            return { ...prev, name: user.displayName || prev.name };
-          }
-          return prev;
-        });
+        saveWelcomeDismissed(true);
       }
     });
 
@@ -493,42 +516,80 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.clearTimeout(timeoutId);
       unsubscribe();
     };
-  }, [initialRoute.kind]);
+  }, []);
 
   const continueAsGuest = useCallback(() => {
     saveWelcomeDismissed(true);
-    setWelcomeOpen(false);
-    setActiveSection('dashboard');
-    pushToast('info', 'Guest Mode active — all study records stay saved locally on this device.');
-  }, [pushToast, setActiveSection, setWelcomeOpen]);
+    if (isGuestOnboardingCompleteInSession()) {
+      const activeId = ensureActiveGuestSession();
+      setGuestSessionId(activeId);
+      setWelcomeOpenState(false);
+      setOnboardingOpenState(false);
+      setActiveSection('dashboard');
+      pushToast('info', 'Continuing your active guest session — data stays saved locally in this browser.');
+      return;
+    }
+
+    const newSess = startNewGuestSession();
+    setGuestSessionId(newSess);
+    setWelcomeOpenState(false);
+    setOnboardingMode('onboarding');
+    setOnboardingOpenState(true);
+    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
+      window.history.pushState({ onboarding: true }, '', '/onboarding');
+    }
+    pushToast('info', 'Set up your profile for this guest session. Existing local study records are preserved.');
+  }, [pushToast, setActiveSection]);
 
   const signInGoogle = useCallback(async () => {
     setAuthLoading(true);
+    explicitAuthEntryRef.current = true;
     try {
       const user = await signInWithGoogle();
       setAuthUser(user);
       saveWelcomeDismissed(true);
-      setWelcomeOpen(false);
-      setProfile((prev) =>
-        !prev.name || prev.name === 'Student' ? { ...prev, name: user.displayName } : prev
-      );
+      setWelcomeOpenState(false);
       pushToast('success', `Signed in as ${user.displayName}`);
       return true;
     } catch (err) {
+      explicitAuthEntryRef.current = false;
       pushToast('error', err instanceof Error ? err.message : 'Google sign-in failed');
       return false;
     } finally {
       setAuthLoading(false);
     }
-  }, [pushToast, setWelcomeOpen]);
+  }, [pushToast]);
 
   const logoutAccount = useCallback(async () => {
+    const wasGoogle = Boolean(authUser);
     await signOutGoogle();
+    explicitAuthEntryRef.current = false;
+    clearGuestSession();
+    setGuestSessionId(null);
     setAuthUser(null);
-    setWelcomeOpenState(false);
-    setActiveSection('dashboard');
-    pushToast('info', 'Returned to Guest Mode. Your guest workspace remains intact on this device.');
-  }, [pushToast, setActiveSection]);
+    setOnboardingOpenState(false);
+    setWelcomeOpenState(true);
+    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/welcome') {
+      window.history.pushState({ welcome: true }, '', '/welcome');
+    }
+    pushToast(
+      'info',
+      wasGoogle
+        ? 'Signed out safely. Your saved account and local guest records remain intact on this device.'
+        : 'Guest session ended. Start a new guest session anytime — your local study records are preserved.'
+    );
+  }, [authUser, pushToast]);
+
+  const endGuestSession = useCallback(() => {
+    clearGuestSession();
+    setGuestSessionId(null);
+    setOnboardingOpenState(false);
+    setWelcomeOpenState(true);
+    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/welcome') {
+      window.history.pushState({ welcome: true }, '', '/welcome');
+    }
+    pushToast('info', 'Guest session ended. Your local study history remains safely saved in this browser.');
+  }, [pushToast]);
 
   // Browser Fullscreen API Listener + Shortcut (Shift+F)
   const toggleFullscreen = useCallback(async () => {
@@ -628,14 +689,21 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (!active) return;
         setStorageWarning(warning);
         if (saved) {
-          setProfile({
+          const loadedProfile: StudentProfile = {
             ...DEFAULT_PROFILE,
             ...saved.profile,
+            name:
+              authUser && (!saved.profile?.name || saved.profile.name === 'Student')
+                ? authUser.displayName || saved.profile?.name || 'Student'
+                : saved.profile?.name || DEFAULT_PROFILE.name,
+            email: authUser?.email || saved.profile?.email || '',
+            authProvider: authUser ? 'google' : 'guest',
             avatarConfig: {
               ...DEFAULT_AVATAR_CONFIG,
               ...(saved.profile?.avatarConfig || {}),
             },
-          });
+          };
+          setProfile(loadedProfile);
           setSubjects(saved.subjects?.length ? saved.subjects : DEFAULT_SUBJECTS);
           setStudyLogs(saved.studyLogs || []);
           setPlannerTasks(saved.plannerTasks || []);
@@ -656,21 +724,54 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDsaProgress(saved.dsaProgress || []);
           setChatConversations(saved.chatConversations || []);
           setDismissedAlerts(saved.dismissedAlerts || []);
-          if (
-            initialRoute.kind !== 'welcome' &&
-            ((saved.studyLogs?.length || 0) > 0 ||
-              (saved.notesDocs?.length || 0) > 0 ||
-              Boolean(saved.profile?.onboardingCompleted))
-          ) {
-            saveWelcomeDismissed(true);
-            setWelcomeOpenState(false);
+
+          // Route decision based on auth identity + onboarding completion
+          const shouldStayOnWelcome = initialRoute.kind === 'welcome' && !explicitAuthEntryRef.current;
+          if (authUser) {
+            explicitAuthEntryRef.current = false;
+            if (!shouldStayOnWelcome) {
+              if (loadedProfile.onboardingCompleted) {
+                setWelcomeOpenState(false);
+                setOnboardingOpenState(false);
+                if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) === '/onboarding') {
+                  window.history.replaceState({ section: 'dashboard' }, '', '/');
+                }
+              } else {
+                setWelcomeOpenState(false);
+                setOnboardingMode('onboarding');
+                setOnboardingOpenState(true);
+                if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
+                  window.history.replaceState({ onboarding: true }, '', '/onboarding');
+                }
+              }
+            }
+          } else {
+            // Guest scope: per-session onboarding rule (never overwrite saved study logs/subjects)
+            const doneInSession = isGuestOnboardingCompleteInSession();
+            if (initialRoute.kind === 'onboarding') {
+              const activeId = ensureActiveGuestSession();
+              setGuestSessionId(activeId);
+              setWelcomeOpenState(false);
+              setOnboardingMode('onboarding');
+              setOnboardingOpenState(true);
+            } else if (doneInSession && initialRoute.kind !== 'welcome') {
+              setWelcomeOpenState(false);
+              setOnboardingOpenState(false);
+            } else {
+              // New guest session or /welcome route: show welcome screen cleanly
+              setOnboardingOpenState(false);
+              setWelcomeOpenState(true);
+            }
           }
         } else {
           // Initialize clean scoped workspace without deleting other scopes
-          setProfile({
+          const freshProfile: StudentProfile = {
             ...DEFAULT_PROFILE,
             name: authUser?.displayName || DEFAULT_PROFILE.name,
-          });
+            email: authUser?.email || '',
+            authProvider: authUser ? 'google' : 'guest',
+          };
+          setProfile(freshProfile);
           setSubjects(DEFAULT_SUBJECTS);
           setStudyLogs([]);
           setPlannerTasks([]);
@@ -691,6 +792,28 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDsaProgress([]);
           setChatConversations([]);
           setDismissedAlerts([]);
+
+          if (authUser) {
+            explicitAuthEntryRef.current = false;
+            setWelcomeOpenState(false);
+            setOnboardingMode('onboarding');
+            setOnboardingOpenState(true);
+            if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
+              window.history.replaceState({ onboarding: true }, '', '/onboarding');
+            }
+          } else if (initialRoute.kind === 'onboarding') {
+            const activeId = ensureActiveGuestSession();
+            setGuestSessionId(activeId);
+            setWelcomeOpenState(false);
+            setOnboardingMode('onboarding');
+            setOnboardingOpenState(true);
+          } else if (isGuestOnboardingCompleteInSession() && initialRoute.kind !== 'welcome') {
+            setWelcomeOpenState(false);
+            setOnboardingOpenState(false);
+          } else {
+            setOnboardingOpenState(false);
+            setWelcomeOpenState(true);
+          }
         }
         loadedScopeRef.current = activeScope;
         setStartupPhase('ready');
@@ -705,7 +828,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       active = false;
     };
-  }, [authReady, activeScope, authUser?.displayName, initNonce]);
+  }, [authReady, activeScope, authUser?.uid, authUser?.displayName, authUser?.email, initNonce, initialRoute.kind]);
 
   useEffect(() => {
     if (!hydrated || loadedScopeRef.current !== activeScope) return;
@@ -2071,6 +2194,31 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     pushToast('info', 'Application data reset to clean initial state');
   }, [activeScope, authUser?.displayName, pushToast]);
 
+  const completeOnboarding = useCallback(
+    (profilePatch: Partial<StudentProfile>) => {
+      const completedAt = new Date().toISOString();
+      setProfile((prev) => ({
+        ...prev,
+        ...profilePatch,
+        email: authUser?.email || profilePatch.email || prev.email || '',
+        authProvider: authUser ? 'google' : 'guest',
+        onboardingCompleted: true,
+        onboardingCompletedAt: completedAt,
+        onboardingLastStep: 5,
+      }));
+      clearOnboardingDraftRaw(activeScope, guestSessionId);
+      if (!authUser) {
+        markGuestOnboardingCompleteInSession();
+      }
+      saveWelcomeDismissed(true);
+      setWelcomeOpenState(false);
+      setOnboardingOpenState(false);
+      setActiveSection('dashboard');
+      pushToast('success', 'Learning profile saved — welcome to your personalized Dashboard!');
+    },
+    [activeScope, authUser, guestSessionId, pushToast, setActiveSection]
+  );
+
   const value: StudyContextValue = {
     hydrated,
     startupPhase,
@@ -2092,11 +2240,13 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     authUser,
     authLoading,
     firebaseAuthAvailable: hasFirebaseConfig(),
+    guestSessionId,
     welcomeOpen,
     setWelcomeOpen,
     continueAsGuest,
     signInGoogle,
     logoutAccount,
+    endGuestSession,
     isFullscreen,
     toggleFullscreen,
     aiStatus,
@@ -2214,7 +2364,10 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     openEditEntryModal,
     closeEntryModal,
     onboardingOpen,
+    onboardingMode,
     setOnboardingOpen,
+    openOnboardingEdit,
+    completeOnboarding,
     toasts,
     pushToast,
     exportBackupJson,
