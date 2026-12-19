@@ -165,21 +165,21 @@ export const PeriodicTablePage: React.FC = () => {
             <Atom className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
               Interactive Periodic Table (118 Elements)
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Search properties, compare any two elements side-by-side, or test recall in Quiz Mode
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
           <button
             type="button"
             onClick={() => setMode('explore')}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              mode === 'explore' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+              mode === 'explore' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
             }`}
           >
             Periodic Table
@@ -188,7 +188,7 @@ export const PeriodicTablePage: React.FC = () => {
             type="button"
             onClick={() => setMode('compare')}
             className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              mode === 'compare' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+              mode === 'compare' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
             }`}
           >
             <GitCompare className="h-3.5 w-3.5" />
@@ -198,7 +198,7 @@ export const PeriodicTablePage: React.FC = () => {
             type="button"
             onClick={() => setMode('quiz')}
             className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-              mode === 'quiz' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+              mode === 'quiz' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export const PeriodicTablePage: React.FC = () => {
         <div className="ss-card rounded-2xl p-6 space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">Element A</label>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Element A</label>
               <select
                 value={compareA}
                 onChange={(e) => setCompareA(Number(e.target.value))}
@@ -225,7 +225,7 @@ export const PeriodicTablePage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">Element B</label>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Element B</label>
               <select
                 value={compareB}
                 onChange={(e) => setCompareB(Number(e.target.value))}
@@ -244,36 +244,36 @@ export const PeriodicTablePage: React.FC = () => {
             {[elemA, elemB].map((el) => {
               const meta = CATEGORY_META[el.category];
               return (
-                <div key={el.number} className="rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-5 space-y-3">
+                <div key={el.number} className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className={`flex h-16 w-16 flex-col justify-between rounded-xl border p-2 ${meta.bgClass} ${meta.borderClass}`}>
                       <span className="font-mono text-[10px] font-bold">{el.number}</span>
-                      <span className="font-display text-xl font-extrabold text-[#172033]">{el.symbol}</span>
+                      <span className="font-display text-xl font-extrabold text-[var(--text-primary)]">{el.symbol}</span>
                     </div>
                     <div>
                       <p className={`text-xs font-semibold ${meta.textClass}`}>{meta.label}</p>
-                      <h3 className="font-display text-lg font-bold text-[#172033]">{el.name}</h3>
+                      <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">{el.name}</h3>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-lg bg-white border border-[#E8EDF3] p-2.5">
-                      <span className="text-[10px] text-[#64748B]">Atomic Mass</span>
-                      <p className="font-mono font-bold text-[#172033]">{el.atomicMass} u</p>
+                    <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                      <span className="text-[10px] text-[var(--text-muted)]">Atomic Mass</span>
+                      <p className="font-mono font-bold text-[var(--text-primary)]">{el.atomicMass} u</p>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#E8EDF3] p-2.5">
-                      <span className="text-[10px] text-[#64748B]">Group / Period</span>
-                      <p className="font-mono font-bold text-[#172033]">G{el.group} · P{el.period}</p>
+                    <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                      <span className="text-[10px] text-[var(--text-muted)]">Group / Period</span>
+                      <p className="font-mono font-bold text-[var(--text-primary)]">G{el.group} · P{el.period}</p>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#E8EDF3] p-2.5">
-                      <span className="text-[10px] text-[#64748B]">Phase</span>
-                      <p className="font-bold text-[#172033]">{el.phase}</p>
+                    <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                      <span className="text-[10px] text-[var(--text-muted)]">Phase</span>
+                      <p className="font-bold text-[var(--text-primary)]">{el.phase}</p>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#E8EDF3] p-2.5">
-                      <span className="text-[10px] text-[#64748B]">Electron Config</span>
-                      <p className="font-mono font-bold text-[#172033]">{el.electronConfig}</p>
+                    <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                      <span className="text-[10px] text-[var(--text-muted)]">Electron Config</span>
+                      <p className="font-mono font-bold text-[var(--text-primary)]">{el.electronConfig}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-[#475569]">{el.summary}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{el.summary}</p>
                 </div>
               );
             })}
@@ -284,19 +284,19 @@ export const PeriodicTablePage: React.FC = () => {
       {mode === 'quiz' && (
         <div className="ss-card rounded-2xl p-6 space-y-5 max-w-2xl">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-[#172033]">Quick Periodic Table Recall</h3>
+            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Quick Periodic Table Recall</h3>
             <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1 font-mono text-xs font-bold text-[#047857]">
               Score: {quizStats.correct} / {quizStats.total}
             </span>
           </div>
 
-          <p className="text-sm font-semibold text-[#172033]">{quizItem.prompt}</p>
+          <p className="text-sm font-semibold text-[var(--text-primary)]">{quizItem.prompt}</p>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {quizItem.options.map((opt) => {
               const isPicked = quizPick === opt;
               const isCorrect = opt === quizItem.correctAnswer;
-              let cls = 'border-[#E8EDF3] bg-[#F8FAFC] text-[#172033] hover:bg-white';
+              let cls = 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-white';
               if (quizPick !== null) {
                 if (isCorrect) cls = 'border-[#10B981] bg-emerald-50 text-[#047857] font-bold';
                 else if (isPicked) cls = 'border-[#EF4444] bg-red-50 text-[#B91C1C]';
@@ -315,8 +315,8 @@ export const PeriodicTablePage: React.FC = () => {
           </div>
 
           {quizPick !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-xs">
-              <span className="text-[#475569]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs">
+              <span className="text-[var(--text-secondary)]">
                 {quizPick === quizItem.correctAnswer ? 'Correct!' : `Key: ${quizItem.correctAnswer}`} — {quizItem.target.summary}
               </span>
               <button
@@ -337,7 +337,7 @@ export const PeriodicTablePage: React.FC = () => {
           {/* Controls & Search */}
           <div className="ss-card rounded-2xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="search"
                 value={search}
@@ -372,19 +372,19 @@ export const PeriodicTablePage: React.FC = () => {
                 <div
                   className={`flex h-24 w-24 shrink-0 flex-col justify-between rounded-2xl border p-3 ${selectedMeta.bgClass} ${selectedMeta.borderClass}`}
                 >
-                  <span className="font-mono text-xs font-bold tabular-nums text-[#475569]">
+                  <span className="font-mono text-xs font-bold tabular-nums text-[var(--text-secondary)]">
                     {selected.number}
                   </span>
-                  <span className="font-display text-3xl font-extrabold text-[#172033]">
+                  <span className="font-display text-3xl font-extrabold text-[var(--text-primary)]">
                     {selected.symbol}
                   </span>
-                  <span className="font-mono text-[10px] text-[#64748B]">{selected.atomicMass}</span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">{selected.atomicMass}</span>
                 </div>
 
                 <div>
                   <p className={`text-xs font-semibold ${selectedMeta.textClass}`}>{selectedMeta.label}</p>
-                  <h2 className="font-display text-xl font-bold text-[#172033]">{selected.name}</h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">{selected.name}</h2>
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
                     Group {selected.group} · Period {selected.period} · {selected.phase}
                   </p>
                   <button
@@ -400,25 +400,25 @@ export const PeriodicTablePage: React.FC = () => {
               </div>
 
               <div className="lg:col-span-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-[#F8FAFC] p-3 border border-[#E8EDF3]">
-                  <p className="text-[11px] text-[#64748B]">Atomic Mass</p>
-                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[#172033]">
+                <div className="rounded-xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-hairline)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">Atomic Mass</p>
+                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
                     {selected.atomicMass} u
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#F8FAFC] p-3 border border-[#E8EDF3]">
-                  <p className="text-[11px] text-[#64748B]">Electron Configuration</p>
-                  <p className="mt-1 font-mono text-sm font-bold text-[#172033]">
+                <div className="rounded-xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-hairline)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">Electron Configuration</p>
+                  <p className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
                     {selected.electronConfig}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#F8FAFC] p-3 border border-[#E8EDF3]">
-                  <p className="text-[11px] text-[#64748B]">Standard Phase</p>
-                  <p className="mt-1 font-display text-sm font-bold text-[#172033]">
+                <div className="rounded-xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-hairline)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">Standard Phase</p>
+                  <p className="mt-1 font-display text-sm font-bold text-[var(--text-primary)]">
                     {selected.phase}
                   </p>
                 </div>
-                <div className="sm:col-span-3 text-xs text-[#475569]">{selected.summary}</div>
+                <div className="sm:col-span-3 text-xs text-[var(--text-secondary)]">{selected.summary}</div>
               </div>
             </div>
 
@@ -426,14 +426,14 @@ export const PeriodicTablePage: React.FC = () => {
               <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{aiError}</p>
             )}
             {aiNote && (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs whitespace-pre-wrap leading-relaxed text-[#172033]">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs whitespace-pre-wrap leading-relaxed text-[var(--text-primary)]">
                 {aiNote}
               </div>
             )}
           </div>
 
           {/* Category Legend */}
-          <div className="flex flex-wrap gap-2 text-[11px] text-[#475569]">
+          <div className="flex flex-wrap gap-2 text-[11px] text-[var(--text-secondary)]">
             {(Object.keys(CATEGORY_META) as ElementCategory[]).map((cat) => (
               <button
                 key={cat}
@@ -441,8 +441,8 @@ export const PeriodicTablePage: React.FC = () => {
                 onClick={() => setCategoryFilter((prev) => (prev === cat ? 'all' : cat))}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 border ${
                   categoryFilter === cat
-                    ? 'border-[#4F46E5] bg-indigo-50 font-semibold text-[#4338CA]'
-                    : 'border-transparent hover:bg-[#F8FAFC]'
+                    ? 'border-[#4F46E5] bg-[var(--accent-soft)] font-semibold text-[#4338CA]'
+                    : 'border-transparent hover:bg-[var(--bg-subtle)]'
                 }`}
               >
                 <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CATEGORY_META[cat].color }} />
@@ -480,13 +480,13 @@ export const PeriodicTablePage: React.FC = () => {
                       isSelected ? 'ring-2 ring-[#4F46E5] scale-[1.04] z-10' : ''
                     } ${isMatch ? 'opacity-100' : 'opacity-20'}`}
                   >
-                    <span className="font-mono text-[9px] tabular-nums text-[#64748B]">
+                    <span className="font-mono text-[9px] tabular-nums text-[var(--text-muted)]">
                       {el.number}
                     </span>
-                    <span className="font-display text-xs font-bold text-[#172033]">
+                    <span className="font-display text-xs font-bold text-[var(--text-primary)]">
                       {el.symbol}
                     </span>
-                    <span className="w-full truncate text-[8px] text-[#475569]">{el.name}</span>
+                    <span className="w-full truncate text-[8px] text-[var(--text-secondary)]">{el.name}</span>
                   </button>
                 );
               })}
@@ -510,11 +510,11 @@ export const PeriodicTablePage: React.FC = () => {
                     selected.number === el.number ? 'ring-2 ring-[#4F46E5]' : ''
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-[#64748B] font-mono">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
                     <span>#{el.number}</span>
                     <span>{el.atomicMass}</span>
                   </div>
-                  <div className="mt-1 font-display text-lg font-bold text-[#172033]">
+                  <div className="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">
                     {el.symbol} · {el.name}
                   </div>
                   <div className={`mt-0.5 text-[10px] ${meta.textClass}`}>{meta.label}</div>

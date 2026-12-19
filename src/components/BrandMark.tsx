@@ -1,10 +1,11 @@
 import React from 'react';
 
-export type BrandMarkVariant = 'blue' | 'white' | 'dark' | 'current';
+export type BrandMarkVariant = 'aether' | 'blue' | 'white' | 'dark' | 'current';
 
 export interface BrandMarkProps {
   size?: number;
   variant?: BrandMarkVariant;
+  animated?: boolean;
   className?: string;
 }
 
@@ -16,16 +17,19 @@ export interface BrandMarkProps {
 export const BrandMark: React.FC<BrandMarkProps> = ({
   size = 32,
   variant = 'blue',
+  animated = false,
   className = '',
 }) => {
   const palette =
-    variant === 'white'
-      ? { bg: '#FFFFFF', bgBorder: 'rgba(23, 27, 34, 0.12)', book: '#285A9B', ribbon: '#285A9B', spark: '#4F82C7' }
-      : variant === 'dark'
-        ? { bg: '#171B22', bgBorder: 'rgba(255, 255, 255, 0.12)', book: '#E5EDF8', ribbon: '#FFFFFF', spark: '#7FB0EE' }
-        : variant === 'current'
-          ? { bg: 'currentColor', bgBorder: 'transparent', book: '#FFFFFF', ribbon: '#FFFFFF', spark: '#FFFFFF' }
-          : { bg: '#285A9B', bgBorder: 'rgba(255, 255, 255, 0.18)', book: '#B8D0F0', ribbon: '#FFFFFF', spark: '#E5EDF8' };
+    variant === 'aether'
+      ? { bg: '#161F36', bgBorder: 'rgba(107, 138, 253, 0.42)', book: '#8DA6FE', ribbon: '#FFFFFF', spark: '#6B8AFD' }
+      : variant === 'white'
+        ? { bg: '#FFFFFF', bgBorder: 'rgba(23, 27, 34, 0.12)', book: '#285A9B', ribbon: '#285A9B', spark: '#4F82C7' }
+        : variant === 'dark'
+          ? { bg: '#171B22', bgBorder: 'rgba(255, 255, 255, 0.12)', book: '#E5EDF8', ribbon: '#FFFFFF', spark: '#7FB0EE' }
+          : variant === 'current'
+            ? { bg: 'currentColor', bgBorder: 'transparent', book: '#FFFFFF', ribbon: '#FFFFFF', spark: '#FFFFFF' }
+            : { bg: '#285A9B', bgBorder: 'rgba(255, 255, 255, 0.18)', book: '#B8D0F0', ribbon: '#FFFFFF', spark: '#E5EDF8' };
 
   return (
     <svg
@@ -35,7 +39,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className={className}
+      className={`${animated ? 'ss-brand-animated ' : ''}${className}`}
     >
       {/* Rounded geometric container */}
       {variant !== 'current' && (
@@ -58,6 +62,8 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
         d="M8.5 23.2C11.2 21.8 14.3 21.9 18 24C21.7 21.9 24.8 21.8 27.5 23.2V26.2C24.8 24.8 21.7 24.9 18 27C14.3 24.9 11.2 24.8 8.5 26.2V23.2Z"
         fill={palette.book}
         fillOpacity={variant === 'current' ? 0.55 : 0.92}
+        className={animated ? 'ss-brand-book' : undefined}
+        style={{ transformOrigin: '18px 25px' }}
       />
 
       {/* Abstract geometric "S" sweeping upward into forward progress */}
@@ -67,6 +73,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
         strokeWidth="3.1"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className={animated ? 'ss-brand-ribbon' : undefined}
       />
 
       {/* Subtle rising progress chevron at the top-right terminal */}
@@ -76,6 +83,8 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className={animated ? 'ss-brand-spark' : undefined}
+        style={{ transformOrigin: '22px 11px' }}
       />
     </svg>
   );
@@ -110,7 +119,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             wordmarkClassName || 'text-[var(--text-primary)]'
           }`}
         >
-          Study<span className={variant === 'dark' ? 'text-[#7FB0EE]' : 'text-[var(--accent-primary)]'}>Sprint</span>
+          Study
+          <span
+            className={
+              variant === 'aether'
+                ? 'text-[#6B8AFD]'
+                : variant === 'dark'
+                  ? 'text-[#7FB0EE]'
+                  : 'text-[var(--accent-primary)]'
+            }
+          >
+            Sprint
+          </span>
         </span>
         {subtitle && (
           <span className="mt-0.5 block text-[11px] font-medium text-[var(--text-muted)] truncate">

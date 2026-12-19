@@ -169,20 +169,20 @@ export const LearningCenterPage: React.FC = () => {
       {/* Header Strip */}
       <div className="ss-card rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-lg font-bold text-[#172033]">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Learning Center · Class {profile.studentClass}
           </h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[var(--text-muted)]">
             Structured curriculum notes, Knowledge Galaxy map, and Career &amp; Stream Explorer
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-right">
-            <p className="font-mono text-sm font-bold tabular-nums text-[#172033]">
+            <p className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
               {completedCount} / {LEARNING_TOPICS.length} topics completed
             </p>
-            <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-[#F1F5F9]">
+            <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
               <div
                 className="h-full bg-[#10B981] transition-all duration-300"
                 style={{ width: `${Math.round((completedCount / LEARNING_TOPICS.length) * 100)}%` }}
@@ -190,12 +190,12 @@ export const LearningCenterPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F8FAFC] p-1 border border-[#E8EDF3]">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--bg-elevated)] p-1 border border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => setTab('library')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                tab === 'library' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+                tab === 'library' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -205,7 +205,7 @@ export const LearningCenterPage: React.FC = () => {
               type="button"
               onClick={() => setTab('galaxy')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                tab === 'galaxy' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+                tab === 'galaxy' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ export const LearningCenterPage: React.FC = () => {
               type="button"
               onClick={() => setTab('careers')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                tab === 'careers' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+                tab === 'careers' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
@@ -229,10 +229,10 @@ export const LearningCenterPage: React.FC = () => {
         <div className="space-y-6">
           <div className="ss-card rounded-2xl p-6 space-y-4">
             <div>
-              <h3 className="font-display text-base font-bold text-[#172033]">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Career &amp; Academic Stream Explorer
               </h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Discover how your Class {profile.studentClass} subjects connect to future pathways—whether you have a clear goal or are keeping options open.
               </p>
             </div>
@@ -244,7 +244,7 @@ export const LearningCenterPage: React.FC = () => {
                 </span>
               )}
               {profile.interests.length > 0 && (
-                <span className="rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-medium text-[#4338CA]">
+                <span className="rounded-lg bg-[var(--accent-soft)] border border-indigo-200 px-2.5 py-1 font-medium text-[#4338CA]">
                   Interests: {profile.interests.join(', ')}
                 </span>
               )}
@@ -279,18 +279,18 @@ export const LearningCenterPage: React.FC = () => {
 
             {careerResult && (
               <div className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5">
-                <p className="text-xs leading-relaxed text-[#172033]">{careerResult.summary}</p>
+                <p className="text-xs leading-relaxed text-[var(--text-primary)]">{careerResult.summary}</p>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {careerResult.pathways.map((pw, idx) => (
-                    <div key={idx} className="rounded-xl border border-[#E8EDF3] bg-white p-4 space-y-2 text-xs">
+                    <div key={idx} className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-2 text-xs">
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className="font-display text-sm font-bold text-[#172033]">{pw.title}</h4>
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4338CA]">
+                        <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">{pw.title}</h4>
+                        <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[#4338CA]">
                           {pw.streamFit}
                         </span>
                       </div>
-                      <p className="text-[#475569]">{pw.whyItFits}</p>
-                      <p className="text-[11px] text-[#172033]">
+                      <p className="text-[var(--text-secondary)]">{pw.whyItFits}</p>
+                      <p className="text-[11px] text-[var(--text-primary)]">
                         <strong>Key Subjects:</strong> {pw.coreSubjects.join(', ')}
                       </p>
                       <p className="text-[11px] text-[#047857]">
@@ -299,7 +299,7 @@ export const LearningCenterPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-[#64748B]">{careerResult.guidanceNote}</p>
+                <p className="text-[11px] text-[var(--text-muted)]">{careerResult.guidanceNote}</p>
               </div>
             )}
           </div>
@@ -307,16 +307,16 @@ export const LearningCenterPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {CAREER_CLUSTERS.map((cl) => (
               <div key={cl.id} className="ss-card rounded-2xl p-5 space-y-2.5">
-                <h4 className="font-display text-sm font-bold text-[#172033]">{cl.title}</h4>
-                <p className="text-xs text-[#475569]">{cl.note}</p>
+                <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">{cl.title}</h4>
+                <p className="text-xs text-[var(--text-secondary)]">{cl.note}</p>
                 <div className="flex flex-wrap gap-1.5 text-[11px]">
                   {cl.subjects.map((sub) => (
-                    <span key={sub} className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 font-medium text-[#1D4ED8]">
+                    <span key={sub} className="rounded-md bg-[var(--accent-soft)] border border-blue-200 px-2 py-0.5 font-medium text-[#1D4ED8]">
                       {sub}
                     </span>
                   ))}
                   {cl.skills.map((sk) => (
-                    <span key={sk} className="rounded-md bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 text-[#64748B]">
+                    <span key={sk} className="rounded-md bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 py-0.5 text-[var(--text-muted)]">
                       {sk}
                     </span>
                   ))}

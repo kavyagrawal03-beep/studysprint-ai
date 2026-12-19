@@ -122,8 +122,8 @@ export const MistakeNotebookPage: React.FC = () => {
             <NotebookPen className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#172033]">Mistake Notebook 2.0</h2>
-            <p className="text-xs text-[#64748B]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Mistake Notebook 2.0</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               Wrong and skipped questions from tests and daily quizzes saved automatically with AI gap diagnosis &amp; retry workflow
             </p>
           </div>
@@ -143,7 +143,7 @@ export const MistakeNotebookPage: React.FC = () => {
       <div className="ss-card rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="search"
               value={searchQuery}
@@ -201,8 +201,8 @@ export const MistakeNotebookPage: React.FC = () => {
               onClick={() => setStatusFilter(st)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold capitalize ${
                 statusFilter === st
-                  ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                  : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                  ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
               }`}
             >
               {st}
@@ -212,7 +212,7 @@ export const MistakeNotebookPage: React.FC = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="ss-card rounded-2xl p-12 text-center text-xs text-[#64748B]">
+        <div className="ss-card rounded-2xl p-12 text-center text-xs text-[var(--text-muted)]">
           {mistakeNotebook.length === 0
             ? 'Your Mistake Notebook is empty. Wrong or skipped questions from Test Centre and Daily Quizzes appear here automatically.'
             : 'No mistake entries match your current filter.'}
@@ -226,31 +226,31 @@ export const MistakeNotebookPage: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className={`ss-card rounded-2xl border-l-4 p-5 space-y-3 ${
-                  item.mastered ? 'border-l-[#10B981]' : 'border-l-[#EF4444]'
+                className={`ss-card rounded-2xl p-5 space-y-3 ${
+                  item.mastered ? 'border-[var(--color-success)]/35' : 'border-[var(--color-error)]/30'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 font-semibold text-[#172033]">
+                    <span className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 py-0.5 font-semibold text-[var(--text-primary)]">
                       {item.subjectName}
                     </span>
                     <span
                       className={`rounded-lg px-2 py-0.5 font-semibold ${
                         item.source === 'daily_quiz'
                           ? 'bg-amber-50 text-[#B45309] border border-amber-200'
-                          : 'bg-blue-50 text-[#1D4ED8] border border-blue-200'
+                          : 'bg-[var(--accent-soft)] text-[#1D4ED8] border border-blue-200'
                       }`}
                     >
                       {item.source === 'daily_quiz' ? 'Daily Quiz' : 'Test Exam'}
                     </span>
                     {item.topic && (
-                      <span className="rounded-lg bg-indigo-50 px-2 py-0.5 font-medium text-[#4F46E5]">
+                      <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 font-medium text-[#4F46E5]">
                         {item.chapter ? `${item.chapter} · ` : ''}
                         {item.topic}
                       </span>
                     )}
-                    <span className="text-[#64748B]">
+                    <span className="text-[var(--text-muted)]">
                       {item.sourceTitle} · Retries: {item.retryCount}
                     </span>
                   </div>
@@ -274,7 +274,7 @@ export const MistakeNotebookPage: React.FC = () => {
                       className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
                         item.mastered
                           ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
-                          : 'border-[#E8EDF3] bg-white text-[#475569]'
+                          : 'border-[var(--border-hairline)] bg-white text-[var(--text-secondary)]'
                       }`}
                     >
                       <CheckCircle2 className="h-3 w-3" />
@@ -284,17 +284,17 @@ export const MistakeNotebookPage: React.FC = () => {
                       type="button"
                       onClick={() => deleteMistakeEntry(item.id)}
                       aria-label="Remove mistake entry"
-                      className="rounded-lg p-1 text-[#64748B] hover:text-[#EF4444]"
+                      className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-sm font-semibold text-[#172033]">{q.prompt}</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{q.prompt}</p>
 
-                <div className="grid grid-cols-1 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs sm:grid-cols-2">
-                  <p className="text-[#475569]">
+                <div className="grid grid-cols-1 gap-2 rounded-xl bg-[var(--bg-elevated)] p-3 text-xs sm:grid-cols-2">
+                  <p className="text-[var(--text-secondary)]">
                     Previous Answer:{' '}
                     <strong className="text-[#EF4444]">
                       {q.options && typeof item.studentAnswer === 'number'
@@ -302,7 +302,7 @@ export const MistakeNotebookPage: React.FC = () => {
                         : String(item.studentAnswer || 'Skipped')}
                     </strong>
                   </p>
-                  <p className="text-[#475569]">
+                  <p className="text-[var(--text-secondary)]">
                     Correct Answer:{' '}
                     <strong className="text-[#10B981]">
                       {q.options ? q.options[q.correctIndex ?? 0] : q.answerKey || '—'}
@@ -311,7 +311,7 @@ export const MistakeNotebookPage: React.FC = () => {
                 </div>
 
                 {q.explanation && (
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     <strong>Explanation:</strong> {q.explanation}
                   </p>
                 )}
@@ -322,13 +322,13 @@ export const MistakeNotebookPage: React.FC = () => {
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>AI Mistake Diagnosis ({profile.language})</span>
                     </p>
-                    <p className="text-[#172033]">
+                    <p className="text-[var(--text-primary)]">
                       <strong>Concept Gap:</strong> {coach.conceptGap}
                     </p>
-                    <p className="text-[#475569]">
+                    <p className="text-[var(--text-secondary)]">
                       <strong>Why mistakes happen here:</strong> {coach.whyItHappens}
                     </p>
-                    <ol className="list-decimal pl-4 space-y-0.5 text-[#172033]">
+                    <ol className="list-decimal pl-4 space-y-0.5 text-[var(--text-primary)]">
                       {coach.stepByStepFix.map((step, sIdx) => (
                         <li key={sIdx}>{step}</li>
                       ))}
@@ -340,8 +340,8 @@ export const MistakeNotebookPage: React.FC = () => {
                 )}
 
                 {/* Interactive Retry Bar */}
-                <div className="border-t border-[#E8EDF3] pt-3 space-y-2">
-                  <p className="text-[11px] font-semibold text-[#172033]">Quick Practice Retry:</p>
+                <div className="border-t border-[var(--border-hairline)] pt-3 space-y-2">
+                  <p className="text-[11px] font-semibold text-[var(--text-primary)]">Quick Practice Retry:</p>
                   {(q.type === 'mcq' || q.type === 'true_false') && q.options ? (
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {q.options.map((opt, idx) => (
@@ -351,8 +351,8 @@ export const MistakeNotebookPage: React.FC = () => {
                           onClick={() => setRetryInputs((p) => ({ ...p, [item.id]: idx }))}
                           className={`rounded-xl border px-3 py-1.5 text-left text-xs ${
                             retryInputs[item.id] === idx
-                              ? 'border-[#4F46E5] bg-indigo-50 font-semibold'
-                              : 'border-[#E8EDF3] bg-white'
+                              ? 'border-[#4F46E5] bg-[var(--accent-soft)] font-semibold'
+                              : 'border-[var(--border-hairline)] bg-white'
                           }`}
                         >
                           {opt}

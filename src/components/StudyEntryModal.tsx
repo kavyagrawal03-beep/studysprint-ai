@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { getTodayStr } from '../utils/date';
+import { formatMinutes, getTodayStr } from '../utils/date';
+import { AETHER_EASE, AnimatedProgressBar } from './MotionPrimitives';
+import { SubjectMotif } from './SubjectMotif';
+import { playStudySound } from '../utils/soundEngine';
 
 const CONFIDENCE_LABELS: Record<number, string> = {
   1: '1 · Needs Foundation',
@@ -13,12 +17,14 @@ const CONFIDENCE_LABELS: Record<number, string> = {
 
 export const StudyEntryModal: React.FC = () => {
   const {
+    profile,
     entryModalOpen,
     editingEntry,
     closeEntryModal,
     subjects,
     addStudyEntry,
     updateStudyEntry,
+    todayMinutes,
   } = useStudy();
 
   const activeSubjects = subjects.filter((s) => !s.archived);
@@ -35,11 +41,20 @@ export const StudyEntryModal: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [duplicateConfirm, setDuplicateConfirm] = useState(false);
+  const [completionSummary, setCompletionSummary] = useState<{
+    subjectName: string;
+    subjectColor: string;
+    topic: string;
+    minutes: number;
+    xpEarned: number;
+    updatedTodayMinutes: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!entryModalOpen) return;
     setError(null);
     setDuplicateConfirm(false);
+    setCompletionSummary(null);
     if (editingEntry) {
       setDate(editingEntry.date);
       setSubjectId(editingEntry.subjectId);
@@ -64,8 +79,6 @@ export const StudyEntryModal: React.FC = () => {
       setNotes('');
     }
   }, [entryModalOpen, editingEntry]);
-
-  if (!entryModalOpen) return null;
 
   const selectedSubject = subjects.find((s) => s.id === subjectId);
   const availableChapters = selectedSubject?.chapters?.length
@@ -113,25 +126,70 @@ export const StudyEntryModal: React.FC = () => {
       }
       return;
     }
-    closeEntryModal();
+
+    if (editingEntry) {
+      closeEntryModal();
+      return;
+    }
+
+    const isToday = date === getTodayStr();
+    const xpEarned = Math.max(10, Math.round(parsedMinutes * 0.5));
+    playStudySound('taskComplete', profile.soundEffectsEnabled);
+    setCompletionSummary({
+      subjectName: selectedSubject?.name || 'Study',
+      subjectColor: selectedSubject?.color || '#6B8AFD',
+      topic: topic.trim() || 'Focused Session',
+      minutes: parsedMinutes,
+      xpEarned,
+      updatedTodayMinutes: isToday ? todayMinutes + parsedMinutes : todayMinutes,
+    });
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="study-entry-modal-title"
-    >
-      <div className="ss-card ss-enter w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-6 shadow-2xl">
+    <AnimatePresence>
+      {entryModalOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={closeEntryModal}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="study-entry-modal-title"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.24, ease: AETHER_EASE }}
+            onClick={(e) => e.stopPropagation()}
+            className="ss-card ss-book-open w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-6 shadow-2xl"
+          >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
-          <div>
-            <h2 id="study-entry-modal-title" className="font-display text-lg font-semibold text-[var(--text-primary)]">
-              {editingEntry ? 'Edit Study Entry' : 'Add Study Entry'}
-            </h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Every saved record updates your subject time-wise tracker, weekly goal, and alerts.
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+              <SubjectMotif
+                subjectName={selectedSubject?.name || 'General'}
+                color={selectedSubject?.color}
+                size={24}
+              />
+            </span>
+            <div className="min-w-0">
+              <h2 id="study-entry-modal-title" className="font-display text-lg font-semibold text-[var(--text-primary)] truncate">
+                {completionSummary
+                  ? 'Study Session Recorded'
+                  : editingEntry
+                    ? 'Edit Study Entry'
+                    : 'Add Study Entry'}
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                {completionSummary
+                  ? 'Your daily progress, streak, and XP have been updated.'
+                  : 'Every saved record updates your subject time-wise tracker, weekly goal, and alerts.'}
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -143,6 +201,83 @@ export const StudyEntryModal: React.FC = () => {
           </button>
         </div>
 
+        {completionSummary ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: AETHER_EASE }}
+            className="mt-5 space-y-5 text-center"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-success)]/40 bg-[var(--color-success)]/12 text-[var(--color-success)]">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-[var(--text-muted)]">
+                {completionSummary.subjectName}
+              </p>
+              <h3 className="mt-1 font-display text-xl font-bold text-[var(--text-primary)]">
+                {completionSummary.topic}
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                  {formatMinutes(completionSummary.minutes)}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">Time studied</p>
+              </div>
+              <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3">
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--accent-primary)]">
+                  +{completionSummary.xpEarned} XP
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">XP earned</p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--color-success)]">
+                  {formatMinutes(completionSummary.updatedTodayMinutes)}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">Today total</p>
+              </div>
+            </div>
+
+            {(() => {
+              const dailyTarget = Math.max(30, Math.round((profile.weeklyGoalHours / 7) * 60));
+              const pct = Math.min(100, Math.round((completionSummary.updatedTodayMinutes / dailyTarget) * 100));
+              return (
+                <div className="text-left space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[var(--text-secondary)]">Updated daily goal progress</span>
+                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">{pct}%</span>
+                  </div>
+                  <AnimatedProgressBar percent={pct} color={completionSummary.subjectColor} />
+                </div>
+              );
+            })()}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCompletionSummary(null);
+                  setTopic('');
+                  setNotes('');
+                }}
+                className="ss-btn-secondary rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                Log Another
+              </button>
+              <button
+                type="button"
+                onClick={closeEntryModal}
+                className="ss-btn-primary rounded-xl px-5 py-2 text-xs font-semibold"
+              >
+                Done
+              </button>
+            </div>
+          </motion.div>
+        ) : (
         <form onSubmit={(e) => handleSubmit(e, false)} className="mt-4 space-y-4">
           {error && (
             <div className="flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 px-3.5 py-2.5 text-xs text-[#EF4444] dark:text-[#FF8599]">
@@ -164,7 +299,7 @@ export const StudyEntryModal: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label htmlFor="entry-date" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-date" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Study Date
               </label>
               <input
@@ -181,7 +316,7 @@ export const StudyEntryModal: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="entry-subject" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-subject" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Subject
               </label>
               <select
@@ -234,7 +369,7 @@ export const StudyEntryModal: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="entry-chapter" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-chapter" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Chapter (Optional)
               </label>
               <input
@@ -254,7 +389,7 @@ export const StudyEntryModal: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="entry-topic" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-topic" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Topic Studied
               </label>
               <input
@@ -279,7 +414,7 @@ export const StudyEntryModal: React.FC = () => {
                   key={t}
                   type="button"
                   onClick={() => setTopic(t)}
-                  className="rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#475569] hover:text-[#172033]"
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   {t}
                 </button>
@@ -289,7 +424,7 @@ export const StudyEntryModal: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="entry-start" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-start" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Start Time (Optional)
               </label>
               <input
@@ -304,7 +439,7 @@ export const StudyEntryModal: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="entry-end" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-end" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 End Time (Optional)
               </label>
               <input
@@ -322,7 +457,7 @@ export const StudyEntryModal: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="entry-minutes" className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label htmlFor="entry-minutes" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Minutes Studied
               </label>
               <input
@@ -345,7 +480,7 @@ export const StudyEntryModal: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => setMinutes(String(preset))}
-                    className="rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#475569] hover:text-[#172033]"
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
                     {preset}m
                   </button>
@@ -354,7 +489,7 @@ export const StudyEntryModal: React.FC = () => {
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <span className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Confidence Rating (1–5)
               </span>
               <div className="grid grid-cols-5 gap-1.5">
@@ -379,7 +514,7 @@ export const StudyEntryModal: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="entry-notes" className="block text-xs font-semibold text-[#172033] mb-1.5">
+            <label htmlFor="entry-notes" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
               Session Reflection (Optional)
             </label>
             <input
@@ -392,7 +527,7 @@ export const StudyEntryModal: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#E8EDF3] pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               onClick={closeEntryModal}
@@ -408,7 +543,10 @@ export const StudyEntryModal: React.FC = () => {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+        )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

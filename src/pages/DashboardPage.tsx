@@ -55,6 +55,8 @@ import {
   getTodayStr,
 } from '../utils/date';
 import { useTranslation } from '../i18n/translations';
+import { buildStudyIntelligenceReport } from '../utils/intelligenceEngine';
+import { AnimatedNumber, AnimatedProgressBar } from '../components/MotionPrimitives';
 
 const OBSIDIAN_MONOCHROME_DARK = ['#F5F5F3', '#D9DADD', '#BFC2C5', '#9A9DA3', '#787B82', '#5C5F66', '#45484F'];
 const OBSIDIAN_MONOCHROME_LIGHT = ['#090909', '#222222', '#3F4146', '#5E6066', '#7A7D85', '#9A9DA3', '#BFC2C5'];
@@ -410,6 +412,20 @@ export const DashboardPage: React.FC = () => {
 
   const xpLevelProgressPct = Math.round(((totalXp % 250) / 250) * 100);
 
+  const intelligenceReport = useMemo(
+    () =>
+      buildStudyIntelligenceReport({
+        profile,
+        subjects,
+        studyLogs,
+        revisions,
+        plannerTasks,
+        exams,
+        focusSessions,
+      }),
+    [profile, subjects, studyLogs, revisions, plannerTasks, exams, focusSessions]
+  );
+
   return (
     <div className="space-y-6 ss-enter">
       {/* 1. Primary Hero Card — Personalized Greeting + Integrated Weekly Goal Ring */}
@@ -455,7 +471,7 @@ export const DashboardPage: React.FC = () => {
                   <span aria-hidden="true" className="text-[var(--text-muted)] opacity-40">/</span>
                   <button
                     type="button"
-                    onClick={() => setActiveSection('analytics')}
+                    onClick={() => setActiveSection('achievements')}
                     className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
                     <span>
@@ -753,7 +769,7 @@ export const DashboardPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-[40px] sm:text-[46px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
-                    {formatMinutes(todayMinutes)}
+                    <AnimatedNumber value={todayMinutes} formatter={(v) => formatMinutes(Math.round(v))} />
                   </span>
                   <span className="text-xs text-[var(--text-muted)]">
                     {yesterdayMinutes > 0
@@ -761,17 +777,12 @@ export const DashboardPage: React.FC = () => {
                       : 'logged today'}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-500"
-                    style={{ width: `${todayGoalPct}%` }}
-                  />
-                </div>
+                <AnimatedProgressBar percent={todayGoalPct} heightClass="h-1.5" />
               </div>
 
               {/* 7-day bar sparkline */}
               <div className="flex h-20 items-end justify-between gap-2 pt-2">
-                {weeklyBarData.map((bar) => {
+                {weeklyBarData.map((bar, idx) => {
                   const pct = bar.value > 0 ? Math.max(12, Math.round((bar.value / weeklyMiniMax) * 100)) : 5;
                   return (
                     <div
@@ -780,8 +791,15 @@ export const DashboardPage: React.FC = () => {
                       className="flex flex-1 flex-col items-center gap-1.5"
                     >
                       <div className="flex h-14 w-full items-end">
-                        <div
-                          className="w-full rounded-t-md transition-all duration-500"
+                        <motion.div
+                          initial={prefersReducedMotion ? false : { scaleY: 0 }}
+                          animate={{ scaleY: 1 }}
+                          transition={{
+                            duration: prefersReducedMotion ? 0 : 0.45,
+                            delay: prefersReducedMotion ? 0 : idx * 0.04,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
+                          className="w-full origin-bottom rounded-t-md"
                           style={{
                             height: `${pct}%`,
                             backgroundColor: bar.isToday
@@ -836,7 +854,7 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="font-mono text-3xl font-semibold tracking-[-0.03em] tabular-nums text-[var(--text-primary)]">
-                  {weeklyProgress.completedHours.toFixed(1)}
+                  <AnimatedNumber value={weeklyProgress.completedHours} decimals={1} />
                   <span className="ml-1 text-sm font-normal text-[var(--text-muted)]">hrs</span>
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--text-muted)]">
@@ -972,7 +990,7 @@ export const DashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveSection('history')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          className="ss-card ss-card-interactive group flex items-center justify-between gap-3 rounded-2xl p-4 text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
@@ -991,7 +1009,7 @@ export const DashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveSection('homework')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          className="ss-card ss-card-interactive group flex items-center justify-between gap-3 rounded-2xl p-4 text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
@@ -1011,7 +1029,7 @@ export const DashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveSection('exams')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          className="ss-card ss-card-interactive group flex items-center justify-between gap-3 rounded-2xl p-4 text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
@@ -1032,7 +1050,7 @@ export const DashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveSection('planner')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          className="ss-card ss-card-interactive group flex items-center justify-between gap-3 rounded-2xl p-4 text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
@@ -1047,6 +1065,57 @@ export const DashboardPage: React.FC = () => {
           </div>
           <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]" />
         </button>
+      </section>
+
+      {/* Study Intelligence Engine Snapshot (Transparent Rule-Based Analysis) */}
+      <section aria-label="Study intelligence insights" className="ss-card rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+          <div className="min-w-0">
+            <p className="ss-eyebrow">
+              {aiStatus.configured && profile.aiEnabled
+                ? 'Smart Analysis · Local Rules + AI Ready'
+                : intelligenceReport.engineLabel}
+            </p>
+            <h2 className="mt-1 font-display text-base font-bold text-[var(--text-primary)]">
+              Study Intelligence Snapshot
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              {intelligenceReport.weeklyComparison.summary}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveSection('assistant')}
+            className="ss-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+          >
+            <Bot className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            <span>Open Assistant</span>
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {intelligenceReport.suggestions.slice(0, 3).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveSection(item.targetSection)}
+              className="group rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-left transition-colors hover:border-[var(--accent-border)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-primary)]">
+                  {item.category}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-primary)]" />
+              </div>
+              <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+                {item.title}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {item.detail}
+              </p>
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* 3. Weekly Study Activity & Subject Distribution Insights */}

@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { StudyProvider, useStudy } from './context/StudyContext';
 import { Sidebar } from './components/Sidebar';
@@ -9,6 +10,8 @@ import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
 import { BrandMark } from './components/BrandMark';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StudyFilesDrawer } from './components/StudyFilesDrawer';
+import { AetherIntro } from './components/AetherIntro';
+import { AETHER_EASE, AetherSkeleton } from './components/MotionPrimitives';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
@@ -35,6 +38,7 @@ const FocusCenterPage = lazy(() => import('./pages/FocusCenterPage').then((m) =>
 const CalculatorPage = lazy(() => import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage })));
 const DsaLabPage = lazy(() => import('./pages/DsaLabPage').then((m) => ({ default: m.DsaLabPage })));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const AchievementsPage = lazy(() => import('./pages/AchievementsPage').then((m) => ({ default: m.AchievementsPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
@@ -138,6 +142,8 @@ const StudySprintShell: React.FC = () => {
         return <DsaLabPage />;
       case 'analytics':
         return <AnalyticsPage />;
+      case 'achievements':
+        return <AchievementsPage />;
       case 'profile':
         return <ProfilePage />;
       case 'settings':
@@ -188,11 +194,11 @@ const StudySprintShell: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <div className="text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center animate-pulse">
-            <BrandMark size={44} variant="blue" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center">
+            <BrandMark size={44} variant="aether" />
           </div>
           <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
-            Preparing your learning workspace...
+            Loading StudySprint X...
           </p>
           <p className="text-xs text-[var(--text-muted)]">{t.common.loading}</p>
         </div>
@@ -231,14 +237,22 @@ const StudySprintShell: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="relative flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip">
+      {/* Subtle GPU-friendly ambient lighting behind the workspace */}
+      <div
+        aria-hidden="true"
+        className="no-print ss-ambient-layer pointer-events-none fixed inset-0 z-0"
+      />
+
+      <AetherIntro />
+
       <Sidebar
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onOpenFiles={() => setFilesDrawerOpen(true)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col bg-[var(--bg-canvas)]">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-transparent">
         <Header
           onOpenMobileNav={() => setMobileNavOpen(true)}
           onOpenFiles={() => setFilesDrawerOpen(true)}
@@ -263,21 +277,18 @@ const StudySprintShell: React.FC = () => {
         )}
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          <Suspense
-            fallback={
-              <div className="space-y-6 animate-pulse" aria-busy="true" aria-label={t.common.loading}>
-                <div className="h-28 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-                </div>
-                <div className="h-64 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
-              </div>
-            }
-          >
-            {renderPage()}
+          <Suspense fallback={<AetherSkeleton label={t.common.loading} />}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={notFoundPath ? `404-${notFoundPath}` : activeSection}
+                initial={{ opacity: 0, y: 8, scale: 0.996 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -5, scale: 0.998 }}
+                transition={{ duration: 0.22, ease: AETHER_EASE }}
+              >
+                {renderPage()}
+              </motion.div>
+            </AnimatePresence>
           </Suspense>
         </main>
       </div>
@@ -286,16 +297,21 @@ const StudySprintShell: React.FC = () => {
       <OnboardingModal />
       <StudyFilesDrawer open={filesDrawerOpen} onClose={() => setFilesDrawerOpen(false)} />
 
-      {/* Toast Stack */}
-      {toasts.length > 0 && (
-        <div
-          aria-live="polite"
-          className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
-        >
+      {/* Animated Toast Stack */}
+      <div
+        aria-live="polite"
+        className="no-print pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
+      >
+        <AnimatePresence initial={false}>
           {toasts.map((toastItem) => (
-            <div
+            <motion.div
               key={toastItem.id}
-              className="ss-card ss-enter flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)]"
+              layout
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 18, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: AETHER_EASE }}
+              className="pointer-events-auto flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)]"
             >
               {toastItem.type === 'success' ? (
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
@@ -305,20 +321,22 @@ const StudySprintShell: React.FC = () => {
                 <Info className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
               )}
               <span className="text-[var(--text-primary)]">{toastItem.text}</span>
-            </div>
+            </motion.div>
           ))}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 };
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <StudyProvider>
-        <StudySprintShell />
-      </StudyProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <StudyProvider>
+          <StudySprintShell />
+        </StudyProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

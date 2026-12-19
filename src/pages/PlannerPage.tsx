@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Bot,
@@ -22,8 +23,11 @@ import {
   PlannerTask,
   SubjectPriority,
 } from '../types/studysprint';
-import { addDays, formatDateShort, getTodayStr, timeToMinutes, toLocalDateString } from '../utils/date';
+import { addDays, daysBetween, formatDateShort, getTodayStr, timeToMinutes, toLocalDateString } from '../utils/date';
 import { validateGeneratedSchedule } from '../utils/analytics';
+import { EmptyStateIllustration } from '../components/EmptyStateIllustration';
+import { AETHER_EASE, AnimatedProgressBar } from '../components/MotionPrimitives';
+import { playStudySound } from '../utils/soundEngine';
 import {
   AIAdaptiveRebalanceResponse,
   AIAdvancedPlanResponse,
@@ -35,11 +39,11 @@ import {
 } from '../services/aiClient';
 
 const SESSION_TYPE_LABELS: Record<PlannerSessionType, { label: string; badge: string }> = {
-  new_learning: { label: 'New Learning', badge: 'bg-blue-50 text-[#3B82F6] border-blue-200' },
+  new_learning: { label: 'New Learning', badge: 'bg-[var(--accent-soft)] text-[#3B82F6] border-blue-200' },
   revision: { label: 'Revision', badge: 'bg-pink-50 text-[#EC4899] border-pink-200' },
   homework: { label: 'Homework', badge: 'bg-amber-50 text-[#F59E0B] border-amber-200' },
   practice: { label: 'Practice', badge: 'bg-emerald-50 text-[#10B981] border-emerald-200' },
-  exam_prep: { label: 'Exam Prep', badge: 'bg-purple-50 text-[#8B5CF6] border-purple-200' },
+  exam_prep: { label: 'Exam Prep', badge: 'bg-[var(--accent-soft)] text-[#8B5CF6] border-purple-200' },
 };
 
 export const PlannerPage: React.FC = () => {
@@ -529,23 +533,23 @@ export const PlannerPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('today')}
-          className={`ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#3B82F6] transition-all ${
+          className={`ss-card rounded-2xl p-4 text-left transition-all ${
             statusFilter === 'today' ? 'ring-2 ring-[#3B82F6]/30' : ''
           }`}
         >
-          <p className="text-xs font-medium text-[#64748B]">Today&apos;s Tasks</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#172033]">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Today&apos;s Tasks</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {counts.todayCount}
           </p>
         </button>
         <button
           type="button"
           onClick={() => setStatusFilter('upcoming')}
-          className={`ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#06B6D4] transition-all ${
+          className={`ss-card rounded-2xl p-4 text-left transition-all ${
             statusFilter === 'upcoming' ? 'ring-2 ring-[#06B6D4]/30' : ''
           }`}
         >
-          <p className="text-xs font-medium text-[#64748B]">Upcoming</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Upcoming</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#06B6D4]">
             {counts.upcomingCount}
           </p>
@@ -553,11 +557,11 @@ export const PlannerPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('overdue')}
-          className={`ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#EF4444] transition-all ${
+          className={`ss-card rounded-2xl p-4 text-left transition-all ${
             statusFilter === 'overdue' ? 'ring-2 ring-[#EF4444]/30' : ''
           }`}
         >
-          <p className="text-xs font-medium text-[#64748B]">Overdue</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Overdue</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#EF4444]">
             {counts.overdueCount}
           </p>
@@ -565,11 +569,11 @@ export const PlannerPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('completed')}
-          className={`ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#10B981] transition-all ${
+          className={`ss-card rounded-2xl p-4 text-left transition-all ${
             statusFilter === 'completed' ? 'ring-2 ring-[#10B981]/30' : ''
           }`}
         >
-          <p className="text-xs font-medium text-[#64748B]">Completed</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Completed</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#10B981]">
             {counts.completedCount}
           </p>
@@ -580,13 +584,13 @@ export const PlannerPage: React.FC = () => {
       <section className="ss-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#172033]">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] text-white">
                 <Sparkles className="h-4 w-4" />
               </span>
               <span>AI Schedule &amp; Goal Plan Builder</span>
             </h2>
-            <p className="mt-0.5 text-xs text-[#64748B]">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               Creates time-blocked sessions factoring in your school/tuition timings, homework, exams, and breaks. Validates conflicts before saving.
             </p>
           </div>
@@ -644,14 +648,14 @@ export const PlannerPage: React.FC = () => {
           <div className="rounded-xl border border-pink-200 bg-pink-50/40 p-4 space-y-3 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-bold text-[#172033]">Adaptive Rebalance Proposal (Confirmation Required)</p>
-                <p className="mt-0.5 text-[#475569]">{rebalancePreview.summary}</p>
-                <p className="mt-1 text-[11px] text-[#64748B]">{rebalancePreview.reasoning}</p>
+                <p className="font-bold text-[var(--text-primary)]">Adaptive Rebalance Proposal (Confirmation Required)</p>
+                <p className="mt-0.5 text-[var(--text-secondary)]">{rebalancePreview.summary}</p>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">{rebalancePreview.reasoning}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setRebalancePreview(null)}
-                className="text-[#64748B] hover:text-[#172033]"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 aria-label="Close rebalance preview"
               >
                 <X className="h-4 w-4" />
@@ -659,10 +663,10 @@ export const PlannerPage: React.FC = () => {
             </div>
             <div className="space-y-1.5">
               {rebalancePreview.suggestedSessions.map((s, idx) => (
-                <div key={idx} className="flex items-center justify-between rounded-lg border border-[#E8EDF3] bg-white px-3 py-2">
+                <div key={idx} className="flex items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-2">
                   <div>
-                    <span className="font-semibold text-[#172033]">{s.subjectName}</span> · {s.topic}
-                    <span className="ml-2 text-[11px] text-[#64748B]">
+                    <span className="font-semibold text-[var(--text-primary)]">{s.subjectName}</span> · {s.topic}
+                    <span className="ml-2 text-[11px] text-[var(--text-muted)]">
                       ({addDays(today, s.dayOffset)} · {s.startTime}–{s.endTime})
                     </span>
                   </div>
@@ -695,14 +699,14 @@ export const PlannerPage: React.FC = () => {
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="font-display text-sm font-bold text-[#172033]">{advPlan.title}</h3>
-                <p className="mt-0.5 text-[#475569]">{advPlan.summary}</p>
-                <p className="mt-1 text-[11px] text-[#64748B]">{advPlan.reasoning}</p>
+                <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">{advPlan.title}</h3>
+                <p className="mt-0.5 text-[var(--text-secondary)]">{advPlan.summary}</p>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">{advPlan.reasoning}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setAdvPlan(null)}
-                className="text-[#64748B] hover:text-[#172033]"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 aria-label="Discard plan preview"
               >
                 <X className="h-4 w-4" />
@@ -728,7 +732,7 @@ export const PlannerPage: React.FC = () => {
                   return (
                     <span
                       key={idx}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E8EDF3] bg-white px-3 py-1 text-[11px] font-medium text-[#172033]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white px-3 py-1 text-[11px] font-medium text-[var(--text-primary)]"
                     >
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: sub?.color || '#6366F1' }} />
                       {a.subjectName}: {a.plannedMinutes}m
@@ -740,12 +744,12 @@ export const PlannerPage: React.FC = () => {
 
             <div className="max-h-56 overflow-y-auto space-y-1.5">
               {mappedAdvSessions.map((s, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-2 rounded-lg border border-[#E8EDF3] bg-white px-3 py-2">
+                <div key={idx} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#172033] truncate">
+                    <p className="font-semibold text-[var(--text-primary)] truncate">
                       {s.date} · {s.startTime}–{s.endTime} · {s.subjectName} — {s.topic}
                     </p>
-                    {s.reason && <p className="text-[11px] text-[#64748B] truncate">{s.reason}</p>}
+                    {s.reason && <p className="text-[11px] text-[var(--text-muted)] truncate">{s.reason}</p>}
                   </div>
                   <span className="shrink-0 font-mono text-[11px] text-[#6366F1] font-semibold">
                     {s.durationMinutes}m
@@ -776,23 +780,23 @@ export const PlannerPage: React.FC = () => {
 
         {/* Saved Goal / Roadmap Plans */}
         {studyPlans.length > 0 && (
-          <div className="pt-2 border-t border-[#E8EDF3] space-y-2">
-            <p className="text-xs font-semibold text-[#172033]">Saved Study Plans ({studyPlans.length})</p>
+          <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Saved Study Plans ({studyPlans.length})</p>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {studyPlans.slice(0, 4).map((p) => (
-                <div key={p.id} className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 flex items-start justify-between gap-2">
+                <div key={p.id} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#172033] truncate">{p.title}</p>
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-xs font-bold text-[var(--text-primary)] truncate">{p.title}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       {p.horizon.toUpperCase()} · {p.startDate} to {p.endDate}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#475569] line-clamp-2">{p.summary}</p>
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)] line-clamp-2">{p.summary}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => deleteStudyPlan(p.id)}
                     aria-label={`Delete ${p.title}`}
-                    className="rounded p-1 text-[#64748B] hover:text-[#EF4444]"
+                    className="rounded p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -807,11 +811,11 @@ export const PlannerPage: React.FC = () => {
       <section className="ss-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#172033]">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
               <Bot className="h-4 w-4 text-[#3B82F6]" />
               <span>AI Quick Task Suggestions</span>
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Generates discrete checklist tasks from your priorities, confidence trends, and overdue revisions.
             </p>
           </div>
@@ -839,7 +843,7 @@ export const PlannerPage: React.FC = () => {
         </div>
 
         {!profile.aiEnabled && (
-          <p className="text-xs text-[#64748B]">AI planner suggestions are disabled in Settings.</p>
+          <p className="text-xs text-[var(--text-muted)]">AI planner suggestions are disabled in Settings.</p>
         )}
         {profile.aiEnabled && !aiStatus.configured && (
           <p className="text-xs text-amber-700">AI Planner unavailable: {aiStatus.message}</p>
@@ -852,11 +856,11 @@ export const PlannerPage: React.FC = () => {
 
         {aiPlan && (
           <div className="space-y-3 text-xs">
-            <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 space-y-1">
-              <p className="font-semibold text-[#172033]">{aiPlan.summary}</p>
-              <p className="text-[#475569]">{aiPlan.reasoning}</p>
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 space-y-1">
+              <p className="font-semibold text-[var(--text-primary)]">{aiPlan.summary}</p>
+              <p className="text-[var(--text-secondary)]">{aiPlan.reasoning}</p>
               {aiPlan.dataUsed?.length > 0 && (
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[var(--text-muted)]">
                   Influenced by: {aiPlan.dataUsed.join(' · ')}
                 </p>
               )}
@@ -868,7 +872,7 @@ export const PlannerPage: React.FC = () => {
             {aiPlan.tasks.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#172033]">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     Proposed Tasks ({aiPlan.tasks.length}) — Approve, Edit, or Reject
                   </span>
                   <div className="flex items-center gap-2">
@@ -893,14 +897,14 @@ export const PlannerPage: React.FC = () => {
                 {aiPlan.tasks.map((p, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                    className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <p className="font-semibold text-[#172033]">
+                      <p className="font-semibold text-[var(--text-primary)]">
                         {p.title} · {p.subjectName} ({p.recommendedMinutes}m · {p.priority})
                       </p>
-                      <p className="text-[11px] text-[#475569]">{p.learningObjective}</p>
-                      <p className="text-[11px] text-[#64748B]">Why: {p.rationale}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)]">{p.learningObjective}</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">Why: {p.rationale}</p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -927,7 +931,7 @@ export const PlannerPage: React.FC = () => {
                           )
                         }
                         aria-label="Reject task"
-                        className="rounded-lg border border-[#E8EDF3] bg-white p-1 text-[#64748B] hover:text-[#EF4444]"
+                        className="rounded-lg border border-[var(--border-hairline)] bg-white p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -942,12 +946,12 @@ export const PlannerPage: React.FC = () => {
 
       {/* Daily Time-Blocked Sessions Timeline + Quick Block Form */}
       <section className="ss-card rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
           <div>
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
               Daily Time-Blocked Schedule ({selectedDate})
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Visualise and check off scheduled study blocks for the selected calendar date
             </p>
           </div>
@@ -962,7 +966,7 @@ export const PlannerPage: React.FC = () => {
           />
         </div>
 
-        <form onSubmit={handleAddDailySession} className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 sm:grid-cols-2 lg:grid-cols-6">
+        <form onSubmit={handleAddDailySession} className="grid grid-cols-1 gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 sm:grid-cols-2 lg:grid-cols-6">
           <input
             type="time"
             value={sessionStart}
@@ -1009,7 +1013,7 @@ export const PlannerPage: React.FC = () => {
             <option value="exam_prep">Exam Prep</option>
           </select>
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1 text-[11px] text-[#64748B] whitespace-nowrap">
+            <label className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={sessionIsBreak}
@@ -1029,7 +1033,7 @@ export const PlannerPage: React.FC = () => {
 
         <div className="space-y-2">
           {daySessions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-6 text-center text-xs text-[#64748B]">
+            <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-6 text-center text-xs text-[var(--text-muted)]">
               No time-blocked sessions for {selectedDate}. Add one above or use the AI Schedule Builder.
             </div>
           ) : (
@@ -1042,7 +1046,7 @@ export const PlannerPage: React.FC = () => {
                   className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${
                     s.isBreak
                       ? 'border-dashed border-cyan-200 bg-cyan-50/30'
-                      : 'border-[#E8EDF3] bg-white'
+                      : 'border-[var(--border-hairline)] bg-white'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -1058,7 +1062,7 @@ export const PlannerPage: React.FC = () => {
                         <Circle className="h-4 w-4" />
                       )}
                     </button>
-                    <span className="rounded-lg bg-[#F1F5F9] px-2.5 py-1 font-mono text-xs font-semibold text-[#172033]">
+                    <span className="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text-primary)]">
                       {s.startTime} – {s.endTime}
                     </span>
                     <div className="min-w-0">
@@ -1075,7 +1079,7 @@ export const PlannerPage: React.FC = () => {
                             {s.subjectName}
                           </span>
                         )}
-                        <span className={`text-xs font-semibold ${s.completed ? 'line-through text-[#64748B]' : 'text-[#172033]'}`}>
+                        <span className={`text-xs font-semibold ${s.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
                           {s.topic}
                         </span>
                         {!s.isBreak && (
@@ -1084,16 +1088,16 @@ export const PlannerPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      {s.reason && <p className="mt-0.5 text-[11px] text-[#64748B]">{s.reason}</p>}
+                      {s.reason && <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">{s.reason}</p>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-[#64748B]">{s.durationMinutes}m</span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">{s.durationMinutes}m</span>
                     <button
                       type="button"
                       onClick={() => deleteDailySession(s.id)}
                       aria-label="Delete session block"
-                      className="rounded p-1 text-[#64748B] hover:text-[#EF4444]"
+                      className="rounded p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1107,7 +1111,7 @@ export const PlannerPage: React.FC = () => {
 
       {/* View Switcher for Task Queue */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
+        <div className="flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
           {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
             <button
               key={mode}
@@ -1116,7 +1120,7 @@ export const PlannerPage: React.FC = () => {
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
                 viewMode === mode
                   ? 'bg-white text-[#6366F1] shadow-xs'
-                  : 'text-[#64748B] hover:text-[#172033]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {mode} View
@@ -1124,7 +1128,7 @@ export const PlannerPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1 overflow-x-auto">
+        <div className="flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1 overflow-x-auto">
           {(['all', 'today', 'upcoming', 'overdue', 'completed'] as const).map((st) => (
             <button
               key={st}
@@ -1132,8 +1136,8 @@ export const PlannerPage: React.FC = () => {
               onClick={() => setStatusFilter(st)}
               className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize whitespace-nowrap transition-colors ${
                 statusFilter === st
-                  ? 'bg-white text-[#172033] shadow-xs'
-                  : 'text-[#64748B] hover:text-[#172033]'
+                  ? 'bg-white text-[var(--text-primary)] shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {st}
@@ -1146,7 +1150,7 @@ export const PlannerPage: React.FC = () => {
         {/* Create / Edit Task Form */}
         <form onSubmit={handleSaveTask} className="ss-card rounded-2xl p-5 lg:col-span-4 space-y-4 h-fit">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
               {editingTask ? 'Edit Planned Task' : 'New Study Task'}
             </h2>
             {editingTask && (
@@ -1157,7 +1161,7 @@ export const PlannerPage: React.FC = () => {
                   setTitle('');
                   setTopic('');
                 }}
-                className="text-xs text-[#64748B] hover:text-[#172033]"
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel Edit
               </button>
@@ -1171,7 +1175,7 @@ export const PlannerPage: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">Task Title</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Task Title</label>
             <input
               type="text"
               value={title}
@@ -1184,7 +1188,7 @@ export const PlannerPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Subject</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Subject</label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
@@ -1198,7 +1202,7 @@ export const PlannerPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Topic</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Topic</label>
               <input
                 type="text"
                 value={topic}
@@ -1211,7 +1215,7 @@ export const PlannerPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Due Date</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Due Date</label>
               <input
                 type="date"
                 value={dueDate}
@@ -1221,7 +1225,7 @@ export const PlannerPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Time (Opt)</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Time (Opt)</label>
               <input
                 type="time"
                 value={dueTime}
@@ -1233,7 +1237,7 @@ export const PlannerPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Priority</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Priority</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as SubjectPriority)}
@@ -1245,7 +1249,7 @@ export const PlannerPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Planned (mins)
               </label>
               <input
@@ -1270,36 +1274,111 @@ export const PlannerPage: React.FC = () => {
 
         {/* Main View Area */}
         <div className="lg:col-span-8 space-y-4">
+          {/* Real Upcoming Exam Countdown Strip */}
+          {(() => {
+            const upcomingExams = exams
+              .filter((ex) => ex.date >= today)
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .slice(0, 3);
+            if (upcomingExams.length === 0) return null;
+            return (
+              <div className="ss-card rounded-2xl p-4">
+                <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <CalendarIcon className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  Upcoming Exam Countdown
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {upcomingExams.map((ex) => {
+                    const daysLeft = Math.max(0, daysBetween(today, ex.date));
+                    const urgencyPct = Math.max(10, Math.min(100, Math.round(((30 - Math.min(30, daysLeft)) / 30) * 100)));
+                    return (
+                      <div
+                        key={ex.id}
+                        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                            {ex.title}
+                          </span>
+                          <span className="font-mono text-xs font-bold tabular-nums text-[var(--accent-primary)] shrink-0">
+                            {daysLeft === 0 ? 'Today' : `${daysLeft}d`}
+                          </span>
+                        </div>
+                        <AnimatedProgressBar
+                          percent={urgencyPct}
+                          color={daysLeft <= 3 ? 'var(--color-error)' : daysLeft <= 7 ? 'var(--color-warning)' : 'var(--accent-primary)'}
+                          heightClass="h-1.5"
+                        />
+                        <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                          {formatDateShort(ex.date)} · {ex.totalMarks} marks
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
           {viewMode === 'weekly' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-7">
-              {weekDates.map((d) => {
+              {weekDates.map((d, idx) => {
                 const dayTasks = plannerTasks.filter((t) => t.dueDate === d);
+                const doneCount = dayTasks.filter((t) => t.completed).length;
+                const pct = dayTasks.length > 0 ? Math.round((doneCount / dayTasks.length) * 100) : 0;
                 return (
-                  <div key={d} className="ss-card rounded-xl p-3">
-                    <div className="border-b border-[#E8EDF3] pb-2 text-xs font-semibold text-[#172033]">
-                      {formatDateShort(d)}
-                      {d === today && <span className="ml-1 text-[#06B6D4]">· Today</span>}
-                    </div>
-                    <div className="mt-2 space-y-1.5">
-                      {dayTasks.length === 0 ? (
-                        <p className="text-[11px] text-[#64748B]">No tasks</p>
-                      ) : (
-                        dayTasks.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => togglePlannerTask(t.id)}
-                            className={`w-full rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] p-2 text-left text-[11px] ${
-                              t.completed ? 'line-through opacity-60' : ''
-                            }`}
-                          >
-                            <div className="font-medium text-[#172033] truncate">{t.title}</div>
-                            <div className="text-[10px] text-[#64748B]">{t.plannedMinutes}m</div>
-                          </button>
-                        ))
+                  <motion.div
+                    key={d}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, delay: idx * 0.035, ease: AETHER_EASE }}
+                    className={`ss-card rounded-xl p-3 flex flex-col gap-2 ${
+                      d === today ? 'border-[var(--accent-border)]' : ''
+                    }`}
+                  >
+                    <div className="border-b border-[var(--border-hairline)] pb-2">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">
+                        {formatDateShort(d)}
+                        {d === today && <span className="ml-1 text-[var(--accent-primary)]">· Today</span>}
+                      </div>
+                      {dayTasks.length > 0 && (
+                        <div className="mt-1.5">
+                          <AnimatedProgressBar percent={pct} heightClass="h-1" />
+                        </div>
                       )}
                     </div>
-                  </div>
+                    <div className="space-y-1.5">
+                      {dayTasks.length === 0 ? (
+                        <p className="text-[11px] text-[var(--text-muted)]">No tasks</p>
+                      ) : (
+                        dayTasks.map((t) => {
+                          const sub = subjects.find((s) => s.id === t.subjectId);
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => {
+                                if (!t.completed) playStudySound('taskComplete', profile.soundEffectsEnabled);
+                                togglePlannerTask(t.id);
+                              }}
+                              className={`w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-2 text-left text-[11px] transition-all hover:border-[var(--border-strong)] ${
+                                t.completed ? 'line-through opacity-55' : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="h-2 w-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: sub?.color || 'var(--accent-primary)' }}
+                                />
+                                <span className="font-medium text-[var(--text-primary)] truncate">{t.title}</span>
+                              </div>
+                              <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">{t.plannedMinutes}m</div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -1308,7 +1387,7 @@ export const PlannerPage: React.FC = () => {
           {viewMode === 'monthly' && (
             <div className="ss-card rounded-2xl p-5">
               <div className="mb-3 flex items-center justify-between">
-                <span className="font-display text-sm font-bold text-[#172033]">
+                <span className="font-display text-sm font-bold text-[var(--text-primary)]">
                   Monthly Calendar ({selectedDate.slice(0, 7)})
                 </span>
                 <input
@@ -1318,7 +1397,7 @@ export const PlannerPage: React.FC = () => {
                   className="ss-input rounded-lg px-2.5 py-1 text-xs"
                 />
               </div>
-              <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[#64748B] mb-1.5">
+              <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[var(--text-muted)] mb-1.5">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                   <div key={d}>{d}</div>
                 ))}
@@ -1339,10 +1418,10 @@ export const PlannerPage: React.FC = () => {
                       className={`flex h-16 flex-col justify-between rounded-xl border p-2 text-left text-xs ${
                         isToday
                           ? 'border-[#6366F1] bg-indigo-50/70'
-                          : 'border-[#E8EDF3] bg-[#F8FAFC] hover:bg-white'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:bg-white'
                       }`}
                     >
-                      <span className="font-mono text-[11px] font-semibold text-[#172033]">
+                      <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
                         {d.slice(8)}
                       </span>
                       {dayCount > 0 && (
@@ -1359,35 +1438,44 @@ export const PlannerPage: React.FC = () => {
 
           {/* Task List */}
           <div className="ss-card rounded-2xl p-5">
-            <div className="flex items-center justify-between border-b border-[#E8EDF3] pb-3">
-              <h3 className="font-display text-sm font-bold text-[#172033]">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
                 Task Queue ({filteredTasks.length})
               </h3>
             </div>
 
             <div className="mt-3 space-y-2">
               {filteredTasks.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-8 text-center text-xs text-[#64748B]">
-                  No tasks in this filter. Add a study task on the left to schedule your work.
-                </div>
+                <EmptyStateIllustration
+                  variant="calendar"
+                  title="Your study schedule is open"
+                  description="Add a task on the left or generate a plan to map your upcoming study blocks, homework, and exam revisions."
+                />
               ) : (
                 filteredTasks.map((task) => {
                   const sub = subjects.find((s) => s.id === task.subjectId);
                   const isOverdue = !task.completed && task.dueDate < today;
                   return (
-                    <div
+                    <motion.div
+                      layout
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.22, ease: AETHER_EASE }}
                       key={task.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3.5 py-3 hover:bg-white transition-colors"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-3 hover:border-[var(--border-strong)] transition-colors"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <button
                           type="button"
-                          onClick={() => togglePlannerTask(task.id)}
+                          onClick={() => {
+                            if (!task.completed) playStudySound('taskComplete', profile.soundEffectsEnabled);
+                            togglePlannerTask(task.id);
+                          }}
                           aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
-                          className="mt-0.5 text-[#6366F1]"
+                          className="mt-0.5 text-[var(--accent-primary)] transition-transform active:scale-90"
                         >
                           {task.completed ? (
-                            <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
+                            <CheckCircle2 className="h-4 w-4 text-[var(--color-success)]" />
                           ) : (
                             <Circle className="h-4 w-4" />
                           )}
@@ -1396,13 +1484,13 @@ export const PlannerPage: React.FC = () => {
                           <p
                             className={`text-sm font-semibold ${
                               task.completed
-                                ? 'line-through text-[#64748B]'
-                                : 'text-[#172033]'
+                                ? 'line-through text-[var(--text-muted)]'
+                                : 'text-[var(--text-primary)]'
                             }`}
                           >
                             {task.title}
                           </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
                             <span
                               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold"
                               style={{
@@ -1436,7 +1524,7 @@ export const PlannerPage: React.FC = () => {
                           type="button"
                           onClick={() => startEdit(task)}
                           aria-label={`Edit ${task.title}`}
-                          className="rounded-md p-1.5 text-[#64748B] hover:text-[#3B82F6]"
+                          className="rounded-md p-1.5 text-[var(--text-muted)] hover:text-[#3B82F6]"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -1444,12 +1532,12 @@ export const PlannerPage: React.FC = () => {
                           type="button"
                           onClick={() => deletePlannerTask(task.id)}
                           aria-label={`Delete ${task.title}`}
-                          className="rounded-md p-1.5 text-[#64748B] hover:text-[#EF4444]"
+                          className="rounded-md p-1.5 text-[var(--text-muted)] hover:text-[#EF4444]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })
               )}

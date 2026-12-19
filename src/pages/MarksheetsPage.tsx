@@ -61,8 +61,8 @@ export const MarksheetsPage: React.FC = () => {
             <FileCheck2 className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#172033]">School Marksheets &amp; Report Cards</h2>
-            <p className="text-xs text-[#64748B]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">School Marksheets &amp; Report Cards</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               Official-style white report cards generated strictly from your completed examinations
             </p>
           </div>
@@ -102,11 +102,11 @@ export const MarksheetsPage: React.FC = () => {
         />
       ) : completedAttempts.length === 0 ? (
         <div className="ss-card rounded-2xl p-10 text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-[#6366F1]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[#6366F1]">
             <Award className="h-6 w-6" />
           </div>
-          <h3 className="font-display text-base font-bold text-[#172033]">No Marksheets Generated Yet</h3>
-          <p className="mx-auto max-w-md text-xs text-[#64748B]">
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">No Marksheets Generated Yet</h3>
+          <p className="mx-auto max-w-md text-xs text-[var(--text-muted)]">
             Complete an examination in Test Centre to generate your school-style marksheet with subject marks,
             configurable grades, and AI teacher remarks. Daily Quizzes are tracked separately.
           </p>
@@ -126,7 +126,7 @@ export const MarksheetsPage: React.FC = () => {
               <div key={item.attemptId} className="ss-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-mono text-[#64748B]">
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
                       {new Date(item.submittedAt).toLocaleDateString()}
                     </span>
                     <span
@@ -140,10 +140,10 @@ export const MarksheetsPage: React.FC = () => {
                       Grade {band.label}
                     </span>
                   </div>
-                  <h3 className="mt-2 font-display text-sm font-bold text-[#172033]">{item.examTitle}</h3>
-                  <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+                  <h3 className="mt-2 font-display text-sm font-bold text-[var(--text-primary)]">{item.examTitle}</h3>
+                  <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                     {item.awarded} / {item.maxMarks}{' '}
-                    <span className="text-xs font-semibold text-[#64748B]">({item.pct}%)</span>
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">({item.pct}%)</span>
                   </p>
                 </div>
 

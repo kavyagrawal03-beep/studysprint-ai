@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  Volume2,
 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 
@@ -22,6 +23,7 @@ import { StudentAvatar } from '../components/AvatarCreator';
 import { AppLanguage, useTranslation } from '../i18n/translations';
 import { ThemeColorId, ThemeMode } from '../types/studysprint';
 import { THEME_COLOR_PRESETS } from '../utils/themeEngine';
+import { playStudySound, StudySoundEffect } from '../utils/soundEngine';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -220,7 +222,7 @@ export const SettingsPage: React.FC = () => {
           </span>
         </div>
 
-        {/* Base Polarity: Crisp Light (Default), Slate Dark, Pure Black */}
+        {/* Base Polarity: Aether Dark (Default), AMOLED Black, Crisp Light */}
         <div className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
             Base Mode
@@ -229,25 +231,25 @@ export const SettingsPage: React.FC = () => {
             {(
               [
                 {
-                  id: 'light' as ThemeMode,
-                  label: 'Light (Default)',
-                  swatch: '#F4F6F9',
-                  accent: '#285A9B',
-                  desc: 'Clean white & soft-grey surfaces with StudySprint blue accents',
-                },
-                {
                   id: 'dark' as ThemeMode,
-                  label: 'Slate Dark',
-                  swatch: '#0E131B',
-                  accent: '#5B92DC',
-                  desc: 'Calm low-glare slate surfaces for focused evening study',
+                  label: 'Aether Dark (Default)',
+                  swatch: '#090B10',
+                  accent: '#6B8AFD',
+                  desc: 'Deep obsidian-indigo surfaces with calm cobalt-indigo accents',
                 },
                 {
                   id: 'amoled' as ThemeMode,
                   label: 'AMOLED Black',
                   swatch: '#000000',
-                  accent: '#5B92DC',
+                  accent: '#6B8AFD',
                   desc: 'True #000000 OLED black with crisp accessible contrast',
+                },
+                {
+                  id: 'light' as ThemeMode,
+                  label: 'Crisp Light',
+                  swatch: '#F5F7FB',
+                  accent: '#2D52C4',
+                  desc: 'Clean daylight surfaces with refined slate-blue accents',
                 },
               ]
             ).map((item) => {
@@ -390,6 +392,55 @@ export const SettingsPage: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Education-Themed Sound Effects (Opt-In, Disabled by Default) */}
+      <section className="ss-card rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
+              <Volume2 className="h-4 w-4 text-[var(--accent-primary)]" />
+              <span>Interface Sound Design</span>
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              Subtle synthesized chimes for study starts, task completion, achievements, and focus timers. Disabled by default; never autoplays music.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(profile.soundEffectsEnabled)}
+              onChange={(e) => {
+                const next = e.target.checked;
+                updateProfile({ soundEffectsEnabled: next });
+                if (next) playStudySound('sessionStart', true);
+              }}
+              className="h-4 w-4 accent-[var(--accent-primary)]"
+            />
+            <span>{profile.soundEffectsEnabled ? 'Enabled' : 'Muted (Default)'}</span>
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ['sessionStart', 'Session Start'],
+              ['taskComplete', 'Task Complete'],
+              ['achievementUnlock', 'Achievement'],
+              ['timerComplete', 'Timer Complete'],
+            ] as [StudySoundEffect, string][]
+          ).map(([effect, label]) => (
+            <button
+              key={effect}
+              type="button"
+              onClick={() => playStudySound(effect, true)}
+              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
+            >
+              <Volume2 className="h-3 w-3 text-[var(--accent-primary)]" />
+              <span>Preview {label}</span>
+            </button>
+          ))}
         </div>
       </section>
 

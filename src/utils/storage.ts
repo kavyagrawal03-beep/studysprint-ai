@@ -331,6 +331,7 @@ export const DEFAULT_PROFILE: StudentProfile = {
   defaultRevisionIntervals: [1, 3, 7, 14, 30],
   aiEnabled: true,
   aiModel: 'gemini-4-hydrogen',
+  soundEffectsEnabled: false,
 };
 
 export interface PersistedWorkspaceState {
@@ -367,7 +368,7 @@ export function getInitialTheme(): ThemeMode {
   } catch {
     // ignore
   }
-  return 'light';
+  return 'dark';
 }
 
 export function saveThemePreference(theme: ThemeMode): void {
@@ -379,6 +380,7 @@ export function saveThemePreference(theme: ThemeMode): void {
 }
 
 const VALID_THEME_COLORS: ReadonlySet<ThemeColorId> = new Set([
+  'aether',
   'mono',
   'blue',
   'emerald',
@@ -399,7 +401,7 @@ export function getInitialThemeColor(): ThemeColorId {
   } catch {
     // ignore
   }
-  return 'blue';
+  return 'aether';
 }
 
 export function saveThemeColorPreference(colorId: ThemeColorId): void {
@@ -419,7 +421,7 @@ export function getInitialCustomThemeHex(): string {
   } catch {
     // ignore
   }
-  return '#285A9B';
+  return '#6B8AFD';
 }
 
 export function saveCustomThemeHex(hex: string): void {

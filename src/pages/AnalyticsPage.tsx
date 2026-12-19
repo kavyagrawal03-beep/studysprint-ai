@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Award, Bot, Download, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import RotatingEarth from '@/components/ui/wireframe-dotted-globe';
+import { KnowledgeJourneyMap } from '../components/KnowledgeJourneyMap';
+import { EmptyStateIllustration } from '../components/EmptyStateIllustration';
 import {
   ChartContainer,
   PremiumAreaChart,
@@ -53,6 +55,7 @@ export const AnalyticsPage: React.FC = () => {
     aiPerformanceLoading,
     aiPerformanceError,
     runAIPerformanceAnalysis,
+    openAddEntryModal,
   } = useStudy();
   const { t } = useTranslation();
 
@@ -213,6 +216,29 @@ export const AnalyticsPage: React.FC = () => {
       {/* OVERVIEW TAB */}
       {tab === 'overview' && (
         <div className="print-only-area space-y-6">
+          {/* Interactive Learning Journey Map (always real data) */}
+          <KnowledgeJourneyMap
+            subjects={subjects}
+            subjectStats={subjectStats}
+            studyLogs={studyLogs}
+            revisions={revisions}
+            exams={exams}
+            plannerTasks={plannerTasks}
+            studyStreak={studyStreak}
+            weeklyGoalPercent={weeklyProgress.percentage}
+          />
+
+          {studyLogs.length === 0 && (
+            <EmptyStateIllustration
+              variant="analytics"
+              title="How your analytics come alive"
+              description="As soon as you log study sessions or complete Focus sprints, StudySprint plots your daily rhythm, subject balance, confidence growth, and weekly comparisons automatically — all computed locally from your real records."
+              actionLabel="Log Your First Session"
+              onAction={openAddEntryModal}
+              className="no-print"
+            />
+          )}
+
           {/* Interactive Analytics Filter Strip */}
           <div className="no-print ss-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">

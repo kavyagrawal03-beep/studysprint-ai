@@ -314,8 +314,8 @@ export const DailyQuizPage: React.FC = () => {
             <Zap className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#172033]">Daily Quiz Centre</h2>
-            <p className="text-xs text-[#64748B]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Daily Quiz Centre</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               Daily practice quizzes kept completely separate from your formal Test Centre marksheets
             </p>
           </div>
@@ -340,12 +340,12 @@ export const DailyQuizPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="ss-card rounded-2xl p-6 space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-bold text-[#172033]">Configure Today&apos;s Quiz</h3>
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Configure Today&apos;s Quiz</h3>
               <button
                 type="button"
                 onClick={handleRecommendSubject}
                 disabled={recommending || !profile.aiEnabled || !aiStatus.configured}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-[#6D28D9] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[#6D28D9] disabled:opacity-50"
               >
                 {recommending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                 <span>AI Recommend Subject</span>
@@ -357,7 +357,7 @@ export const DailyQuizPage: React.FC = () => {
                 <p className="font-semibold text-[#6D28D9]">
                   AI Recommendation: {aiRecommended.subjectName} — {aiRecommended.topic}
                 </p>
-                <p className="text-[#475569]">{aiRecommended.reason}</p>
+                <p className="text-[var(--text-secondary)]">{aiRecommended.reason}</p>
               </div>
             )}
 
@@ -369,11 +369,11 @@ export const DailyQuizPage: React.FC = () => {
 
             {/* Mode Cards */}
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-2">Quiz Length &amp; Intensity</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-2">Quiz Length &amp; Intensity</label>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {[
                   { id: 'quick' as const, label: 'Quick Mode', sub: '5 Questions · ~4m', color: 'border-[#06B6D4] bg-cyan-50 text-[#0E7490]' },
-                  { id: 'standard' as const, label: 'Standard Mode', sub: '10 Questions · ~8m', color: 'border-[#3B82F6] bg-blue-50 text-[#1D4ED8]' },
+                  { id: 'standard' as const, label: 'Standard Mode', sub: '10 Questions · ~8m', color: 'border-[#3B82F6] bg-[var(--accent-soft)] text-[#1D4ED8]' },
                   { id: 'challenge' as const, label: 'Challenge Mode', sub: '12 Hard Qs · ~12m', color: 'border-[#EC4899] bg-pink-50 text-[#BE185D]' },
                 ].map((m) => (
                   <button
@@ -381,7 +381,7 @@ export const DailyQuizPage: React.FC = () => {
                     type="button"
                     onClick={() => setQuizMode(m.id)}
                     className={`rounded-xl border p-3 text-left transition-all ${
-                      quizMode === m.id ? m.color : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#475569]'
+                      quizMode === m.id ? m.color : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                     }`}
                   >
                     <p className="text-xs font-bold">{m.label}</p>
@@ -394,15 +394,15 @@ export const DailyQuizPage: React.FC = () => {
             {/* Style + Subject + Topic */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#172033] mb-1.5">Quiz Scope</label>
+                <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Quiz Scope</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setQuizStyle('topic')}
                     className={`rounded-xl border py-2 text-xs font-semibold ${
                       quizStyle === 'topic'
-                        ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     Subject / Topic
@@ -412,8 +412,8 @@ export const DailyQuizPage: React.FC = () => {
                     onClick={() => setQuizStyle('mixed')}
                     className={`rounded-xl border py-2 text-xs font-semibold ${
                       quizStyle === 'mixed'
-                        ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     Mixed Subjects
@@ -423,7 +423,7 @@ export const DailyQuizPage: React.FC = () => {
 
               {quizStyle === 'topic' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#172033] mb-1.5">Subject</label>
+                  <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Subject</label>
                   <select
                     value={selectedSubjectId}
                     onChange={(e) => setSelectedSubjectId(e.target.value)}
@@ -440,7 +440,7 @@ export const DailyQuizPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 Topic Focus (Optional)
               </label>
               <input
@@ -466,12 +466,12 @@ export const DailyQuizPage: React.FC = () => {
           {/* Daily Quiz History */}
           <div className="ss-card rounded-2xl p-6 space-y-4 lg:col-span-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-[#172033]">Daily Quiz History</h3>
-              <span className="font-mono text-xs text-[#64748B]">{dailyQuizAttempts.length} completed</span>
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Daily Quiz History</h3>
+              <span className="font-mono text-xs text-[var(--text-muted)]">{dailyQuizAttempts.length} completed</span>
             </div>
 
             {dailyQuizAttempts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-10 text-center text-xs text-[#64748B]">
+              <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-10 text-center text-xs text-[var(--text-muted)]">
                 Complete your first Daily Quiz to start building your learning streak and accuracy log.
               </div>
             ) : (
@@ -479,13 +479,13 @@ export const DailyQuizPage: React.FC = () => {
                 {dailyQuizAttempts.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs"
                   >
                     <div className="min-w-0 pr-2">
-                      <p className="font-semibold text-[#172033] truncate">
+                      <p className="font-semibold text-[var(--text-primary)] truncate">
                         {item.subjectName} · {item.topic}
                       </p>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[11px] text-[var(--text-muted)]">
                         {item.date} · {item.mode} · {item.correctCount}/{item.questions.length} right ·{' '}
                         {Math.floor(item.timeSpentSeconds / 60)}m {item.timeSpentSeconds % 60}s
                       </p>
@@ -506,7 +506,7 @@ export const DailyQuizPage: React.FC = () => {
                         type="button"
                         onClick={() => deleteDailyQuizAttempt(item.id)}
                         aria-label="Delete quiz history item"
-                        className="text-[#64748B] hover:text-[#EF4444]"
+                        className="text-[var(--text-muted)] hover:text-[#EF4444]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -522,9 +522,9 @@ export const DailyQuizPage: React.FC = () => {
       {/* RUNNING QUIZ PHASE */}
       {phase === 'running' && (
         <div className="ss-card rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div>
-              <h3 className="font-display text-base font-bold text-[#172033]">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Daily Quiz — {quizMode.toUpperCase()} ({questions.length} Questions)
               </h3>
               {containsRepeatWarning && (
@@ -534,7 +534,7 @@ export const DailyQuizPage: React.FC = () => {
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3.5 py-2 font-mono text-xs font-bold text-[#172033]">
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2 font-mono text-xs font-bold text-[var(--text-primary)]">
               <Clock className="h-4 w-4 text-[#06B6D4]" />
               <span>
                 {String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:
@@ -552,9 +552,9 @@ export const DailyQuizPage: React.FC = () => {
               return (
                 <div
                   key={q.id}
-                  className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3"
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                     <span>
                       Q{idx + 1} · {sub?.name || 'Subject'} {q.topic ? `· ${q.topic}` : ''} ·{' '}
                       {q.type.replace('_', ' ').toUpperCase()}
@@ -568,7 +568,7 @@ export const DailyQuizPage: React.FC = () => {
                     </button>
                   </div>
 
-                  <p className="text-sm font-medium text-[#172033]">{q.prompt}</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{q.prompt}</p>
 
                   {(q.type === 'mcq' || q.type === 'true_false') && q.options ? (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -579,8 +579,8 @@ export const DailyQuizPage: React.FC = () => {
                           onClick={() => setAnswers((p) => ({ ...p, [q.id]: oIdx }))}
                           className={`rounded-xl border px-3 py-2 text-left text-xs ${
                             answers[q.id] === oIdx
-                              ? 'border-[#4F46E5] bg-indigo-50 font-semibold text-[#172033]'
-                              : 'border-[#E8EDF3] bg-white text-[#475569]'
+                              ? 'border-[#4F46E5] bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)]'
+                              : 'border-[var(--border-hairline)] bg-white text-[var(--text-secondary)]'
                           }`}
                         >
                           {opt}
@@ -622,7 +622,7 @@ export const DailyQuizPage: React.FC = () => {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               onClick={() => setPhase('setup')}
@@ -645,19 +645,19 @@ export const DailyQuizPage: React.FC = () => {
       {/* SUMMARY PHASE */}
       {phase === 'summary' && latestCompleted && (
         <div className="ss-card rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#172033]">
+              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Daily Quiz Results — {latestCompleted.subjectName}
               </h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Completed in {Math.floor(latestCompleted.timeSpentSeconds / 60)}m{' '}
                 {latestCompleted.timeSpentSeconds % 60}s · Saved to Daily Quiz History (independent from formal exams)
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] px-4 py-2.5 text-right">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-2.5 text-right">
               <p className="font-mono text-2xl font-bold text-[#10B981]">{latestCompleted.accuracyPercent}%</p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--text-muted)]">
                 {latestCompleted.correctCount} right · {latestCompleted.wrongCount} wrong ·{' '}
                 {latestCompleted.unattemptedCount} skipped
               </p>
@@ -670,10 +670,10 @@ export const DailyQuizPage: React.FC = () => {
               return (
                 <div
                   key={q.id}
-                  className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 text-xs space-y-1.5"
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#172033]">
+                    <span className="font-semibold text-[var(--text-primary)]">
                       Q{idx + 1}. {q.prompt}
                     </span>
                     {ev.status === 'correct' ? (
@@ -686,7 +686,7 @@ export const DailyQuizPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <p className="text-[#475569]">
+                  <p className="text-[var(--text-secondary)]">
                     Your Answer:{' '}
                     <strong>
                       {q.options && typeof latestCompleted.answers[q.id] === 'number'
@@ -696,7 +696,7 @@ export const DailyQuizPage: React.FC = () => {
                     · Correct Key:{' '}
                     <strong>{q.options ? q.options[q.correctIndex ?? 0] : q.answerKey}</strong>
                   </p>
-                  {q.explanation && <p className="text-[11px] text-[#64748B]">{q.explanation}</p>}
+                  {q.explanation && <p className="text-[11px] text-[var(--text-muted)]">{q.explanation}</p>}
                 </div>
               );
             })}

@@ -1,11 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Bot, CheckCircle2, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { getTodayStr } from '../utils/date';
+import { formatMinutes, getTodayStr } from '../utils/date';
 import { analyzePerformanceWithAI } from '../services/aiClient';
+import { AETHER_EASE } from '../components/MotionPrimitives';
+import { SubjectMotif } from '../components/SubjectMotif';
+import { playStudySound } from '../utils/soundEngine';
+
+type FocusAmbientTheme = 'space' | 'library' | 'rainy' | 'minimal';
+
+const FOCUS_THEME_STORAGE_KEY = 'studysprint_focus_theme_v1';
+
+const FOCUS_AMBIENT_THEMES: { id: FocusAmbientTheme; label: string; className: string }[] = [
+  { id: 'space', label: 'Deep Space', className: 'ss-focus-theme-space' },
+  { id: 'library', label: 'Midnight Library', className: 'ss-focus-theme-library' },
+  { id: 'rainy', label: 'Rainy Study Room', className: 'ss-focus-theme-rainy' },
+  { id: 'minimal', label: 'Minimal Dark', className: 'ss-focus-theme-minimal' },
+];
 
 export const FocusCenterPage: React.FC = () => {
-  const { subjects, focusSessions, recordFocusSession, profile, aiStatus, pushToast, isFullscreen, toggleFullscreen } = useStudy();
+  const {
+    subjects,
+    focusSessions,
+    recordFocusSession,
+    profile,
+    aiStatus,
+    pushToast,
+    isFullscreen,
+    toggleFullscreen,
+    todayMinutes,
+  } = useStudy();
 
   const [mode, setMode] = useState<'focus' | 'shortBreak' | 'longBreak'>('focus');
   const [focusMins, setFocusMins] = useState(25);
@@ -17,9 +42,36 @@ export const FocusCenterPage: React.FC = () => {
   const [subjectId, setSubjectId] = useState(subjects[0]?.id || '');
   const [topic, setTopic] = useState('');
   const [autoLogStudy, setAutoLogStudy] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => Boolean(profile.soundEffectsEnabled));
+  const [ambientTheme, setAmbientTheme] = useState<FocusAmbientTheme>(() => {
+    try {
+      const saved = localStorage.getItem(FOCUS_THEME_STORAGE_KEY) as FocusAmbientTheme | null;
+      return saved && ['space', 'library', 'rainy', 'minimal'].includes(saved) ? saved : 'space';
+    } catch {
+      return 'space';
+    }
+  });
   const [aiFocusTip, setAiFocusTip] = useState<string | null>(null);
   const [aiTipLoading, setAiTipLoading] = useState(false);
+  const [justCompleted, setJustCompleted] = useState<{
+    mode: string;
+    mins: number;
+    subjectName: string;
+    xpEarned: number;
+    updatedToday: number;
+  } | null>(null);
+
+  const activeSubject = subjects.find((s) => s.id === subjectId);
+  const activeAmbientClass =
+    FOCUS_AMBIENT_THEMES.find((t) => t.id === ambientTheme)?.className || 'ss-focus-theme-space';
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FOCUS_THEME_STORAGE_KEY, ambientTheme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [ambientTheme]);
 
   const totalModeSeconds =
     (mode === 'focus' ? focusMins : mode === 'shortBreak' ? shortBreakMins : longBreakMins) * 60;
@@ -50,27 +102,10 @@ export const FocusCenterPage: React.FC = () => {
     pushToast,
   };
 
-  const playChime = (enabled: boolean) => {
-    if (!enabled) return;
-    try {
-      const ctx = new AudioContext();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, ctx.currentTime);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.5);
-      setTimeout(() => {
-        ctx.close().catch(() => {});
-      }, 700);
-    } catch {
-      // audio blocked
-    }
-  };
+  const latestSubjectsRef = useRef(subjects);
+  latestSubjectsRef.current = subjects;
+  const latestTodayRef = useRef(todayMinutes);
+  latestTodayRef.current = todayMinutes;
 
   useEffect(() => {
     if (!running) {
@@ -85,13 +120,15 @@ export const FocusCenterPage: React.FC = () => {
       if (rem === 0) {
         setRunning(false);
         const cfg = latestFocusConfigRef.current;
-        playChime(cfg.soundEnabled);
+        playStudySound('timerComplete', cfg.soundEnabled);
         const mins =
           cfg.mode === 'focus'
             ? cfg.focusMins
             : cfg.mode === 'shortBreak'
             ? cfg.shortBreakMins
             : cfg.longBreakMins;
+        const matchedSub = latestSubjectsRef.current.find((s) => s.id === cfg.subjectId);
+        const shouldAutoLog = cfg.autoLogStudy && cfg.mode === 'focus';
         cfg.recordFocusSession(
           {
             date: getTodayStr(),
@@ -100,7 +137,7 @@ export const FocusCenterPage: React.FC = () => {
             subjectId: cfg.mode === 'focus' ? cfg.subjectId : undefined,
             topic: cfg.mode === 'focus' ? cfg.topic || 'Pomodoro Focus' : undefined,
           },
-          cfg.autoLogStudy && cfg.mode === 'focus'
+          shouldAutoLog
         );
         cfg.pushToast(
           'success',
@@ -108,6 +145,18 @@ export const FocusCenterPage: React.FC = () => {
             ? `Completed ${mins}m Focus session`
             : `Completed ${mins}m break`
         );
+        const xpEarned =
+          cfg.mode === 'focus'
+            ? 25 + (shouldAutoLog ? Math.max(10, Math.round(mins * 0.5)) : 0)
+            : 0;
+        setJustCompleted({
+          mode: cfg.mode,
+          mins,
+          subjectName: matchedSub?.name || 'Focus Sprint',
+          xpEarned,
+          updatedToday: shouldAutoLog ? latestTodayRef.current + mins : latestTodayRef.current,
+        });
+        setTimeout(() => setJustCompleted(null), 6500);
       }
     }, 500);
 
@@ -152,8 +201,8 @@ export const FocusCenterPage: React.FC = () => {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 ss-enter">
-      {/* Main Timer Card */}
-      <div className="ss-card rounded-2xl p-6 lg:col-span-7 flex flex-col items-center justify-between space-y-6">
+      {/* Main Timer Card with Ambient Study Theme */}
+      <div className={`ss-card ss-book-open rounded-2xl p-6 lg:col-span-7 flex flex-col items-center justify-between space-y-6 transition-all duration-500 ${activeAmbientClass}`}>
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1 rounded-lg bg-[var(--bg-elevated)] p-1 border border-[var(--border-hairline)]">
             {[
@@ -197,29 +246,101 @@ export const FocusCenterPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Circular Timer */}
-        <div className="relative flex h-56 w-56 items-center justify-center">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 200 200">
-            <circle cx={100} cy={100} r={88} fill="none" stroke="var(--bg-elevated)" strokeWidth={10} />
-            <circle
+        {/* Ambient Visual Theme Selector */}
+        <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
+          {FOCUS_AMBIENT_THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setAmbientTheme(t.id)}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                ambientTheme === t.id
+                  ? 'border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
+                  : 'border border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Linked Subject Motif */}
+        {mode === 'focus' && activeSubject && (
+          <div className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <SubjectMotif subjectName={activeSubject.name} color={activeSubject.color} size={22} />
+            <span className="font-medium text-[var(--text-primary)]">{activeSubject.name}</span>
+            {topic.trim() && (
+              <>
+                <span className="text-[var(--text-muted)]">·</span>
+                <span className="text-[var(--text-muted)]">{topic.trim()}</span>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Completion Celebration Banner */}
+        <AnimatePresence>
+          {justCompleted && (
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              transition={{ duration: 0.28, ease: AETHER_EASE }}
+              className="w-full max-w-md rounded-xl border border-[var(--color-success)]/35 bg-[var(--color-success)]/12 px-4 py-3 text-xs text-[var(--color-success)]"
+            >
+              <div className="flex items-center justify-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  {justCompleted.mode === 'focus'
+                    ? `Focus sprint complete — ${justCompleted.mins}m (${justCompleted.subjectName})`
+                    : `Break complete (${justCompleted.mins}m) — ready for your next sprint!`}
+                </span>
+              </div>
+              {justCompleted.mode === 'focus' && (
+                <p className="mt-1 text-center font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
+                  +{justCompleted.xpEarned} XP earned · Today total {formatMinutes(justCompleted.updatedToday)}
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Circular Timer with calm breathing ambient halo */}
+        <div className="relative flex h-64 w-64 items-center justify-center">
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-3 rounded-full transition-opacity duration-500 ${
+              running ? 'ss-breathe opacity-100' : 'opacity-20'
+            }`}
+            style={{
+              background:
+                mode === 'focus'
+                  ? 'radial-gradient(circle, rgba(107,138,253,0.22) 0%, transparent 70%)'
+                  : 'radial-gradient(circle, rgba(52,211,153,0.2) 0%, transparent 70%)',
+            }}
+          />
+          <svg className="relative z-10 h-full w-full -rotate-90" viewBox="0 0 200 200">
+            <circle cx={100} cy={100} r={88} fill="none" stroke="var(--bg-elevated)" strokeWidth={9} />
+            <motion.circle
               cx={100}
               cy={100}
               r={88}
               fill="none"
-              stroke="var(--accent-primary)"
-              strokeWidth={10}
+              stroke={mode === 'focus' ? 'var(--accent-primary)' : 'var(--color-success)'}
+              strokeWidth={9}
               strokeLinecap="round"
               strokeDasharray={2 * Math.PI * 88}
-              strokeDashoffset={2 * Math.PI * 88 * (1 - pct / 100)}
-              className="transition-all duration-300"
+              animate={{ strokeDashoffset: 2 * Math.PI * 88 * (1 - pct / 100) }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-5xl font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center">
+            <span className="font-mono text-5xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
               {minsDisp}:{secsDisp}
             </span>
-            <span className="mt-1 text-xs text-[var(--text-muted)] capitalize">
+            <span className="mt-1.5 text-xs font-medium text-[var(--text-muted)]">
               {mode === 'focus' ? 'Focus Sprint' : mode === 'shortBreak' ? 'Short Break' : 'Long Break'}
+              {running ? ' · Running' : ''}
             </span>
           </div>
         </div>
@@ -227,16 +348,23 @@ export const FocusCenterPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setRunning((r) => !r)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-contrast)]"
+            onClick={() => {
+              setJustCompleted(null);
+              if (!running) playStudySound('sessionStart', soundEnabled);
+              setRunning((r) => !r);
+            }}
+            className="ss-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{running ? 'Pause' : secondsLeft < totalModeSeconds ? 'Resume' : 'Start Focus'}</span>
           </button>
           <button
             type="button"
-            onClick={resetTimer}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)]"
+            onClick={() => {
+              setJustCompleted(null);
+              resetTimer();
+            }}
+            className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-medium"
           >
             <RotateCcw className="h-4 w-4" />
             <span>Reset</span>

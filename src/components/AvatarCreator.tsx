@@ -726,17 +726,17 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* Live Preview Column */}
-      <div className="lg:col-span-5 flex flex-col items-center justify-between rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-5 space-y-4">
+      <div className="lg:col-span-5 flex flex-col items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 space-y-4">
         <div className="text-center space-y-2 w-full">
-          <p className="text-xs font-semibold text-[#64748B]">Live Avatar Preview</p>
-          <div className="mx-auto flex items-center justify-center rounded-3xl border border-[#E8EDF3] bg-white p-4 shadow-xs w-fit">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">Live Avatar Preview</p>
+          <div className="mx-auto flex items-center justify-center rounded-3xl border border-[var(--border-hairline)] bg-white p-4 shadow-xs w-fit">
             <StudentAvatar config={current} name={displayName || 'Student'} size={compact ? 116 : 140} />
           </div>
           <div>
-            <p className="font-display text-base font-bold text-[#172033]">
+            <p className="font-display text-base font-bold text-[var(--text-primary)]">
               {displayName.trim() || 'Student'}
             </p>
-            <p className="text-[11px] text-[#64748B] capitalize">
+            <p className="text-[11px] text-[var(--text-muted)] capitalize">
               {current.style} · {current.clothing.replace('_', ' ')} ·{' '}
               {THEME_OPTIONS.find((t) => t.id === current.avatarTheme)?.label}
             </p>
@@ -745,11 +745,11 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
 
         {onChangeDisplayName && (
           <div className="w-full">
-            <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
               Profile Display Name
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={displayName}
@@ -775,7 +775,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             onClick={() => onChange({ ...DEFAULT_AVATAR_CONFIG })}
             className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-[#64748B]" />
+            <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             <span>Reset</span>
           </button>
           {showSaveButton && onSave && (
@@ -793,7 +793,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
 
       {/* Customization Controls Column */}
       <div className="lg:col-span-7 space-y-4">
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
           {(
             [
               { id: 'presets', label: 'Presets' },
@@ -808,8 +808,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
               onClick={() => setTab(t.id)}
               className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 tab === t.id
-                  ? 'bg-white text-[#4F46E5] shadow-xs border border-[#E8EDF3]'
-                  : 'text-[#64748B] hover:text-[#172033]'
+                  ? 'bg-white text-[#4F46E5] shadow-xs border border-[var(--border-hairline)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {t.label}
@@ -826,17 +826,17 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => onChange({ ...preset.config })}
-                  className="flex flex-col items-center rounded-2xl border border-[#E8EDF3] bg-white p-3 text-center transition-all hover:border-[#6366F1] hover:bg-indigo-50/30"
+                  className="flex flex-col items-center rounded-2xl border border-[var(--border-hairline)] bg-white p-3 text-center transition-all hover:border-[#6366F1] hover:bg-indigo-50/30"
                 >
                   <StudentAvatar config={preset.config} name={preset.label} size={56} />
-                  <span className="mt-2 text-xs font-semibold text-[#172033]">{preset.label}</span>
-                  <span className="text-[10px] text-[#64748B]">{preset.subtitle}</span>
+                  <span className="mt-2 text-xs font-semibold text-[var(--text-primary)]">{preset.label}</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{preset.subtitle}</span>
                 </button>
               ))}
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-2 flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-[#6366F1]" />
                 <span>Character Style</span>
               </p>
@@ -848,8 +848,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ style: st.id })}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       current.style === st.id
-                        ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B] hover:text-[#172033]'
+                        ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {st.label}
@@ -864,7 +864,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
         {tab === 'face' && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-2">Skin / Appearance Tone</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-2">Skin / Appearance Tone</p>
               <div className="flex flex-wrap items-center gap-2">
                 {SKIN_SWATCHES.map((sw) => (
                   <button
@@ -881,7 +881,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     style={{ backgroundColor: sw.hex }}
                   />
                 ))}
-                <label className="inline-flex items-center gap-1 rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 text-[11px] text-[#64748B] cursor-pointer">
+                <label className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-muted)] cursor-pointer">
                   <span>Custom</span>
                   <input
                     type="color"
@@ -896,7 +896,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold text-[#172033] mb-1.5">Face Shape</p>
+                <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Face Shape</p>
                 <div className="flex flex-wrap gap-1.5">
                   {FACE_OPTIONS.map((f) => (
                     <button
@@ -905,8 +905,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                       onClick={() => patch({ faceStyle: f.id })}
                       className={`rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
                         current.faceStyle === f.id
-                          ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                          : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                          ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                       }`}
                     >
                       {f.label}
@@ -916,7 +916,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#172033] mb-1.5">Eyes &amp; Expression</p>
+                <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Eyes &amp; Expression</p>
                 <div className="flex flex-wrap gap-1.5">
                   {EYE_OPTIONS.map((ey) => (
                     <button
@@ -925,8 +925,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                       onClick={() => patch({ eyes: ey.id })}
                       className={`rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
                         current.eyes === ey.id
-                          ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                          : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                          ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                       }`}
                     >
                       {ey.label}
@@ -937,7 +937,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-1.5">Hairstyle</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Hairstyle</p>
               <div className="flex flex-wrap gap-1.5">
                 {HAIR_OPTIONS.map((h) => (
                   <button
@@ -946,8 +946,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ hairStyle: h.id })}
                     className={`rounded-xl border px-2.5 py-1.5 text-xs font-medium ${
                       current.hairStyle === h.id
-                        ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {h.label}
@@ -957,7 +957,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-2">Hair Color</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-2">Hair Color</p>
               <div className="flex flex-wrap items-center gap-2">
                 {HAIR_SWATCHES.map((sw) => (
                   <button
@@ -974,7 +974,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     style={{ backgroundColor: sw.hex }}
                   />
                 ))}
-                <label className="inline-flex items-center gap-1 rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 text-[11px] text-[#64748B] cursor-pointer">
+                <label className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-muted)] cursor-pointer">
                   <span>Custom</span>
                   <input
                     type="color"
@@ -993,7 +993,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
         {tab === 'style' && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-1.5">Clothing / Outfit</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Clothing / Outfit</p>
               <div className="flex flex-wrap gap-1.5">
                 {CLOTHING_OPTIONS.map((cl) => (
                   <button
@@ -1002,8 +1002,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ clothing: cl.id })}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-medium ${
                       current.clothing === cl.id
-                        ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {cl.label}
@@ -1013,7 +1013,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-2">Outfit Color</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-2">Outfit Color</p>
               <div className="flex flex-wrap items-center gap-2">
                 {CLOTHING_SWATCHES.map((sw) => (
                   <button
@@ -1030,7 +1030,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     style={{ backgroundColor: sw.hex }}
                   />
                 ))}
-                <label className="inline-flex items-center gap-1 rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 text-[11px] text-[#64748B] cursor-pointer">
+                <label className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-muted)] cursor-pointer">
                   <span>Custom</span>
                   <input
                     type="color"
@@ -1044,7 +1044,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-1.5">Accessories</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Accessories</p>
               <div className="flex flex-wrap gap-1.5">
                 {ACCESSORY_OPTIONS.map((ac) => (
                   <button
@@ -1053,8 +1053,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ accessory: ac.id })}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-medium ${
                       current.accessory === ac.id
-                        ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {ac.label}
@@ -1069,7 +1069,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
         {tab === 'theme' && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-2 flex items-center gap-1.5">
                 <Palette className="h-3.5 w-3.5 text-[#6366F1]" />
                 <span>Avatar Theme &amp; Backdrop</span>
               </p>
@@ -1081,8 +1081,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ avatarTheme: th.id, bgColor: th.bgColor })}
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                       current.avatarTheme === th.id
-                        ? 'border-[#6366F1] bg-indigo-50/50 text-[#172033]'
-                        : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                        ? 'border-[#6366F1] bg-indigo-50/50 text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-white text-[var(--text-muted)]'
                     }`}
                   >
                     <span
@@ -1096,7 +1096,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#172033] cursor-pointer">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer">
                 <span>Custom Background Color</span>
                 <input
                   type="color"
@@ -1109,7 +1109,7 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#172033] mb-1.5">Frame Shape</p>
+              <p className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">Frame Shape</p>
               <div className="flex flex-wrap gap-2">
                 {FRAME_OPTIONS.map((fr) => (
                   <button
@@ -1118,8 +1118,8 @@ export const AvatarCreator: React.FC<AvatarCreatorProps> = ({
                     onClick={() => patch({ frameShape: fr.id })}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-medium ${
                       current.frameShape === fr.id
-                        ? 'border-[#6366F1] bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#6366F1] bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {fr.label}

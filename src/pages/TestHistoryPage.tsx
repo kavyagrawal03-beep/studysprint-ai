@@ -88,12 +88,12 @@ export const TestHistoryPage: React.FC = () => {
     <div className="space-y-6 ss-enter">
       <div className="ss-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#3B82F6]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[#3B82F6]">
             <ScrollText className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#172033]">Test History &amp; Completed Papers</h2>
-            <p className="text-xs text-[#64748B]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Test History &amp; Completed Papers</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               {rows.length} completed examination attempt{rows.length === 1 ? '' : 's'} with marksheets and answer keys
             </p>
           </div>
@@ -177,7 +177,7 @@ export const TestHistoryPage: React.FC = () => {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-12 text-center text-xs text-[#64748B]">
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-12 text-center text-xs text-[var(--text-muted)]">
             {rows.length === 0
               ? 'No completed test attempts yet. Launch a test in Test Centre to record results here.'
               : 'No completed tests match the active filters.'}
@@ -186,7 +186,7 @@ export const TestHistoryPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E8EDF3] text-[#64748B]">
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
                   <th className="py-2.5 pr-3 font-semibold">Test Name</th>
                   <th className="py-2.5 pr-3 font-semibold">Subjects</th>
                   <th className="py-2.5 pr-3 font-semibold">Date</th>
@@ -196,23 +196,23 @@ export const TestHistoryPage: React.FC = () => {
                   <th className="py-2.5 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EDF3]">
+              <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filtered.map((item) => {
                   const delKey = `${item.examId}-${item.attemptId}`;
                   return (
-                    <tr key={delKey} className="hover:bg-[#F8FAFC]">
+                    <tr key={delKey} className="hover:bg-[var(--bg-subtle)]">
                       <td className="py-3 pr-3">
-                        <p className="font-semibold text-[#172033]">{item.title}</p>
-                        <p className="text-[11px] capitalize text-[#64748B]">
+                        <p className="font-semibold text-[var(--text-primary)]">{item.title}</p>
+                        <p className="text-[11px] capitalize text-[var(--text-muted)]">
                           {item.testMode.replace('_', ' ')}
                         </p>
                       </td>
-                      <td className="py-3 pr-3 text-[#475569]">{item.subjectNames.join(', ')}</td>
-                      <td className="py-3 pr-3 font-mono text-[#475569]">{item.date}</td>
-                      <td className="py-3 pr-3 font-mono text-[#475569]">
+                      <td className="py-3 pr-3 text-[var(--text-secondary)]">{item.subjectNames.join(', ')}</td>
+                      <td className="py-3 pr-3 font-mono text-[var(--text-secondary)]">{item.date}</td>
+                      <td className="py-3 pr-3 font-mono text-[var(--text-secondary)]">
                         {Math.floor(item.durationSeconds / 60)}m {item.durationSeconds % 60}s
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono font-bold text-[#172033]">
+                      <td className="py-3 pr-3 text-right font-mono font-bold text-[var(--text-primary)]">
                         {item.awarded}/{item.totalMarks} ({item.pct}%)
                       </td>
                       <td className="py-3 pr-3 text-center">
@@ -244,7 +244,7 @@ export const TestHistoryPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteKey(null)}
-                              className="rounded-lg border border-[#E8EDF3] px-2 py-1 text-[11px]"
+                              className="rounded-lg border border-[var(--border-hairline)] px-2 py-1 text-[11px]"
                             >
                               Cancel
                             </button>
@@ -265,7 +265,7 @@ export const TestHistoryPage: React.FC = () => {
                               type="button"
                               onClick={() => setConfirmDeleteKey(delKey)}
                               aria-label="Delete attempt"
-                              className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#EF4444]"
+                              className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-[#EF4444]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

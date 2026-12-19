@@ -37,6 +37,9 @@ import {
 import { AssistantIntelligenceMode, ChatAttachmentMeta, StudentProfile } from '../types/studysprint';
 import { RichMessage } from '../components/ai/RichMessage';
 import { useTranslation } from '../i18n/translations';
+import { answerWithLocalIntelligence } from '../utils/intelligenceEngine';
+import { BrandMark } from '../components/BrandMark';
+import { getSubjectThemeMeta, SubjectMotif } from '../components/SubjectMotif';
 
 const CORE_SUBJECTS = [
   'Mathematics',
@@ -167,6 +170,10 @@ export const AIAssistantPage: React.FC = () => {
     updateProfile,
     subjects,
     studyLogs,
+    revisions,
+    plannerTasks,
+    exams,
+    focusSessions,
     subjectStats,
     weeklyProgress,
     aiStatus,
@@ -560,19 +567,40 @@ export const AIAssistantPage: React.FC = () => {
   const handleSend = async (promptOverride?: string, subjectOverride?: string) => {
     const text = (promptOverride ?? input).trim();
     if (!text || !activeConv || streaming) return;
-    if (!profile.aiEnabled) {
-      setError('AI assistance is disabled in Settings. Enable it to chat with StudySprint AI.');
-      return;
-    }
-    if (!aiStatus.configured) {
-      setError(aiStatus.message);
-      return;
-    }
 
     const effectiveSubject = subjectOverride || subjectFocus;
     if (subjectOverride && subjectOverride !== subjectFocus) {
       setSubjectFocus(subjectOverride);
       updateChatConversationMeta(activeConv.id, { subjectFocus: subjectOverride });
+    }
+
+    // Transparent offline / unconfigured fallback using real rule-based analysis
+    if (!profile.aiEnabled || !aiStatus.configured) {
+      if (!promptOverride) setInput('');
+      setPendingAttachments([]);
+      setError(null);
+      const localReply = answerWithLocalIntelligence(text, {
+        profile,
+        subjects,
+        studyLogs,
+        revisions,
+        plannerTasks,
+        exams,
+        focusSessions,
+      });
+      const localTitle =
+        activeConv.messages.length === 0
+          ? text.slice(0, 44) + (text.length > 44 ? '…' : '')
+          : undefined;
+      appendChatMessages(
+        activeConv.id,
+        [
+          { role: 'user', content: text, mode },
+          { role: 'assistant', content: localReply, mode },
+        ],
+        localTitle
+      );
+      return;
     }
 
     const attachmentsSnapshot = [...pendingAttachments];
@@ -1140,13 +1168,17 @@ export const AIAssistantPage: React.FC = () => {
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <div className="min-w-0">
                 <p className="font-semibold">
-                  {error ? 'AI Request Issue' : !profile.aiEnabled ? 'AI Disabled' : 'AI Service Status'}
+                  {error
+                    ? 'AI Request Issue'
+                    : !profile.aiEnabled
+                      ? 'External AI Disabled — Local Intelligence Active'
+                      : 'Local Rule-Based Intelligence Mode'}
                 </p>
                 <p className="mt-0.5 leading-relaxed">
                   {error ||
                     (!profile.aiEnabled
-                      ? 'AI assistance is turned off in Settings.'
-                      : aiStatus.message)}
+                      ? 'External AI is turned off in Settings. Questions are answered locally using your saved study data — no external API call is made.'
+                      : 'No external Gemini API key is connected. Questions are answered transparently by the built-in rule-based engine analyzing your real saved logs, revisions, and goals.')}
                 </p>
               </div>
             </div>
@@ -1167,14 +1199,17 @@ export const AIAssistantPage: React.FC = () => {
         {/* Messages Feed */}
         <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-5">
           {!activeConv || activeConv.messages.length === 0 ? (
-            <div className="mx-auto max-w-2xl py-6 sm:py-10 text-center space-y-5">
-              <div className="space-y-2">
-                <p className="ss-eyebrow">StudySprint AI · Infinity Intelligence Engine</p>
+            <div className="mx-auto max-w-2xl py-6 sm:py-10 text-center space-y-5 ss-book-open">
+              <div className="space-y-2.5">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl shadow-[0_0_28px_rgba(107,138,253,0.22)]">
+                  <BrandMark size={48} variant="aether" animated />
+                </div>
+                <p className="ss-eyebrow">StudySprint AI · Personal Learning Companion</p>
                 <h3 className="font-editorial text-[28px] sm:text-[36px] font-medium leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)]">
                   Think clearly. <span className="italic">Learn deeply.</span>
                 </h3>
                 <p className="mx-auto max-w-lg text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-                  Ask in English, Hindi, or Hinglish — attach textbook photos or PDFs, verify equations, debug code, or practice CBSE exam answers.
+                  Ask in English, Hindi, or Hinglish — attach textbook photos or PDFs, verify equations, debug code, or get a local study report from your saved browser data.
                 </p>
               </div>
 
@@ -1183,6 +1218,29 @@ export const AIAssistantPage: React.FC = () => {
                 <span aria-hidden="true">·</span>
                 <span>{MODE_META[mode].shortDesc}</span>
               </div>
+
+              {/* Subject-Specific Quick Suggestions */}
+              {subjects.filter((s) => !s.archived).length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {subjects
+                    .filter((s) => !s.archived)
+                    .slice(0, 6)
+                    .map((sub) => {
+                      const meta = getSubjectThemeMeta(sub.name);
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => handleSend(meta.starterPrompt, sub.name)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-all hover:border-[var(--accent-border)] hover:text-[var(--text-primary)]"
+                        >
+                          <SubjectMotif subjectName={sub.name} color={sub.color} size={16} animated={false} />
+                          <span>{sub.name}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2 text-left">
                 {QUICK_STARTERS.map((s) => {
@@ -1195,7 +1253,7 @@ export const AIAssistantPage: React.FC = () => {
                       className="group rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
                     >
                       <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--text-muted)]">
-                        <Icon className="h-3.5 w-3.5 text-[var(--text-primary)]" />
+                        <Icon className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
                         <span>{s.label}</span>
                         <span className="ml-auto font-normal">{s.subject}</span>
                       </div>

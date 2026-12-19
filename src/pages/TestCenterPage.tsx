@@ -50,7 +50,7 @@ const TEST_MODE_CARDS: {
     title: 'Subject-wise Test',
     desc: 'Focused test across one subject',
     accent: 'text-[#3B82F6]',
-    bg: 'bg-blue-50 border-blue-200',
+    bg: 'bg-[var(--accent-soft)] border-blue-200',
   },
   {
     id: 'chapter',
@@ -71,14 +71,14 @@ const TEST_MODE_CARDS: {
     title: 'Full Syllabus Exam',
     desc: 'Multi-chapter balanced exam paper',
     accent: 'text-[#6366F1]',
-    bg: 'bg-indigo-50 border-indigo-200',
+    bg: 'bg-[var(--accent-soft)] border-indigo-200',
   },
   {
     id: 'mixed_subject',
     title: 'Mixed Subject Test',
     desc: 'Combine multiple subjects in one paper',
     accent: 'text-[#8B5CF6]',
-    bg: 'bg-purple-50 border-purple-200',
+    bg: 'bg-[var(--accent-soft)] border-purple-200',
   },
   {
     id: 'practice',
@@ -616,14 +616,14 @@ export const TestCenterPage: React.FC = () => {
       {/* Top Action Header */}
       <div className="ss-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-[#6366F1]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[#6366F1]">
             <Award className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#172033]">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Test Centre &amp; Examination Suite
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Create AI-powered or custom exams, attempt timed papers, review mistakes, and open school marksheets
             </p>
           </div>
@@ -671,20 +671,20 @@ export const TestCenterPage: React.FC = () => {
                 className={`ss-card rounded-2xl border p-4 text-left transition-all hover:shadow-md ${card.bg}`}
               >
                 <p className={`font-display text-sm font-bold ${card.accent}`}>{card.title}</p>
-                <p className="mt-1 text-xs text-[#475569]">{card.desc}</p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{card.desc}</p>
               </button>
             ))}
 
             <button
               type="button"
               onClick={() => setActiveSection('test-analytics')}
-              className="ss-card rounded-2xl border border-[#E8EDF3] bg-white p-4 text-left transition-all hover:shadow-md"
+              className="ss-card rounded-2xl border border-[var(--border-hairline)] bg-white p-4 text-left transition-all hover:shadow-md"
             >
-              <p className="flex items-center gap-1.5 font-display text-sm font-bold text-[#172033]">
+              <p className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--text-primary)]">
                 <TrendingUp className="h-4 w-4 text-[#8B5CF6]" />
                 <span>Test Performance</span>
               </p>
-              <p className="mt-1 text-xs text-[#64748B]">View score trends, topic accuracy &amp; history</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">View score trends, topic accuracy &amp; history</p>
             </button>
           </div>
 
@@ -739,21 +739,21 @@ export const TestCenterPage: React.FC = () => {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[11px] text-[#64748B]">
+                        <p className="text-[11px] text-[var(--text-muted)]">
                           {exam.date} · {exam.durationMinutes > 0 ? `${exam.durationMinutes} mins` : 'Untimed Practice'} ·{' '}
                           {exam.questions.length} questions
                           {exam.testMode ? ` · ${exam.testMode.replace('_', ' ')}` : ''}
                           {exam.difficulty ? ` · ${exam.difficulty}` : ''}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-base font-bold text-[#172033]">{exam.title}</h3>
+                          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{exam.title}</h3>
                           <span
                             className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               exam.aiGenerated
-                                ? 'bg-purple-50 border border-purple-200 text-[#6D28D9]'
+                                ? 'bg-[var(--accent-soft)] border border-purple-200 text-[#6D28D9]'
                                 : exam.isSample
                                 ? 'bg-emerald-50 border border-emerald-200 text-[#047857]'
-                                : 'bg-blue-50 border border-blue-200 text-[#1D4ED8]'
+                                : 'bg-[var(--accent-soft)] border border-blue-200 text-[#1D4ED8]'
                             }`}
                           >
                             {exam.aiGenerated ? 'AI-Generated Paper' : exam.isSample ? 'Verified Sample' : 'Custom Paper'}
@@ -778,7 +778,7 @@ export const TestCenterPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-lg border border-[#E8EDF3] px-2 py-1 text-[11px] text-[#64748B]"
+                              className="rounded-lg border border-[var(--border-hairline)] px-2 py-1 text-[11px] text-[var(--text-muted)]"
                             >
                               Cancel
                             </button>
@@ -788,7 +788,7 @@ export const TestCenterPage: React.FC = () => {
                             type="button"
                             onClick={() => setConfirmDeleteId(exam.id)}
                             aria-label={`Delete ${exam.title}`}
-                            className="rounded p-1 text-[#64748B] hover:text-[#EF4444]"
+                            className="rounded p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -802,28 +802,28 @@ export const TestCenterPage: React.FC = () => {
                         return (
                           <span
                             key={alloc.subjectId}
-                            className="rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1 font-medium text-[#475569]"
+                            className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 font-medium text-[var(--text-secondary)]"
                           >
                             {sub?.name || 'Subject'}: {alloc.maxMarks} marks
                           </span>
                         );
                       })}
                       {exam.coveredChapters && exam.coveredChapters.length > 0 && (
-                        <span className="rounded-lg bg-indigo-50 px-2 py-1 font-medium text-[#4F46E5]">
+                        <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-1 font-medium text-[#4F46E5]">
                           {exam.coveredChapters.length} chapter(s) covered
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EDF3] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
                     <div className="text-xs">
                       {latestAttempt && pct !== null && grade ? (
                         <span className="font-mono font-semibold text-[#10B981]">
                           Latest: {latestAttempt.totalMarksAwarded}/{latestAttempt.maxMarks} ({pct}% · {grade.label})
                         </span>
                       ) : (
-                        <span className="text-[#64748B]">Max score: {qMax} marks · Ready to attempt</span>
+                        <span className="text-[var(--text-muted)]">Max score: {qMax} marks · Ready to attempt</span>
                       )}
                     </div>
 
@@ -869,13 +869,13 @@ export const TestCenterPage: React.FC = () => {
       {/* AI TEST GENERATOR & CONFIGURATOR */}
       {mode === 'ai_generate' && (
         <form onSubmit={handleGenerateAIQuiz} className="ss-card rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
             <div>
-              <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#172033]">
+              <h3 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
                 <Bot className="h-4.5 w-4.5 text-[#6366F1]" />
                 <span>Intelligent AI Examination Builder</span>
               </h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Configure class, subject(s), chapters, question types, difficulty, duration, and total marks
               </p>
             </div>
@@ -912,7 +912,7 @@ export const TestCenterPage: React.FC = () => {
           {/* Class + Subjects */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1.5">Class</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Class</label>
               <select
                 value={aiClass}
                 onChange={(e) => setAiClass(e.target.value as typeof profile.studentClass)}
@@ -927,7 +927,7 @@ export const TestCenterPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-3">
-              <label className="block text-xs font-semibold text-[#172033] mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                 {aiTestMode === 'mixed_subject' || aiTestMode === 'full_syllabus'
                   ? 'Select Subject(s) (Multi-select supported)'
                   : 'Select Subject'}
@@ -942,8 +942,8 @@ export const TestCenterPage: React.FC = () => {
                       onClick={() => toggleAiSubject(s.id)}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                         selected
-                          ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                          : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#475569]'
+                          ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                       }`}
                     >
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
@@ -956,9 +956,9 @@ export const TestCenterPage: React.FC = () => {
           </div>
 
           {/* Chapter Multi-Select & Topic */}
-          <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-[#172033]">
+              <label className="text-xs font-semibold text-[var(--text-primary)]">
                 Chapters Included ({aiSelectedChapters.length} selected)
               </label>
               <div className="flex gap-2">
@@ -972,7 +972,7 @@ export const TestCenterPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAiSelectedChapters([])}
-                  className="text-[11px] font-medium text-[#64748B] hover:underline"
+                  className="text-[11px] font-medium text-[var(--text-muted)] hover:underline"
                 >
                   Clear
                 </button>
@@ -996,7 +996,7 @@ export const TestCenterPage: React.FC = () => {
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       checked
                         ? 'border-[#10B981] bg-emerald-50 text-[#047857]'
-                        : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                        : 'border-[var(--border-hairline)] bg-white text-[var(--text-muted)]'
                     }`}
                   >
                     {aiSelectedSubjectIds.length > 1 ? `${item.subjectName}: ` : ''}
@@ -1031,7 +1031,7 @@ export const TestCenterPage: React.FC = () => {
           {/* Parameters: Difficulty, Question Count, Duration, Total Marks */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">Difficulty</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">Difficulty</label>
               <select
                 value={aiDifficulty}
                 onChange={(e) => setAiDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
@@ -1043,7 +1043,7 @@ export const TestCenterPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">No. of Questions (1–25)</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">No. of Questions (1–25)</label>
               <input
                 type="number"
                 min={1}
@@ -1054,7 +1054,7 @@ export const TestCenterPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                 Duration (mins · 0 = untimed)
               </label>
               <input
@@ -1067,7 +1067,7 @@ export const TestCenterPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                 Total Marks (Optional exact)
               </label>
               <input
@@ -1084,7 +1084,7 @@ export const TestCenterPage: React.FC = () => {
 
           {/* Question Types Multi-Select + Shuffle */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-[#172033]">
+            <label className="block text-xs font-semibold text-[var(--text-primary)]">
               Question Types Included
             </label>
             <div className="flex flex-wrap gap-2">
@@ -1097,8 +1097,8 @@ export const TestCenterPage: React.FC = () => {
                     onClick={() => toggleQuestionType(qt.id)}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       active
-                        ? 'border-[#3B82F6] bg-blue-50 text-[#1D4ED8]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        ? 'border-[#3B82F6] bg-[var(--accent-soft)] text-[#1D4ED8]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {qt.label}
@@ -1108,8 +1108,8 @@ export const TestCenterPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={aiRandomize}
@@ -1135,13 +1135,13 @@ export const TestCenterPage: React.FC = () => {
       {/* MANUAL CUSTOM EXAM BUILDER */}
       {mode === 'create' && (
         <form onSubmit={handleSaveExam} className="ss-card rounded-2xl p-6 space-y-5">
-          <h3 className="font-display text-base font-bold text-[#172033]">
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
             Build Custom Examination Paper
           </h3>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#172033] mb-1">Exam Title</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">Exam Title</label>
               <input
                 type="text"
                 value={title}
@@ -1152,7 +1152,7 @@ export const TestCenterPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">Test Mode</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">Test Mode</label>
               <select
                 value={manualTestMode}
                 onChange={(e) => setManualTestMode(e.target.value as TestMode)}
@@ -1166,7 +1166,7 @@ export const TestCenterPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">Date</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">Date</label>
               <input
                 type="date"
                 value={date}
@@ -1175,7 +1175,7 @@ export const TestCenterPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">Duration (mins)</label>
+              <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">Duration (mins)</label>
               <input
                 type="number"
                 min={5}
@@ -1188,7 +1188,7 @@ export const TestCenterPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <label className="inline-flex items-center gap-2 text-[#172033] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[var(--text-primary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFridayCombined}
@@ -1198,7 +1198,7 @@ export const TestCenterPage: React.FC = () => {
               <span>Tag as Friday / Combined Subject Exam</span>
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-[#64748B]">Difficulty:</span>
+              <span className="text-[var(--text-muted)]">Difficulty:</span>
               <select
                 value={manualDifficulty}
                 onChange={(e) => setManualDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
@@ -1212,8 +1212,8 @@ export const TestCenterPage: React.FC = () => {
           </div>
 
           {/* Add Question Sub-panel */}
-          <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3">
-            <h4 className="font-display text-xs font-bold text-[#172033]">Add Question</h4>
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3">
+            <h4 className="font-display text-xs font-bold text-[var(--text-primary)]">Add Question</h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
               <select
                 value={qSubjectId}
@@ -1299,7 +1299,7 @@ export const TestCenterPage: React.FC = () => {
               </div>
             ) : qType === 'true_false' ? (
               <div className="flex items-center gap-4 text-xs">
-                <span className="font-medium text-[#475569]">Correct Answer:</span>
+                <span className="font-medium text-[var(--text-secondary)]">Correct Answer:</span>
                 <label className="inline-flex items-center gap-1.5">
                   <input
                     type="radio"
@@ -1356,7 +1356,7 @@ export const TestCenterPage: React.FC = () => {
 
           {draftQuestions.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#172033]">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Questions ({draftQuestions.length} · Total Marks:{' '}
                 <span className="font-mono text-[#4F46E5]">
                   {draftQuestions.reduce((s, q) => s + q.marks, 0)}
@@ -1366,7 +1366,7 @@ export const TestCenterPage: React.FC = () => {
               {draftQuestions.map((dq, idx) => (
                 <div
                   key={dq.id}
-                  className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                 >
                   <span className="truncate pr-3">
                     {idx + 1}. [{dq.type.toUpperCase()} · {dq.marks}m] {dq.prompt}
@@ -1394,10 +1394,10 @@ export const TestCenterPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Question Stage */}
           <div className="ss-card rounded-2xl p-6 space-y-5 lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
               <div>
-                <h3 className="font-display text-base font-bold text-[#172033]">{latestSyncedExam.title}</h3>
-                <p className="text-xs text-[#64748B]">
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{latestSyncedExam.title}</h3>
+                <p className="text-xs text-[var(--text-muted)]">
                   Question {currentQIdx + 1} of {orderedQuestions.length} ·{' '}
                   {isUntimedAttempt ? 'Practice (Untimed)' : 'Timed Examination'}
                 </p>
@@ -1408,7 +1408,7 @@ export const TestCenterPage: React.FC = () => {
                   className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-sm font-bold tabular-nums ${
                     secondsLeft <= 60
                       ? 'border-red-200 bg-red-50 text-[#EF4444]'
-                      : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#172033]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   }`}
                 >
                   <Clock className="h-4 w-4 text-[#3B82F6]" />
@@ -1438,17 +1438,17 @@ export const TestCenterPage: React.FC = () => {
                         {sub?.name || 'Subject'}
                       </span>
                       {q.chapter && (
-                        <span className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 text-[#475569]">
+                        <span className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 py-0.5 text-[var(--text-secondary)]">
                           {q.chapter}
                         </span>
                       )}
-                      <span className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] px-2 py-0.5 font-mono uppercase text-[#64748B]">
+                      <span className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 py-0.5 font-mono uppercase text-[var(--text-muted)]">
                         {q.type.replace('_', ' ')}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#172033]">{q.marks} marks</span>
+                      <span className="font-mono font-bold text-[var(--text-primary)]">{q.marks} marks</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -1459,7 +1459,7 @@ export const TestCenterPage: React.FC = () => {
                         className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                           isFlagged
                             ? 'border-amber-300 bg-amber-50 text-amber-700'
-                            : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                            : 'border-[var(--border-hairline)] bg-white text-[var(--text-muted)]'
                         }`}
                       >
                         <Flag className="h-3 w-3" />
@@ -1468,7 +1468,7 @@ export const TestCenterPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <p className="text-sm sm:text-base font-medium leading-relaxed text-[#172033]">{q.prompt}</p>
+                  <p className="text-sm sm:text-base font-medium leading-relaxed text-[var(--text-primary)]">{q.prompt}</p>
 
                   {(q.type === 'mcq' || q.type === 'true_false') && q.options ? (
                     <div className="grid grid-cols-1 gap-2.5">
@@ -1481,13 +1481,13 @@ export const TestCenterPage: React.FC = () => {
                             onClick={() => setAnswers((p) => ({ ...p, [q.id]: oIdx }))}
                             className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-xs sm:text-sm transition-all ${
                               chosen
-                                ? 'border-[#4F46E5] bg-indigo-50 text-[#172033] font-semibold shadow-2xs'
-                                : 'border-[#E8EDF3] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                                ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[var(--text-primary)] font-semibold shadow-2xs'
+                                : 'border-[var(--border-hairline)] bg-white text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
                             }`}
                           >
                             <span
                               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold ${
-                                chosen ? 'bg-[#4F46E5] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                                chosen ? 'bg-[#4F46E5] text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                               }`}
                             >
                               {String.fromCharCode(65 + oIdx)}
@@ -1525,7 +1525,7 @@ export const TestCenterPage: React.FC = () => {
               );
             })()}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -1558,7 +1558,7 @@ export const TestCenterPage: React.FC = () => {
 
           {/* Question Navigator Sidebar */}
           <div className="ss-card rounded-2xl p-5 space-y-4 lg:col-span-4 h-fit">
-            <h4 className="font-display text-sm font-bold text-[#172033]">Question Navigator</h4>
+            <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">Question Navigator</h4>
             <div className="grid grid-cols-5 gap-2">
               {orderedQuestions.map((q, idx) => {
                 const ans = answers[q.id];
@@ -1573,12 +1573,12 @@ export const TestCenterPage: React.FC = () => {
                     onClick={() => setCurrentQIdx(idx)}
                     className={`relative rounded-xl border py-2 font-mono text-xs font-bold transition-all ${
                       current
-                        ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/30 bg-indigo-50 text-[#4338CA]'
+                        ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/30 bg-[var(--accent-soft)] text-[#4338CA]'
                         : flagged
                         ? 'border-amber-300 bg-amber-50 text-amber-800'
                         : answered
                         ? 'border-emerald-300 bg-emerald-50 text-[#047857]'
-                        : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                     }`}
                   >
                     {idx + 1}
@@ -1590,7 +1590,7 @@ export const TestCenterPage: React.FC = () => {
               })}
             </div>
 
-            <div className="space-y-1.5 border-t border-[#E8EDF3] pt-3 text-[11px] text-[#64748B]">
+            <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-3 text-[11px] text-[var(--text-muted)]">
               <div className="flex justify-between">
                 <span>Answered</span>
                 <span className="font-mono font-bold text-[#10B981]">
@@ -1623,17 +1623,17 @@ export const TestCenterPage: React.FC = () => {
       {/* PRE-SUBMIT REVIEW SCREEN */}
       {mode === 'review_submit' && latestSyncedExam && (
         <div className="ss-card rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#172033]">
+              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Pre-Submission Answer Check — {latestSyncedExam.title}
               </h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Review answered, unattempted, and flagged questions before final submission.
               </p>
             </div>
             {!isUntimedAttempt && (
-              <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3.5 py-2 font-mono text-sm font-bold text-[#172033]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2 font-mono text-sm font-bold text-[var(--text-primary)]">
                 {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
                 {String(secondsLeft % 60).padStart(2, '0')} remaining
               </div>
@@ -1653,13 +1653,13 @@ export const TestCenterPage: React.FC = () => {
                     setCurrentQIdx(idx);
                     setMode('attempt');
                   }}
-                  className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-left text-xs hover:border-[#6366F1]"
+                  className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-left text-xs hover:border-[#6366F1]"
                 >
                   <div className="min-w-0 pr-2">
-                    <p className="font-semibold text-[#172033]">
+                    <p className="font-semibold text-[var(--text-primary)]">
                       Q{idx + 1} · {q.type.toUpperCase()} ({q.marks}m)
                     </p>
-                    <p className="truncate text-[11px] text-[#64748B]">{q.prompt}</p>
+                    <p className="truncate text-[11px] text-[var(--text-muted)]">{q.prompt}</p>
                   </div>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -1677,7 +1677,7 @@ export const TestCenterPage: React.FC = () => {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF3] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               onClick={() => setMode('attempt')}
@@ -1701,7 +1701,7 @@ export const TestCenterPage: React.FC = () => {
       {mode === 'results' && latestSyncedExam && (
         <div className="space-y-6">
           {latestSyncedExam.attempts.length === 0 ? (
-            <div className="ss-card rounded-2xl p-6 text-sm text-[#64748B]">No attempts recorded yet.</div>
+            <div className="ss-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">No attempts recorded yet.</div>
           ) : (
             (() => {
               const latest = latestSyncedExam.attempts[latestSyncedExam.attempts.length - 1];
@@ -1716,10 +1716,10 @@ export const TestCenterPage: React.FC = () => {
                 <>
                   {/* Result Summary Banner */}
                   <div className="ss-card rounded-2xl p-6 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8EDF3] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-lg font-bold text-[#172033]">
+                          <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                             {latestSyncedExam.title} — Evaluation Summary
                           </h3>
                           {latest.autoSubmitted && (
@@ -1728,16 +1728,16 @@ export const TestCenterPage: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-[#64748B]">
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                           Time taken: {Math.floor(latest.timeSpentSeconds / 60)}m {latest.timeSpentSeconds % 60}s ·{' '}
                           {latestSyncedExam.attempts.length} attempt(s)
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3 rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] px-4 py-3">
+                      <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3">
                         <Award className="h-6 w-6 text-[#10B981]" />
                         <div>
-                          <p className="font-mono text-xl font-bold tabular-nums text-[#172033]">
+                          <p className="font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
                             {latest.totalMarksAwarded} / {latest.maxMarks} ({pct}%)
                           </p>
                           <p className="text-[11px] font-semibold" style={{ color: gradeBand.colorHex }}>
@@ -1750,14 +1750,14 @@ export const TestCenterPage: React.FC = () => {
                     {/* Honest Chapter Coverage Disclosure */}
                     {((latestSyncedExam.coveredChapters && latestSyncedExam.coveredChapters.length > 0) ||
                       (latestSyncedExam.excludedChapters && latestSyncedExam.excludedChapters.length > 0)) && (
-                      <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 text-xs space-y-1">
+                      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 text-xs space-y-1">
                         {latestSyncedExam.coveredChapters && latestSyncedExam.coveredChapters.length > 0 && (
-                          <p className="text-[#172033]">
+                          <p className="text-[var(--text-primary)]">
                             <strong>Covered Chapters:</strong> {latestSyncedExam.coveredChapters.join(', ')}
                           </p>
                         )}
                         {latestSyncedExam.excludedChapters && latestSyncedExam.excludedChapters.length > 0 && (
-                          <p className="text-[#64748B]">
+                          <p className="text-[var(--text-muted)]">
                             <strong>Not Included in This Paper:</strong>{' '}
                             {latestSyncedExam.excludedChapters.join(', ')}
                           </p>
@@ -1808,9 +1808,9 @@ export const TestCenterPage: React.FC = () => {
 
                   {/* Interactive Retry Incorrect Questions Panel */}
                   {retryMode && wrongQuestions.length > 0 && (
-                    <div className="ss-card rounded-2xl border-l-4 border-l-[#F59E0B] p-6 space-y-4">
+                    <div className="ss-card rounded-2xl border border-[var(--color-warning)]/35 p-6 space-y-4">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-display text-base font-bold text-[#172033]">
+                        <h4 className="font-display text-base font-bold text-[var(--text-primary)]">
                           Targeted Retry — Missed &amp; Incorrect Questions
                         </h4>
                         <button
@@ -1829,9 +1829,9 @@ export const TestCenterPage: React.FC = () => {
                           return (
                             <div
                               key={`retry-${wq.id}`}
-                              className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-2 text-xs"
+                              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-2 text-xs"
                             >
-                              <p className="font-semibold text-[#172033]">
+                              <p className="font-semibold text-[var(--text-primary)]">
                                 {i + 1}. {wq.prompt}
                               </p>
                               {(wq.type === 'mcq' || wq.type === 'true_false') && wq.options ? (
@@ -1845,8 +1845,8 @@ export const TestCenterPage: React.FC = () => {
                                       }
                                       className={`rounded-lg border px-3 py-1.5 text-left ${
                                         retryAnswers[wq.id] === idx
-                                          ? 'border-[#4F46E5] bg-indigo-50 font-semibold'
-                                          : 'border-[#E8EDF3] bg-white'
+                                          ? 'border-[#4F46E5] bg-[var(--accent-soft)] font-semibold'
+                                          : 'border-[var(--border-hairline)] bg-white'
                                       }`}
                                     >
                                       {opt}
@@ -1886,7 +1886,7 @@ export const TestCenterPage: React.FC = () => {
 
                   {/* Full Question-by-Question Review */}
                   <div className="ss-card rounded-2xl p-6 space-y-3">
-                    <h4 className="font-display text-sm font-bold text-[#172033]">
+                    <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">
                       Detailed Question Review
                     </h4>
                     {latestSyncedExam.questions.map((q, idx) => {
@@ -1899,22 +1899,22 @@ export const TestCenterPage: React.FC = () => {
                       return (
                         <div
                           key={q.id}
-                          className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 text-xs space-y-2"
+                          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs space-y-2"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-bold text-[#172033]">Q{idx + 1}.</span>
-                              <span className="rounded bg-white border border-[#E8EDF3] px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
+                              <span className="font-bold text-[var(--text-primary)]">Q{idx + 1}.</span>
+                              <span className="rounded bg-white border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                                 {sub?.name || 'Subject'}
                               </span>
                               {q.topic && (
-                                <span className="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-[#4F46E5]">
+                                <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[#4F46E5]">
                                   {q.chapter ? `${q.chapter} · ` : ''}
                                   {q.topic}
                                 </span>
                               )}
                               {typeof qTime === 'number' && qTime > 0 && (
-                                <span className="font-mono text-[10px] text-[#64748B]">{qTime}s spent</span>
+                                <span className="font-mono text-[10px] text-[var(--text-muted)]">{qTime}s spent</span>
                               )}
                             </div>
                             <span
@@ -1930,12 +1930,12 @@ export const TestCenterPage: React.FC = () => {
                             </span>
                           </div>
 
-                          <p className="text-sm font-medium text-[#172033]">{q.prompt}</p>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">{q.prompt}</p>
 
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <p className="text-[#475569]">
+                            <p className="text-[var(--text-secondary)]">
                               Your Answer:{' '}
-                              <strong className="text-[#172033]">
+                              <strong className="text-[var(--text-primary)]">
                                 {(q.type === 'mcq' || q.type === 'true_false') && typeof ans === 'number'
                                   ? q.options?.[ans] || '—'
                                   : String(ans || 'Unattempted')}
@@ -1954,15 +1954,15 @@ export const TestCenterPage: React.FC = () => {
                           </div>
 
                           {q.explanation && (
-                            <p className="rounded-lg bg-white border border-[#E8EDF3] p-2.5 text-[11px] text-[#475569]">
+                            <p className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5 text-[11px] text-[var(--text-secondary)]">
                               <strong>Explanation:</strong> {q.explanation}
                             </p>
                           )}
 
                           {!ev.isAutoGradable && (
-                            <div className="space-y-2 border-t border-[#E8EDF3] pt-2">
+                            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[#64748B]">
+                                <span className="text-[var(--text-muted)]">
                                   Rubric: {q.answerKey || 'Self-evaluate written answer'}
                                 </span>
                                 <div className="flex items-center gap-2">
@@ -1970,7 +1970,7 @@ export const TestCenterPage: React.FC = () => {
                                     type="button"
                                     disabled={subjEvalLoading[q.id] || !profile.aiEnabled || !aiStatus.configured}
                                     onClick={() => handleEvaluateSubjective(q, String(ans || ''))}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-[#4F46E5] disabled:opacity-45"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[#4F46E5] disabled:opacity-45"
                                   >
                                     {subjEvalLoading[q.id] ? (
                                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -1997,13 +1997,13 @@ export const TestCenterPage: React.FC = () => {
                                 </div>
                               </div>
                               {aiEval && (
-                                <div className="rounded-lg border border-[#E8EDF3] bg-white p-3 text-[11px] space-y-1">
+                                <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-3 text-[11px] space-y-1">
                                   <p className="font-semibold text-[#4F46E5]">
                                     AI Suggested: {aiEval.suggestedMarks}/{q.marks} marks
                                   </p>
-                                  <p className="text-[#172033]">Strengths: {aiEval.strengths}</p>
-                                  <p className="text-[#475569]">Gaps: {aiEval.gaps}</p>
-                                  <p className="text-[#64748B]">Note: {aiEval.limitationNote}</p>
+                                  <p className="text-[var(--text-primary)]">Strengths: {aiEval.strengths}</p>
+                                  <p className="text-[var(--text-secondary)]">Gaps: {aiEval.gaps}</p>
+                                  <p className="text-[var(--text-muted)]">Note: {aiEval.limitationNote}</p>
                                 </div>
                               )}
                             </div>

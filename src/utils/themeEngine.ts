@@ -9,6 +9,12 @@ export interface ThemeColorPreset {
 
 export const THEME_COLOR_PRESETS: ThemeColorPreset[] = [
   {
+    id: 'aether',
+    label: 'Aether Dark',
+    swatch: '#6B8AFD',
+    description: 'Signature deep obsidian-indigo surfaces with calm cobalt-indigo focus accents',
+  },
+  {
     id: 'mono',
     label: 'Black & White',
     swatch: '#111111',
@@ -58,7 +64,7 @@ export const THEME_COLOR_PRESETS: ThemeColorPreset[] = [
   },
 ];
 
-export const DEFAULT_CUSTOM_THEME_HEX = '#285A9B';
+export const DEFAULT_CUSTOM_THEME_HEX = '#6B8AFD';
 
 interface RGB {
   r: number;
@@ -209,6 +215,164 @@ export function computeThemePalette(
   colorId: ThemeColorId,
   customHex?: string
 ): ComputedThemePalette {
+  // Flagship StudySprint X — Aether Edition (dark-first cobalt-indigo obsidian system)
+  if (colorId === 'aether') {
+    if (mode === 'light') {
+      const vars: Record<string, string> = {
+        '--bg-canvas': '#F5F7FB',
+        '--bg-secondary': '#FFFFFF',
+        '--bg-surface': '#FFFFFF',
+        '--bg-elevated': '#EEF1F7',
+        '--bg-subtle': '#E3E8F2',
+        '--text-primary': '#0F172A',
+        '--text-secondary': '#334155',
+        '--text-muted': '#5B6B82',
+        '--border-hairline': '#D8DFEC',
+        '--border-strong': '#B8C4D9',
+        '--border-luminous': '#C4CFE3',
+        '--accent-primary': '#2D52C4',
+        '--accent-contrast': '#FFFFFF',
+        '--accent-secondary': '#2342A3',
+        '--accent-soft': 'rgba(45, 82, 196, 0.10)',
+        '--accent-border': 'rgba(45, 82, 196, 0.28)',
+        '--glow-color': 'rgba(45, 82, 196, 0.16)',
+        '--glow-soft': 'rgba(45, 82, 196, 0.06)',
+        '--specular-top': 'rgba(255, 255, 255, 0.94)',
+        '--spotlight-radial': 'radial-gradient(ellipse 68% 52% at 12% 0%, rgba(45, 82, 196, 0.06), transparent 68%)',
+        '--ambient-canvas': 'none',
+        '--color-success': '#0F7A56',
+        '--color-warning': '#B46914',
+        '--color-error': '#B9382C',
+        '--color-blue': '#2D52C4',
+        '--color-purple': '#4F46E5',
+        '--color-pink': '#BE185D',
+        '--color-green': '#0F7A56',
+        '--color-orange': '#B46914',
+        '--color-cyan': '#0E7490',
+        '--color-red': '#B9382C',
+        '--color-indigo': '#2D52C4',
+        '--shadow-soft': '0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -6px rgba(15, 23, 42, 0.05)',
+        '--shadow-card': '0 2px 8px rgba(15, 23, 42, 0.04), 0 14px 32px -12px rgba(15, 23, 42, 0.08)',
+        '--shadow-glow-hover': '0 4px 16px rgba(45, 82, 196, 0.12), 0 12px 28px -10px rgba(15, 23, 42, 0.08)',
+        '--glass-bg': 'rgba(245, 247, 251, 0.86)',
+      };
+      return {
+        vars,
+        metaThemeColor: '#F5F7FB',
+        accentHex: '#2D52C4',
+        surfaceHex: '#FFFFFF',
+        canvasHex: '#F5F7FB',
+        textPrimaryHex: '#0F172A',
+        textMutedHex: '#5B6B82',
+        borderHex: '#D8DFEC',
+        panelAccentHex: '#2D52C4',
+      };
+    }
+
+    if (mode === 'amoled') {
+      const vars: Record<string, string> = {
+        '--bg-canvas': '#000000',
+        '--bg-secondary': '#05070B',
+        '--bg-surface': '#0A0D14',
+        '--bg-elevated': '#121824',
+        '--bg-subtle': '#1A2232',
+        '--text-primary': '#F3F6FA',
+        '--text-secondary': '#CBD5E1',
+        '--text-muted': '#8C9BB2',
+        '--border-hairline': 'rgba(255, 255, 255, 0.10)',
+        '--border-strong': 'rgba(255, 255, 255, 0.22)',
+        '--border-luminous': 'rgba(107, 138, 253, 0.24)',
+        '--accent-primary': '#6B8AFD',
+        '--accent-contrast': '#070A12',
+        '--accent-secondary': '#8DA6FE',
+        '--accent-soft': 'rgba(107, 138, 253, 0.14)',
+        '--accent-border': 'rgba(107, 138, 253, 0.34)',
+        '--glow-color': 'rgba(107, 138, 253, 0.24)',
+        '--glow-soft': 'rgba(107, 138, 253, 0.08)',
+        '--specular-top': 'rgba(255, 255, 255, 0.09)',
+        '--spotlight-radial': 'radial-gradient(ellipse 66% 52% at 14% 0%, rgba(107, 138, 253, 0.10), transparent 72%)',
+        '--ambient-canvas': 'radial-gradient(ellipse 72% 38% at 50% -12%, rgba(107, 138, 253, 0.07), transparent 65%)',
+        '--color-success': '#34D399',
+        '--color-warning': '#FBBF24',
+        '--color-error': '#F87171',
+        '--color-blue': '#6B8AFD',
+        '--color-purple': '#A78BFA',
+        '--color-pink': '#F472B6',
+        '--color-green': '#34D399',
+        '--color-orange': '#FBBF24',
+        '--color-cyan': '#38BDF8',
+        '--color-red': '#F87171',
+        '--color-indigo': '#6B8AFD',
+        '--shadow-soft': '0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 4px 16px rgba(0, 0, 0, 0.72)',
+        '--shadow-card': '0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 12px 34px rgba(0, 0, 0, 0.88)',
+        '--shadow-glow-hover': '0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 0 24px -10px rgba(107, 138, 253, 0.24)',
+        '--glass-bg': 'rgba(5, 7, 11, 0.86)',
+      };
+      return {
+        vars,
+        metaThemeColor: '#000000',
+        accentHex: '#6B8AFD',
+        surfaceHex: '#0A0D14',
+        canvasHex: '#000000',
+        textPrimaryHex: '#F3F6FA',
+        textMutedHex: '#8C9BB2',
+        borderHex: '#1C2434',
+        panelAccentHex: '#6B8AFD',
+      };
+    }
+
+    // Default Aether Dark
+    const vars: Record<string, string> = {
+      '--bg-canvas': '#090B10',
+      '--bg-secondary': '#0D1017',
+      '--bg-surface': '#111620',
+      '--bg-elevated': '#181F2C',
+      '--bg-subtle': '#212A3B',
+      '--text-primary': '#F1F5F9',
+      '--text-secondary': '#C9D4E4',
+      '--text-muted': '#8C9BB2',
+      '--border-hairline': 'rgba(255, 255, 255, 0.085)',
+      '--border-strong': 'rgba(255, 255, 255, 0.18)',
+      '--border-luminous': 'rgba(107, 138, 253, 0.22)',
+      '--accent-primary': '#6B8AFD',
+      '--accent-contrast': '#070A12',
+      '--accent-secondary': '#8DA6FE',
+      '--accent-soft': 'rgba(107, 138, 253, 0.13)',
+      '--accent-border': 'rgba(107, 138, 253, 0.34)',
+      '--glow-color': 'rgba(107, 138, 253, 0.22)',
+      '--glow-soft': 'rgba(107, 138, 253, 0.075)',
+      '--specular-top': 'rgba(255, 255, 255, 0.08)',
+      '--spotlight-radial': 'radial-gradient(ellipse 68% 52% at 14% 0%, rgba(107, 138, 253, 0.10), rgba(141, 166, 254, 0.03) 45%, transparent 72%)',
+      '--ambient-canvas': 'radial-gradient(ellipse 75% 40% at 50% -12%, rgba(107, 138, 253, 0.08), transparent 66%)',
+      '--color-success': '#34D399',
+      '--color-warning': '#FBBF24',
+      '--color-error': '#F87171',
+      '--color-blue': '#6B8AFD',
+      '--color-purple': '#A78BFA',
+      '--color-pink': '#F472B6',
+      '--color-green': '#34D399',
+      '--color-orange': '#FBBF24',
+      '--color-cyan': '#38BDF8',
+      '--color-red': '#F87171',
+      '--color-indigo': '#6B8AFD',
+      '--shadow-soft': '0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px -10px rgba(0, 0, 0, 0.52)',
+      '--shadow-card': '0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 14px 36px -14px rgba(0, 0, 0, 0.65)',
+      '--shadow-glow-hover': '0 1px 0 rgba(255, 255, 255, 0.11) inset, 0 0 24px -12px rgba(107, 138, 253, 0.25), 0 16px 36px -14px rgba(0, 0, 0, 0.7)',
+      '--glass-bg': 'rgba(13, 16, 23, 0.80)',
+    };
+    return {
+      vars,
+      metaThemeColor: '#090B10',
+      accentHex: '#6B8AFD',
+      surfaceHex: '#111620',
+      canvasHex: '#090B10',
+      textPrimaryHex: '#F1F5F9',
+      textMutedHex: '#8C9BB2',
+      borderHex: '#1E2736',
+      panelAccentHex: '#6B8AFD',
+    };
+  }
+
   // Pure Black & White monochrome mode (zero hue tint)
   if (colorId === 'mono') {
     if (mode === 'light') {

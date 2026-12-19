@@ -349,18 +349,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authReady] = useState<boolean>(true);
   const [guestSessionId, setGuestSessionId] = useState<string | null>(() => getActiveGuestSessionId());
   const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(() => {
-    if (initialRoute.kind === 'welcome' || initialRoute.kind === 'showcase') {
-      return true;
-    }
-    if (initialRoute.kind === 'onboarding' || initialRoute.kind === 'not_found') {
-      return false;
-    }
-    if (typeof window !== 'undefined') {
-      const p = normalizePathname(window.location.pathname);
-      if (isLegacyAuthPath(p)) return false;
-      if (p !== '/') return false;
-    }
-    return !getInitialWelcomeDismissed();
+    return initialRoute.kind === 'welcome' || initialRoute.kind === 'showcase';
   });
   const [authView, setAuthView] = useState<'welcome' | 'showcase'>(() =>
     initialRoute.kind === 'showcase' ? 'showcase' : 'welcome'
@@ -726,9 +715,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             const activeId = ensureActiveGuestSession();
             setGuestSessionId(activeId);
             setOnboardingOpenState(false);
-            const pathNow = typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/';
-            const shouldShowRootWelcome = pathNow === '/' && !getInitialWelcomeDismissed();
-            setWelcomeOpenState(shouldShowRootWelcome);
+            setWelcomeOpenState(false);
           }
         } else {
           // Initialize clean local workspace without touching any existing records
@@ -771,9 +758,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setWelcomeOpenState(true);
           } else {
             setOnboardingOpenState(false);
-            const pathNow = typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/';
-            const shouldShowRootWelcome = pathNow === '/' && !getInitialWelcomeDismissed();
-            setWelcomeOpenState(shouldShowRootWelcome);
+            setWelcomeOpenState(false);
           }
         }
         loadedScopeRef.current = activeScope;

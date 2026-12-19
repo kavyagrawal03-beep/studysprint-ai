@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { formatHoursDecimal, formatMinutes } from '../utils/date';
+import { EmptyStateIllustration } from '../components/EmptyStateIllustration';
 
 export const StudyHistoryPage: React.FC = () => {
   const {
@@ -81,26 +82,26 @@ export const StudyHistoryPage: React.FC = () => {
     <div className="space-y-6 ss-enter">
       {/* Header & Summary */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#3B82F6]">
-          <p className="text-xs font-medium text-[#64748B]">Today</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#172033]">
+        <div className="ss-card rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Today</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {formatMinutes(todayMinutes)}
           </p>
         </div>
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#6366F1]">
-          <p className="text-xs font-medium text-[#64748B]">Last 7 Days</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#172033]">
+        <div className="ss-card rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Last 7 Days</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {weeklyProgress.completedHours.toFixed(1)}h
           </p>
         </div>
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#8B5CF6]">
-          <p className="text-xs font-medium text-[#64748B]">This Month</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#172033]">
+        <div className="ss-card rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--text-muted)]">This Month</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {formatHoursDecimal(monthlyMinutes)}h
           </p>
         </div>
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#10B981]">
-          <p className="text-xs font-medium text-[#64748B]">Filtered Total</p>
+        <div className="ss-card rounded-2xl p-4">
+          <p className="text-xs font-medium text-[var(--text-muted)]">Filtered Total</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#10B981]">
             {formatMinutes(filteredTotalMinutes)}
           </p>
@@ -109,16 +110,16 @@ export const StudyHistoryPage: React.FC = () => {
 
       {/* Main History Table Card */}
       <section className="ss-card rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#3B82F6]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[#3B82F6]">
               <History className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h2 className="font-display text-base font-bold text-[#172033]">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Complete Study History
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {filteredLogs.length} of {studyLogs.length} session{studyLogs.length === 1 ? '' : 's'} shown · Newest first
               </p>
             </div>
@@ -147,7 +148,7 @@ export const StudyHistoryPage: React.FC = () => {
         {/* Filters */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="search"
               value={search}
@@ -210,20 +211,21 @@ export const StudyHistoryPage: React.FC = () => {
         {/* Table */}
         <div className="overflow-x-auto">
           {filteredLogs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-12 text-center">
-              <p className="text-sm font-semibold text-[#172033]">
-                {studyLogs.length === 0 ? 'No study sessions logged yet' : 'No matching entries found'}
-              </p>
-              <p className="mt-1 text-xs text-[#64748B]">
-                {studyLogs.length === 0
-                  ? 'Record your first study session to start building your academic log.'
-                  : 'Try adjusting your subject, source, or date filters.'}
-              </p>
-            </div>
+            <EmptyStateIllustration
+              variant="notebook"
+              title={studyLogs.length === 0 ? 'Your study notebook is ready' : 'No matching entries found'}
+              description={
+                studyLogs.length === 0
+                  ? 'Log your first study session to start tracking streaks, XP, subject balance, and confidence trends.'
+                  : 'Try adjusting your subject, source, or date filters to view saved sessions.'
+              }
+              actionLabel={studyLogs.length === 0 ? 'Log First Study Session' : undefined}
+              onAction={studyLogs.length === 0 ? openAddEntryModal : undefined}
+            />
           ) : (
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E8EDF3] text-[#64748B]">
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
                   <th className="py-2.5 pr-4 font-semibold">Date</th>
                   <th className="py-2.5 pr-4 font-semibold">Subject</th>
                   <th className="py-2.5 pr-4 font-semibold">Topic &amp; Notes</th>
@@ -233,12 +235,12 @@ export const StudyHistoryPage: React.FC = () => {
                   <th className="py-2.5 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8EDF3]">
+              <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filteredLogs.map((entry) => {
                   const sub = subjects.find((s) => s.id === entry.subjectId);
                   return (
-                    <tr key={entry.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-3 pr-4 font-mono tabular-nums text-[#475569] whitespace-nowrap">
+                    <tr key={entry.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                      <td className="py-3 pr-4 font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
                         {entry.date}
                       </td>
                       <td className="py-3 pr-4 whitespace-nowrap">
@@ -256,17 +258,17 @@ export const StudyHistoryPage: React.FC = () => {
                           {entry.subjectName}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 text-[#172033]">
+                      <td className="py-3 pr-4 text-[var(--text-primary)]">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="font-medium">{entry.topic}</p>
                           {entry.chapter && (
-                            <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-medium text-[#475569]">
+                            <span className="rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                               {entry.chapter}
                             </span>
                           )}
                         </div>
                         {(entry.notes || (entry.startTime && entry.endTime)) && (
-                          <p className="mt-0.5 text-[11px] text-[#64748B]">
+                          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
                             {entry.startTime && entry.endTime ? `${entry.startTime}–${entry.endTime}` : ''}
                             {entry.startTime && entry.endTime && entry.notes ? ' · ' : ''}
                             {entry.notes || ''}
@@ -279,7 +281,7 @@ export const StudyHistoryPage: React.FC = () => {
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               entry.source === 'focus'
                                 ? 'bg-cyan-50 text-[#06B6D4]'
-                                : 'bg-indigo-50 text-[#6366F1]'
+                                : 'bg-[var(--accent-soft)] text-[#6366F1]'
                             }`}
                           >
                             {entry.source === 'focus' ? <Timer className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
@@ -289,17 +291,17 @@ export const StudyHistoryPage: React.FC = () => {
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               entry.activityType === 'practice'
                                 ? 'bg-emerald-50 text-[#10B981]'
-                                : 'bg-blue-50 text-[#3B82F6]'
+                                : 'bg-[var(--accent-soft)] text-[#3B82F6]'
                             }`}
                           >
                             {entry.activityType === 'practice' ? 'Practice' : 'Study'}
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono font-semibold text-[#172033] whitespace-nowrap">
+                      <td className="py-3 pr-4 text-right font-mono font-semibold text-[var(--text-primary)] whitespace-nowrap">
                         {formatMinutes(entry.minutes)}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono font-semibold text-[#172033] whitespace-nowrap">
+                      <td className="py-3 pr-4 text-right font-mono font-semibold text-[var(--text-primary)] whitespace-nowrap">
                         {entry.confidence}/5
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
@@ -318,7 +320,7 @@ export const StudyHistoryPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-md border border-[#E8EDF3] bg-white px-2 py-1 text-[11px] text-[#64748B]"
+                              className="rounded-md border border-[var(--border-hairline)] bg-white px-2 py-1 text-[11px] text-[var(--text-muted)]"
                             >
                               Cancel
                             </button>
@@ -329,7 +331,7 @@ export const StudyHistoryPage: React.FC = () => {
                               type="button"
                               onClick={() => openEditEntryModal(entry)}
                               aria-label={`Edit ${entry.topic}`}
-                              className="rounded-md p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#3B82F6]"
+                              className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#3B82F6]"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
@@ -337,7 +339,7 @@ export const StudyHistoryPage: React.FC = () => {
                               type="button"
                               onClick={() => setConfirmDeleteId(entry.id)}
                               aria-label={`Delete ${entry.topic}`}
-                              className="rounded-md p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#EF4444]"
+                              className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-[#EF4444]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

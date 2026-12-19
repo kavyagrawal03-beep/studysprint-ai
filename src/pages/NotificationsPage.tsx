@@ -44,16 +44,16 @@ export const NotificationsPage: React.FC = () => {
     <div className="space-y-6 ss-enter">
       {/* Notification Preferences & Quiet Hours */}
       <section className="ss-card rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
               <Bell className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-display text-base font-bold text-[#172033]">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Notifications &amp; Smart Reminders
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Live rule-based study alerts, quiet hours controls, and deadline reminders
               </p>
             </div>
@@ -72,10 +72,10 @@ export const NotificationsPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <label className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 text-xs cursor-pointer">
+          <label className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 text-xs cursor-pointer">
             <div>
-              <p className="font-semibold text-[#172033]">In-App Smart Alerts</p>
-              <p className="text-[11px] text-[#64748B]">Show alerts for goals, exams, homework, and inactivity</p>
+              <p className="font-semibold text-[var(--text-primary)]">In-App Smart Alerts</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Show alerts for goals, exams, homework, and inactivity</p>
             </div>
             <input
               type="checkbox"
@@ -85,10 +85,10 @@ export const NotificationsPage: React.FC = () => {
             />
           </label>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 text-xs">
             <div>
-              <p className="font-semibold text-[#172033]">Browser Notifications</p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="font-semibold text-[var(--text-primary)]">Browser Notifications</p>
+              <p className="text-[11px] text-[var(--text-muted)]">
                 {profile.browserNotificationsEnabled ? 'Enabled for focus & due items' : 'Optional desktop reminders'}
               </p>
             </div>
@@ -101,9 +101,9 @@ export const NotificationsPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 text-xs space-y-2">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 text-xs space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-semibold text-[#172033]">
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
                 <Moon className="h-3.5 w-3.5 text-[#8B5CF6]" />
                 <span>Quiet Hours</span>
               </div>
@@ -123,7 +123,7 @@ export const NotificationsPage: React.FC = () => {
                 aria-label="Quiet hours start"
                 className="ss-input flex-1 rounded-lg px-2 py-1 text-[11px]"
               />
-              <span className="text-[#64748B]">to</span>
+              <span className="text-[var(--text-muted)]">to</span>
               <input
                 type="time"
                 value={profile.quietHoursEnd || '06:30'}
@@ -139,13 +139,13 @@ export const NotificationsPage: React.FC = () => {
       {/* Active Alerts List */}
       <section className="ss-card rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-sm font-bold text-[#172033]">
+          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
             Active Alerts ({activeAlerts.length})
           </h3>
         </div>
 
         {activeAlerts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-12 text-center text-xs text-[#64748B]">
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-12 text-center text-xs text-[var(--text-muted)]">
             You are all caught up! No active alerts right now.
           </div>
         ) : (
@@ -177,9 +177,9 @@ export const NotificationsPage: React.FC = () => {
                     <div className="flex items-start gap-3">
                       {icon}
                       <div>
-                        <p className="text-xs font-bold text-[#172033]">{alert.title}</p>
-                        <p className="mt-0.5 text-xs text-[#172033]">{alert.message}</p>
-                        <p className="mt-1 text-[11px] text-[#64748B]">{alert.ruleExplanation}</p>
+                        <p className="text-xs font-bold text-[var(--text-primary)]">{alert.title}</p>
+                        <p className="mt-0.5 text-xs text-[var(--text-primary)]">{alert.message}</p>
+                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">{alert.ruleExplanation}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -200,7 +200,7 @@ export const NotificationsPage: React.FC = () => {
                         type="button"
                         onClick={() => dismissAlert(alert.id)}
                         aria-label="Dismiss alert"
-                        className="rounded-lg p-1 text-[#64748B] hover:bg-white hover:text-[#172033]"
+                        className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-white hover:text-[var(--text-primary)]"
                       >
                         <X className="h-4 w-4" />
                       </button>

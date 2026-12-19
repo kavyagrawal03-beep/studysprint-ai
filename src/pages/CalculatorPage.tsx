@@ -194,13 +194,13 @@ export const CalculatorPage: React.FC = () => {
       {/* Tool Switcher Header */}
       <div className="ss-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-[#172033]">Math Toolkit &amp; Scientific Calculator</h2>
-          <p className="text-xs text-[#64748B]">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Math Toolkit &amp; Scientific Calculator</h2>
+          <p className="text-xs text-[var(--text-muted)]">
             Scientific expression evaluator, step-by-step equation solver, unit converter, and geometry helper
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
           {[
             { id: 'scientific' as const, label: 'Scientific Calc', icon: Calculator },
             { id: 'solver' as const, label: 'Equation & Ratio Solver', icon: Sigma },
@@ -214,7 +214,7 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 onClick={() => setToolTab(t.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  toolTab === t.id ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B] hover:text-[#172033]'
+                  toolTab === t.id ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -229,19 +229,19 @@ export const CalculatorPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="ss-card rounded-2xl p-6 lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#64748B]">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
                 Keyboard &amp; button expression support
               </span>
               <button
                 type="button"
                 onClick={() => setAngleMode((m) => (m === 'DEG' ? 'RAD' : 'DEG'))}
-                className="rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-1.5 font-mono text-xs font-bold text-[#4F46E5]"
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-bold text-[#4F46E5]"
               >
                 {angleMode}
               </button>
             </div>
 
-            <div className="rounded-2xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 text-right space-y-1">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-right space-y-1">
               <input
                 type="text"
                 value={expr}
@@ -254,9 +254,9 @@ export const CalculatorPage: React.FC = () => {
                 }}
                 placeholder="0"
                 aria-label="Calculator expression"
-                className="w-full bg-transparent text-right font-mono text-sm text-[#475569] focus:outline-none"
+                className="w-full bg-transparent text-right font-mono text-sm text-[var(--text-secondary)] focus:outline-none"
               />
-              <div className="font-mono text-3xl font-bold tabular-nums text-[#172033] truncate">
+              <div className="font-mono text-3xl font-bold tabular-nums text-[var(--text-primary)] truncate">
                 {error ? <span className="text-sm text-[#EF4444]">{error}</span> : result}
               </div>
             </div>
@@ -267,7 +267,7 @@ export const CalculatorPage: React.FC = () => {
                   key={b.label}
                   type="button"
                   onClick={() => append(b.val)}
-                  className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] py-2.5 font-mono text-xs font-semibold text-[#475569] hover:bg-white hover:text-[#172033]"
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-2.5 font-mono text-xs font-semibold text-[var(--text-secondary)] hover:bg-white hover:text-[var(--text-primary)]"
                 >
                   {b.label}
                 </button>
@@ -286,14 +286,14 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 onClick={backspace}
                 aria-label="Backspace"
-                className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] py-3 flex items-center justify-center text-[#172033]"
+                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-3 flex items-center justify-center text-[var(--text-primary)]"
               >
                 <Delete className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => append(result !== '0' ? result : '')}
-                className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] py-3 font-mono text-xs font-semibold text-[#4F46E5]"
+                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-3 font-mono text-xs font-semibold text-[#4F46E5]"
               >
                 Ans
               </button>
@@ -307,8 +307,8 @@ export const CalculatorPage: React.FC = () => {
                     onClick={() => append(k === '÷' ? '/' : k === '×' ? '*' : k)}
                     className={`rounded-xl border py-3.5 font-mono text-sm font-semibold transition-colors ${
                       isOp
-                        ? 'border-indigo-200 bg-indigo-50 text-[#4F46E5]'
-                        : 'border-[#E8EDF3] bg-white text-[#172033] hover:bg-[#F8FAFC]'
+                        ? 'border-indigo-200 bg-[var(--accent-soft)] text-[#4F46E5]'
+                        : 'border-[var(--border-hairline)] bg-white text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
                     }`}
                   >
                     {k}
@@ -327,13 +327,13 @@ export const CalculatorPage: React.FC = () => {
           </div>
 
           <div className="ss-card rounded-2xl p-5 lg:col-span-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#E8EDF3] pb-3">
-              <h3 className="font-display text-sm font-bold text-[#172033]">Calculation History</h3>
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">Calculation History</h3>
               {history.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setHistory([])}
-                  className="text-xs text-[#64748B] hover:text-[#172033]"
+                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   Clear History
                 </button>
@@ -342,7 +342,7 @@ export const CalculatorPage: React.FC = () => {
 
             <div className="space-y-2 max-h-[420px] overflow-y-auto">
               {history.length === 0 ? (
-                <p className="py-10 text-center text-xs text-[#64748B]">
+                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
                   Evaluated expressions appear here. Click any past result to reuse it.
                 </p>
               ) : (
@@ -354,10 +354,10 @@ export const CalculatorPage: React.FC = () => {
                       setExpr(item.expr);
                       setResult(item.res);
                     }}
-                    className="flex w-full items-center justify-between rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3.5 py-2.5 text-left hover:border-[#4F46E5]"
+                    className="flex w-full items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-left hover:border-[#4F46E5]"
                   >
-                    <span className="font-mono text-xs text-[#475569] truncate mr-2">{item.expr}</span>
-                    <span className="font-mono text-sm font-bold tabular-nums text-[#172033]">
+                    <span className="font-mono text-xs text-[var(--text-secondary)] truncate mr-2">{item.expr}</span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
                       = {item.res}
                     </span>
                   </button>
@@ -372,15 +372,15 @@ export const CalculatorPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="ss-card rounded-2xl p-6 lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-bold text-[#172033]">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Step-by-Step Equation Solver
               </h3>
-              <div className="flex rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] p-0.5 text-xs">
+              <div className="flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setSolverMode('quadratic')}
                   className={`rounded-md px-3 py-1 font-semibold ${
-                    solverMode === 'quadratic' ? 'bg-white text-[#4F46E5]' : 'text-[#64748B]'
+                    solverMode === 'quadratic' ? 'bg-white text-[#4F46E5]' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   Quadratic (ax² + bx + c = 0)
@@ -389,7 +389,7 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   onClick={() => setSolverMode('linear')}
                   className={`rounded-md px-3 py-1 font-semibold ${
-                    solverMode === 'linear' ? 'bg-white text-[#4F46E5]' : 'text-[#64748B]'
+                    solverMode === 'linear' ? 'bg-white text-[#4F46E5]' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   Linear (ax + b = 0)
@@ -399,7 +399,7 @@ export const CalculatorPage: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#64748B] mb-1">a</label>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">a</label>
                 <input
                   type="number"
                   value={coefA}
@@ -408,7 +408,7 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#64748B] mb-1">b</label>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">b</label>
                 <input
                   type="number"
                   value={coefB}
@@ -418,7 +418,7 @@ export const CalculatorPage: React.FC = () => {
               </div>
               {solverMode === 'quadratic' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#64748B] mb-1">c</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">c</label>
                   <input
                     type="number"
                     value={coefC}
@@ -434,7 +434,7 @@ export const CalculatorPage: React.FC = () => {
                 <p className="font-mono text-sm font-bold text-[#4338CA]">
                   Solution: {equationSolution.roots.join(' , ')}
                 </p>
-                <ol className="list-decimal pl-5 space-y-1 text-xs text-[#172033]">
+                <ol className="list-decimal pl-5 space-y-1 text-xs text-[var(--text-primary)]">
                   {equationSolution.steps.map((st, idx) => (
                     <li key={idx} className="font-mono">
                       {st}
@@ -449,7 +449,7 @@ export const CalculatorPage: React.FC = () => {
 
           <div className="ss-card rounded-2xl p-6 lg:col-span-5 space-y-5">
             <div className="space-y-2">
-              <h3 className="font-display text-sm font-bold text-[#172033]">Fraction / Ratio Simplifier</h3>
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">Fraction / Ratio Simplifier</h3>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -457,7 +457,7 @@ export const CalculatorPage: React.FC = () => {
                   onChange={(e) => setFracNum(e.target.value)}
                   className="ss-input w-24 rounded-xl px-3 py-2 font-mono text-xs"
                 />
-                <span className="font-mono text-sm text-[#64748B]">/</span>
+                <span className="font-mono text-sm text-[var(--text-muted)]">/</span>
                 <input
                   type="number"
                   value={fracDen}
@@ -468,8 +468,8 @@ export const CalculatorPage: React.FC = () => {
               <p className="font-mono text-xs font-bold text-[#047857]">Simplified: {simplifiedFraction}</p>
             </div>
 
-            <div className="border-t border-[#E8EDF3] pt-4 space-y-2">
-              <h3 className="font-display text-sm font-bold text-[#172033]">Percentage Calculator</h3>
+            <div className="border-t border-[var(--border-hairline)] pt-4 space-y-2">
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">Percentage Calculator</h3>
               <div className="flex items-center gap-2 text-xs">
                 <input
                   type="number"
@@ -477,7 +477,7 @@ export const CalculatorPage: React.FC = () => {
                   onChange={(e) => setPctPart(e.target.value)}
                   className="ss-input w-24 rounded-xl px-3 py-2 font-mono text-xs"
                 />
-                <span className="text-[#64748B]">out of</span>
+                <span className="text-[var(--text-muted)]">out of</span>
                 <input
                   type="number"
                   value={pctWhole}
@@ -493,7 +493,7 @@ export const CalculatorPage: React.FC = () => {
 
       {toolTab === 'converter' && (
         <div className="ss-card rounded-2xl p-6 space-y-5 max-w-3xl">
-          <h3 className="font-display text-base font-bold text-[#172033]">Scientific Unit Converter</h3>
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Scientific Unit Converter</h3>
 
           <div className="flex flex-wrap gap-2">
             {(Object.keys(UNIT_CATEGORIES) as UnitCategory[]).map((cat) => (
@@ -503,8 +503,8 @@ export const CalculatorPage: React.FC = () => {
                 onClick={() => handleCategoryChange(cat)}
                 className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                   unitCat === cat
-                    ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                    : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                    ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                 }`}
               >
                 {UNIT_CATEGORIES[cat].label}
@@ -514,7 +514,7 @@ export const CalculatorPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">Value</label>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Value</label>
               <input
                 type="number"
                 value={unitVal}
@@ -523,7 +523,7 @@ export const CalculatorPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">From</label>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">From</label>
               <select
                 value={fromUnit}
                 onChange={(e) => setFromUnit(e.target.value)}
@@ -537,7 +537,7 @@ export const CalculatorPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">To</label>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">To</label>
               <select
                 value={toUnit}
                 onChange={(e) => setToUnit(e.target.value)}
@@ -554,7 +554,7 @@ export const CalculatorPage: React.FC = () => {
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
             <p className="text-xs text-[#047857]">Converted Value</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#172033]">
+            <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
               {unitVal || '0'} {fromUnit} = {convertedOutput} {toUnit}
             </p>
           </div>
@@ -563,7 +563,7 @@ export const CalculatorPage: React.FC = () => {
 
       {toolTab === 'geometry' && (
         <div className="ss-card rounded-2xl p-6 space-y-5 max-w-3xl">
-          <h3 className="font-display text-base font-bold text-[#172033]">Geometry &amp; Mensuration Calculator</h3>
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Geometry &amp; Mensuration Calculator</h3>
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -579,8 +579,8 @@ export const CalculatorPage: React.FC = () => {
                 onClick={() => setGeoShape(s.id)}
                 className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold ${
                   geoShape === s.id
-                    ? 'border-[#4F46E5] bg-indigo-50 text-[#4338CA]'
-                    : 'border-[#E8EDF3] bg-[#F8FAFC] text-[#64748B]'
+                    ? 'border-[#4F46E5] bg-[var(--accent-soft)] text-[#4338CA]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
                 }`}
               >
                 {s.label}
@@ -590,7 +590,7 @@ export const CalculatorPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {geoShape === 'triangle' ? 'Base (b)' : 'Radius (r)'}
               </label>
               <input
@@ -604,7 +604,7 @@ export const CalculatorPage: React.FC = () => {
             </div>
             {(geoShape === 'triangle' || geoShape === 'cylinder') && (
               <div>
-                <label className="block text-xs font-semibold text-[#64748B] mb-1">Height (h)</label>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">Height (h)</label>
                 <input
                   type="number"
                   min={0}
@@ -619,9 +619,9 @@ export const CalculatorPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {geoResults.map((res) => (
-              <div key={res.label} className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5">
-                <p className="text-[11px] text-[#64748B]">{res.label}</p>
-                <p className="mt-1 font-mono text-lg font-bold text-[#172033]">{res.value}</p>
+              <div key={res.label} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                <p className="text-[11px] text-[var(--text-muted)]">{res.label}</p>
+                <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">{res.value}</p>
               </div>
             ))}
           </div>

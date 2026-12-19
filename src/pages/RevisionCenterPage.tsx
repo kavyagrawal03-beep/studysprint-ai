@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Bot, CheckCircle2, Layers, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Bot, Calendar, CheckCircle2, Layers, Loader2, Plus, RefreshCw, RotateCw, Trash2 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
-import { getTodayStr } from '../utils/date';
+import { addDays, formatDateShort, getTodayStr } from '../utils/date';
 import { coachRevisionsWithAI } from '../services/aiClient';
+import { EmptyStateIllustration } from '../components/EmptyStateIllustration';
+import { SubjectMotif } from '../components/SubjectMotif';
+import { AETHER_EASE, AnimatedProgressBar } from '../components/MotionPrimitives';
+import { playStudySound } from '../utils/soundEngine';
 
 export const RevisionCenterPage: React.FC = () => {
   const {
@@ -35,6 +40,7 @@ export const RevisionCenterPage: React.FC = () => {
   const [newCardFront, setNewCardFront] = useState('');
   const [newCardBack, setNewCardBack] = useState('');
   const [newCardTopic, setNewCardTopic] = useState('');
+  const [recentRevisionDone, setRecentRevisionDone] = useState<string | null>(null);
 
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachError, setCoachError] = useState<string | null>(null);
@@ -135,11 +141,71 @@ export const RevisionCenterPage: React.FC = () => {
         </div>
         <div className="ss-card rounded-2xl p-4">
           <p className="text-xs text-[var(--text-muted)]">Revision Streak</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-500">
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--color-success)]">
             {revisionStreak}d
           </p>
         </div>
       </div>
+
+      {/* Upcoming 7-day Revision Timeline */}
+      <div className="ss-card rounded-2xl p-4">
+        <div className="flex items-center justify-between mb-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+            <Calendar className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+            Upcoming Revision Timeline (Next 7 Days)
+          </span>
+          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+            {overdueItems.length + dueTodayItems.length + upcomingItems.length} scheduled
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-2">
+          {Array.from({ length: 7 }, (_, i) => {
+            const d = addDays(today, i);
+            const count = revisions.filter((r) => !r.completed && r.nextDueDate === d).length;
+            const isToday = i === 0;
+            return (
+              <div
+                key={d}
+                className={`rounded-xl border px-2 py-2.5 text-center transition-colors ${
+                  isToday
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]'
+                    : count > 0
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-secondary)]'
+                }`}
+              >
+                <p className="text-[10px] font-medium text-[var(--text-muted)]">
+                  {isToday ? 'Today' : formatDateShort(d).split(' ')[0]}
+                </p>
+                <p className="mt-0.5 text-[11px] font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                  {d.slice(8)}
+                </p>
+                <p className={`mt-1 text-[10px] font-mono tabular-nums ${count > 0 ? 'text-[var(--accent-primary)] font-semibold' : 'text-[var(--text-muted)]'}`}>
+                  {count > 0 ? `${count} due` : '—'}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Revision Completion Banner */}
+      <AnimatePresence>
+        {recentRevisionDone && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.26, ease: AETHER_EASE }}
+            className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-success)]/35 bg-[var(--color-success)]/12 px-4 py-2.5 text-xs font-semibold text-[var(--color-success)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              Revision round completed for “{recentRevisionDone}” — next interval scheduled.
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Add Revision Form */}
@@ -357,44 +423,89 @@ export const RevisionCenterPage: React.FC = () => {
               </form>
 
               {flashcards.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[var(--border-hairline)] py-10 text-center text-xs text-[var(--text-muted)]">
-                  No flashcards yet. Create one above or generate flashcards from Notes Studio / AI Revision Coach.
-                </div>
+                <EmptyStateIllustration
+                  variant="book"
+                  title="Your flashcard deck is waiting to open"
+                  description="Add a question and answer above, or save cards from Notes Studio and the AI Revision Coach for active recall practice."
+                />
               ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {flashcards.map((fc) => {
                     const flipped = Boolean(flippedCardIds[fc.id]);
+                    const sub = subjects.find((s) => s.id === fc.subjectId);
                     return (
-                      <div
-                        key={fc.id}
-                        className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 flex flex-col justify-between gap-3"
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFlippedCardIds((p) => ({ ...p, [fc.id]: !p[fc.id] }))
-                          }
-                          className="text-left space-y-1.5"
-                        >
-                          <p className="text-[11px] text-[var(--text-muted)]">
-                            {fc.topic} · {flipped ? 'Answer' : 'Prompt (Click to flip)'}
-                          </p>
-                          <p className="text-sm font-medium text-[var(--text-primary)]">
-                            {flipped ? fc.back : fc.front}
-                          </p>
-                        </button>
-                        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2 text-[11px]">
-                          <span className="text-[var(--text-muted)]">
-                            {fc.aiGenerated ? 'AI-generated' : 'Manual'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => deleteFlashcard(fc.id)}
-                            aria-label="Delete flashcard"
-                            className="text-[var(--text-muted)] hover:text-red-500"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                      <div key={fc.id} className="ss-flashcard-scene">
+                        <div className={`ss-flashcard-inner ${flipped ? 'is-flipped' : ''}`}>
+                          {/* Front Face (Question) */}
+                          <div className="ss-flashcard-face rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 flex flex-col justify-between gap-3 shadow-sm">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFlippedCardIds((p) => ({ ...p, [fc.id]: true }))
+                              }
+                              className="flex-1 text-left space-y-2"
+                            >
+                              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                                  <SubjectMotif subjectName={sub?.name || fc.topic} color={sub?.color} size={18} animated={false} />
+                                  {fc.topic}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <RotateCw className="h-3 w-3" />
+                                  Flip
+                                </span>
+                              </div>
+                              <p className="text-sm font-semibold leading-snug text-[var(--text-primary)] line-clamp-3">
+                                {fc.front}
+                              </p>
+                            </button>
+                            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2 text-[11px]">
+                              <span className="text-[var(--text-muted)]">
+                                Prompt · {fc.aiGenerated ? 'AI' : 'Manual'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => deleteFlashcard(fc.id)}
+                                aria-label="Delete flashcard"
+                                className="text-[var(--text-muted)] hover:text-red-500"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Back Face (Answer) */}
+                          <div className="ss-flashcard-face ss-flashcard-back rounded-xl border border-[var(--accent-border)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3 shadow-sm">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFlippedCardIds((p) => ({ ...p, [fc.id]: false }))
+                              }
+                              className="flex-1 text-left space-y-2"
+                            >
+                              <div className="flex items-center justify-between text-[11px] text-[var(--accent-primary)]">
+                                <span className="font-semibold">Answer</span>
+                                <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                                  <RotateCw className="h-3 w-3" />
+                                  Question
+                                </span>
+                              </div>
+                              <p className="text-sm font-medium leading-snug text-[var(--text-primary)] line-clamp-4">
+                                {fc.back}
+                              </p>
+                            </button>
+                            <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2 text-[11px]">
+                              <span className="text-[var(--text-muted)]">{fc.topic}</span>
+                              <button
+                                type="button"
+                                onClick={() => deleteFlashcard(fc.id)}
+                                aria-label="Delete flashcard"
+                                className="text-[var(--text-muted)] hover:text-red-500"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     );
@@ -403,45 +514,81 @@ export const RevisionCenterPage: React.FC = () => {
               )}
             </div>
           ) : visibleList.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--border-hairline)] py-10 text-center text-xs text-[var(--text-muted)]">
-              No revisions in this tab right now.
-            </div>
+            <EmptyStateIllustration
+              variant="book"
+              title={
+                tab === 'due'
+                  ? 'All caught up on revisions'
+                  : tab === 'upcoming'
+                    ? 'No upcoming revisions scheduled'
+                    : 'No completed revision rounds yet'
+              }
+              description={
+                tab === 'due'
+                  ? 'Add a topic you just studied on the left to schedule automatic Day 1, 3, 7, 14, and 30 recall checkpoints.'
+                  : 'Complete a revision session or add new topics to populate your spaced-repetition timeline.'
+              }
+            />
           ) : (
             <div className="space-y-3">
               {visibleList.map((item) => {
                 const sub = subjects.find((s) => s.id === item.subjectId);
                 const isOverdue = !item.completed && item.nextDueDate < today;
                 const conf = confidencePick[item.id] ?? 4;
+                const stagePct = Math.min(
+                  100,
+                  Math.round(
+                    ((item.completed ? item.intervals.length : item.stageIndex) /
+                      Math.max(1, item.intervals.length)) *
+                      100
+                  )
+                );
+                const lastConf =
+                  item.history.length > 0 ? item.history[item.history.length - 1].confidence : null;
                 return (
-                  <div
+                  <motion.div
                     key={item.id}
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: AETHER_EASE }}
                     className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          {sub?.name || 'Subject'}
-                        </span>
-                        <span>·</span>
-                        <span>
-                          Stage {Math.min(item.stageIndex + 1, item.intervals.length)} / {item.intervals.length}
-                        </span>
-                        <span>·</span>
-                        <span className={isOverdue ? 'text-red-500 font-semibold' : ''}>
-                          {item.completed
-                            ? 'All intervals completed'
-                            : isOverdue
-                            ? `Overdue (${item.nextDueDate})`
-                            : `Due ${item.nextDueDate}`}
-                        </span>
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                        <SubjectMotif subjectName={sub?.name || item.topic} color={sub?.color} size={22} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {sub?.name || 'Subject'}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            Stage {Math.min(item.stageIndex + 1, item.intervals.length)} / {item.intervals.length}
+                          </span>
+                          <span>·</span>
+                          <span className={isOverdue ? 'text-red-500 font-semibold' : ''}>
+                            {item.completed
+                              ? 'All intervals completed'
+                              : isOverdue
+                              ? `Overdue (${item.nextDueDate})`
+                              : `Due ${item.nextDueDate}`}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{item.topic}</p>
+                        <div className="mt-2 max-w-xs space-y-1">
+                          <AnimatedProgressBar
+                            percent={stagePct}
+                            color={item.completed ? 'var(--color-success)' : sub?.color || 'var(--accent-primary)'}
+                            heightClass="h-1.5"
+                          />
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            Mastery {stagePct}%
+                            {lastConf !== null ? ` · Last confidence ${lastConf}/5` : ''}
+                          </p>
+                        </div>
                       </div>
-                      <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{item.topic}</p>
-                      {item.history.length > 0 && (
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                          Completed {item.history.length} round(s) · Last confidence{' '}
-                          {item.history[item.history.length - 1].confidence}/5
-                        </p>
-                      )}
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -465,16 +612,19 @@ export const RevisionCenterPage: React.FC = () => {
                             type="button"
                             onClick={() => {
                               completeRevisionRound(item.id, conf);
+                              playStudySound('taskComplete', profile.soundEffectsEnabled);
+                              setRecentRevisionDone(item.topic);
+                              setTimeout(() => setRecentRevisionDone(null), 4000);
                               pushToast('success', `Revision logged for ${item.topic}`);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+                            className="ss-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Complete</span>
                           </button>
                         </>
                       )}
-                      {item.completed && <RefreshCw className="h-4 w-4 text-emerald-500" />}
+                      {item.completed && <RefreshCw className="h-4 w-4 text-[var(--color-success)]" />}
                       <button
                         type="button"
                         onClick={() => deleteRevisionItem(item.id)}
@@ -484,7 +634,7 @@ export const RevisionCenterPage: React.FC = () => {
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

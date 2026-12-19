@@ -302,16 +302,16 @@ export const DsaLabPage: React.FC = () => {
       {/* Top Progress Bar */}
       <div className="ss-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-[#172033]">DSA Learning Lab</h2>
-          <p className="text-xs text-[#64748B]">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">DSA Learning Lab</h2>
+          <p className="text-xs text-[var(--text-muted)]">
             11 structured Data Structures &amp; Algorithms modules with interactive visualizers, JS &amp; Python examples, and 33 graded practice exercises
           </p>
         </div>
         <div className="text-right">
-          <p className="font-mono text-sm font-bold tabular-nums text-[#172033]">
+          <p className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
             {completedCount} / {DSA_TOPICS.length} topics mastered
           </p>
-          <div className="mt-1 h-2 w-44 overflow-hidden rounded-full bg-[#F1F5F9]">
+          <div className="mt-1 h-2 w-44 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
             <div
               className="h-full bg-[#8B5CF6] transition-all duration-300"
               style={{ width: `${Math.round((completedCount / DSA_TOPICS.length) * 100)}%` }}
@@ -335,14 +335,14 @@ export const DsaLabPage: React.FC = () => {
                 className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                   active
                     ? 'border-[#6366F1] bg-indigo-50/80'
-                    : 'border-[#E8EDF3] bg-[#F8FAFC] hover:bg-white'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:bg-white'
                 }`}
               >
                 <div className="min-w-0 pr-2">
-                  <p className="text-xs font-semibold text-[#172033]">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
                     {topic.order}. {topic.title}
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     {topic.difficulty} · {solvedCount}/{topic.exercises.length} exercises
                   </p>
                 </div>
@@ -359,16 +359,16 @@ export const DsaLabPage: React.FC = () => {
         {/* Topic Curriculum + Visualizer + Code + Exercises */}
         <div className="ss-card rounded-2xl p-6 lg:col-span-8 space-y-6">
           {/* Header + Actions */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
             <div>
               <p className="text-xs font-semibold text-[#6366F1]">
                 Module {selectedTopic.order} · {selectedTopic.difficulty} · {selectedTopic.timeComplexity}
               </p>
-              <h3 className="mt-1 font-display text-xl font-bold text-[#172033]">
+              <h3 className="mt-1 font-display text-xl font-bold text-[var(--text-primary)]">
                 {selectedTopic.title}
               </h3>
-              <p className="mt-1 text-xs text-[#64748B]">
-                Space Complexity: <span className="font-mono font-semibold text-[#172033]">{selectedTopic.spaceComplexity}</span>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Space Complexity: <span className="font-mono font-semibold text-[var(--text-primary)]">{selectedTopic.spaceComplexity}</span>
               </p>
             </div>
 
@@ -408,28 +408,28 @@ export const DsaLabPage: React.FC = () => {
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>AI DSA Tutor ({profile.language})</span>
               </p>
-              <div className="whitespace-pre-wrap leading-relaxed text-[#172033]">{aiHelpText}</div>
+              <div className="whitespace-pre-wrap leading-relaxed text-[var(--text-primary)]">{aiHelpText}</div>
             </div>
           )}
 
           {/* Overview, Prerequisites & Learning Objectives */}
           <div className="space-y-4">
-            <p className="text-sm leading-relaxed text-[#172033]">{selectedTopic.summary}</p>
+            <p className="text-sm leading-relaxed text-[var(--text-primary)]">{selectedTopic.summary}</p>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 space-y-1.5">
-                <p className="text-xs font-bold text-[#172033]">Prerequisites</p>
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 space-y-1.5">
+                <p className="text-xs font-bold text-[var(--text-primary)]">Prerequisites</p>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedTopic.prerequisites.map((pre) => (
-                    <span key={pre} className="rounded-md bg-white border border-[#E8EDF3] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+                    <span key={pre} className="rounded-md bg-white border border-[var(--border-hairline)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
                       {pre}
                     </span>
                   ))}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3.5 space-y-1">
-                <p className="text-xs font-bold text-[#172033]">Learning Objectives</p>
-                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[#475569]">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5 space-y-1">
+                <p className="text-xs font-bold text-[var(--text-primary)]">Learning Objectives</p>
+                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[var(--text-secondary)]">
                   {selectedTopic.learningObjectives.map((obj, idx) => (
                     <li key={idx}>{obj}</li>
                   ))}
@@ -437,18 +437,18 @@ export const DsaLabPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E8EDF3] bg-white p-4 space-y-2">
-              <p className="text-xs font-bold text-[#172033]">Core Mechanics &amp; Terminology</p>
-              <ul className="list-disc pl-5 space-y-1 text-xs text-[#475569]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-2">
+              <p className="text-xs font-bold text-[var(--text-primary)]">Core Mechanics &amp; Terminology</p>
+              <ul className="list-disc pl-5 space-y-1 text-xs text-[var(--text-secondary)]">
                 {selectedTopic.explanation.map((line, idx) => (
                   <li key={idx}>{line}</li>
                 ))}
               </ul>
               <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
                 {selectedTopic.keyTerms.map((kt) => (
-                  <div key={kt.term} className="rounded-lg bg-[#F8FAFC] border border-[#E8EDF3] p-2.5 text-[11px]">
+                  <div key={kt.term} className="rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)] p-2.5 text-[11px]">
                     <span className="font-bold text-[#4F46E5]">{kt.term}:</span>{' '}
-                    <span className="text-[#475569]">{kt.meaning}</span>
+                    <span className="text-[var(--text-secondary)]">{kt.meaning}</span>
                   </div>
                 ))}
               </div>
@@ -479,7 +479,7 @@ export const DsaLabPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="font-semibold text-[#64748B]">Real-world uses:</span>
+              <span className="font-semibold text-[var(--text-muted)]">Real-world uses:</span>
               {selectedTopic.realWorldApps.map((app) => (
                 <span key={app} className="rounded-lg bg-cyan-50 border border-cyan-200 px-2 py-0.5 font-medium text-[#0E7490]">
                   {app}
@@ -489,7 +489,7 @@ export const DsaLabPage: React.FC = () => {
           </div>
 
           {/* INTERACTIVE STEP-BY-STEP VISUALIZER (ALL 11 TOPICS) */}
-          <div className="rounded-2xl border border-indigo-200/80 bg-[#F8FAFC] p-4 space-y-3">
+          <div className="rounded-2xl border border-indigo-200/80 bg-[var(--bg-elevated)] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-display text-xs font-bold text-[#4338CA] uppercase tracking-wide">
                 Interactive Algorithm Visualizer &amp; State Trace
@@ -538,9 +538,9 @@ export const DsaLabPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {arrItems.map((val, i) => (
-                    <div key={i} className="rounded-xl border border-[#E8EDF3] bg-white px-3 py-1.5 text-center font-mono">
-                      <div className="text-[10px] text-[#64748B]">[{i}]</div>
-                      <div className="text-xs font-bold text-[#172033]">{val}</div>
+                    <div key={i} className="rounded-xl border border-[var(--border-hairline)] bg-white px-3 py-1.5 text-center font-mono">
+                      <div className="text-[10px] text-[var(--text-muted)]">[{i}]</div>
+                      <div className="text-xs font-bold text-[var(--text-primary)]">{val}</div>
                     </div>
                   ))}
                 </div>
@@ -571,16 +571,16 @@ export const DsaLabPage: React.FC = () => {
                   {cleanStr.split('').map((ch, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg border border-[#E8EDF3] bg-white px-2.5 py-1 font-mono text-xs font-bold text-[#172033]"
+                      className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1 font-mono text-xs font-bold text-[var(--text-primary)]"
                     >
                       {ch}
                     </span>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-2 text-[11px]">
-                  <span className="font-semibold text-[#64748B]">Character Counts:</span>
+                  <span className="font-semibold text-[var(--text-muted)]">Character Counts:</span>
                   {strFreq.map(([ch, cnt]) => (
-                    <span key={ch} className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[#4338CA]">
+                    <span key={ch} className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[#4338CA]">
                       {ch}: {cnt}
                     </span>
                   ))}
@@ -591,7 +591,7 @@ export const DsaLabPage: React.FC = () => {
             {selectedTopic.visualizerType === 'search' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#172033]">Binary Search Tracer</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Binary Search Tracer</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -616,10 +616,10 @@ export const DsaLabPage: React.FC = () => {
                       className={`rounded-lg border px-2.5 py-1.5 text-center font-mono text-xs ${
                         searchStepHighlight === idx
                           ? 'border-[#4F46E5] bg-indigo-100 text-[#4338CA]'
-                          : 'border-[#E8EDF3] bg-white text-[#172033]'
+                          : 'border-[var(--border-hairline)] bg-white text-[var(--text-primary)]'
                       }`}
                     >
-                      <div className="text-[10px] text-[#64748B]">[{idx}]</div>
+                      <div className="text-[10px] text-[var(--text-muted)]">[{idx}]</div>
                       <div className="font-bold">{val}</div>
                     </div>
                   ))}
@@ -631,7 +631,7 @@ export const DsaLabPage: React.FC = () => {
             {selectedTopic.visualizerType === 'sort' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#172033]">Step-by-Step Bubble Sort</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Step-by-Step Bubble Sort</span>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -657,7 +657,7 @@ export const DsaLabPage: React.FC = () => {
                         className="w-full rounded-t-lg bg-[#6366F1] transition-all"
                         style={{ height: `${Math.max(18, v * 1.4)}px` }}
                       />
-                      <span className="font-mono text-[11px] font-semibold text-[#172033]">{v}</span>
+                      <span className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">{v}</span>
                     </div>
                   ))}
                 </div>
@@ -667,7 +667,7 @@ export const DsaLabPage: React.FC = () => {
             {selectedTopic.visualizerType === 'stack' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#172033]">Interactive LIFO Stack</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Interactive LIFO Stack</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -693,7 +693,7 @@ export const DsaLabPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {stackItems.length === 0 ? (
-                    <span className="text-xs text-[#64748B]">Stack is empty</span>
+                    <span className="text-xs text-[var(--text-muted)]">Stack is empty</span>
                   ) : (
                     stackItems.map((val, i) => (
                       <div
@@ -701,7 +701,7 @@ export const DsaLabPage: React.FC = () => {
                         className={`rounded-xl border px-3 py-2 font-mono text-xs font-bold ${
                           i === stackItems.length - 1
                             ? 'border-[#4F46E5] bg-indigo-100 text-[#4338CA]'
-                            : 'border-[#E8EDF3] bg-white text-[#172033]'
+                            : 'border-[var(--border-hairline)] bg-white text-[var(--text-primary)]'
                         }`}
                       >
                         {val} {i === stackItems.length - 1 ? '(Top)' : ''}
@@ -715,7 +715,7 @@ export const DsaLabPage: React.FC = () => {
             {selectedTopic.visualizerType === 'queue' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#172033]">Interactive FIFO Queue</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Interactive FIFO Queue</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -741,7 +741,7 @@ export const DsaLabPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {queueItems.length === 0 ? (
-                    <span className="text-xs text-[#64748B]">Queue is empty</span>
+                    <span className="text-xs text-[var(--text-muted)]">Queue is empty</span>
                   ) : (
                     queueItems.map((val, i) => (
                       <div
@@ -749,7 +749,7 @@ export const DsaLabPage: React.FC = () => {
                         className={`rounded-xl border px-3 py-2 font-mono text-xs font-bold ${
                           i === 0
                             ? 'border-[#06B6D4] bg-cyan-50 text-[#0E7490]'
-                            : 'border-[#E8EDF3] bg-white text-[#172033]'
+                            : 'border-[var(--border-hairline)] bg-white text-[var(--text-primary)]'
                         }`}
                       >
                         {i === 0 ? `Front: ${val}` : val}
@@ -802,16 +802,16 @@ export const DsaLabPage: React.FC = () => {
                   <span className="font-mono text-xs font-bold text-[#4F46E5]">head →</span>
                   {llItems.map((val, idx) => (
                     <React.Fragment key={idx}>
-                      <div className="flex items-center rounded-xl border border-[#E8EDF3] bg-white font-mono text-xs font-bold shadow-2xs">
-                        <span className="px-3 py-1.5 text-[#172033]">{val}</span>
-                        <span className="border-l border-[#E8EDF3] bg-[#F8FAFC] px-2 py-1.5 text-[10px] text-[#64748B]">
+                      <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-white font-mono text-xs font-bold shadow-2xs">
+                        <span className="px-3 py-1.5 text-[var(--text-primary)]">{val}</span>
+                        <span className="border-l border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1.5 text-[10px] text-[var(--text-muted)]">
                           next
                         </span>
                       </div>
                       <span className="font-mono text-xs text-[#94A3B8]">→</span>
                     </React.Fragment>
                   ))}
-                  <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-xs text-[#64748B]">null</span>
+                  <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-xs text-[var(--text-muted)]">null</span>
                 </div>
               </div>
             )}
@@ -829,7 +829,7 @@ export const DsaLabPage: React.FC = () => {
                           setTreeStep(0);
                         }}
                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold uppercase ${
-                          treeMode === tm ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[#E8EDF3] text-[#475569]'
+                          treeMode === tm ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[var(--border-hairline)] text-[var(--text-secondary)]'
                         }`}
                       >
                         {tm}
@@ -893,7 +893,7 @@ export const DsaLabPage: React.FC = () => {
                     );
                   })}
                 </svg>
-                <p className="font-mono text-xs text-[#172033]">
+                <p className="font-mono text-xs text-[var(--text-primary)]">
                   Traversal Output ({treeMode}):{' '}
                   <strong className="text-[#4F46E5]">
                     {activeTreeOrder.slice(0, treeStep + 1).join(' → ')}
@@ -915,7 +915,7 @@ export const DsaLabPage: React.FC = () => {
                           setGraphStep(0);
                         }}
                         className={`rounded-lg px-3 py-1 text-xs font-semibold uppercase ${
-                          graphMode === gm ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[#E8EDF3] text-[#475569]'
+                          graphMode === gm ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[var(--border-hairline)] text-[var(--text-secondary)]'
                         }`}
                       >
                         {gm}
@@ -975,21 +975,21 @@ export const DsaLabPage: React.FC = () => {
                 <p className="font-mono text-xs text-[#4338CA]">
                   Order: {activeGraph.order.slice(0, graphStep + 1).join(' → ')}
                 </p>
-                <p className="text-[11px] text-[#475569]">{activeGraph.note}</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">{activeGraph.note}</p>
               </div>
             )}
 
             {selectedTopic.visualizerType === 'recursion' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="text-xs font-semibold text-[#172033]">Trace factorial(n), n =</label>
+                  <label className="text-xs font-semibold text-[var(--text-primary)]">Trace factorial(n), n =</label>
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <button
                       key={n}
                       type="button"
                       onClick={() => setRecN(n)}
                       className={`rounded-lg px-2.5 py-1 font-mono text-xs font-bold ${
-                        recN === n ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[#E8EDF3] text-[#475569]'
+                        recN === n ? 'bg-[#4F46E5] text-white' : 'bg-white border border-[var(--border-hairline)] text-[var(--text-secondary)]'
                       }`}
                     >
                       {n}
@@ -1000,7 +1000,7 @@ export const DsaLabPage: React.FC = () => {
                   {factorialFrames.map((f, idx) => (
                     <div
                       key={f.call}
-                      className="flex items-center justify-between rounded-xl border border-[#E8EDF3] bg-white px-3.5 py-2 font-mono text-xs"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-white px-3.5 py-2 font-mono text-xs"
                     >
                       <span className="font-semibold text-[#4F46E5]">
                         Frame {factorialFrames.length - idx}: {f.call}
@@ -1015,7 +1015,7 @@ export const DsaLabPage: React.FC = () => {
             {selectedTopic.visualizerType === 'algorithms' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#172033]">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">
                     Kadane&apos;s DP Stepper (Max Subarray Sum)
                   </span>
                   <div className="flex gap-2">
@@ -1054,7 +1054,7 @@ export const DsaLabPage: React.FC = () => {
                           ? 'border-[#4F46E5] bg-indigo-100 text-[#4338CA]'
                           : idx < kadaneStep
                           ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
-                          : 'border-[#E8EDF3] bg-white text-[#64748B]'
+                          : 'border-[var(--border-hairline)] bg-white text-[var(--text-muted)]'
                       }`}
                     >
                       <div className="text-[10px]">i={idx}</div>
@@ -1063,7 +1063,7 @@ export const DsaLabPage: React.FC = () => {
                   ))}
                 </div>
                 {kadaneTrace[kadaneStep] && (
-                  <p className="font-mono text-xs text-[#172033]">
+                  <p className="font-mono text-xs text-[var(--text-primary)]">
                     At index {kadaneStep} (val={kadaneTrace[kadaneStep].num}):{' '}
                     <strong className="text-[#4F46E5]">current = {kadaneTrace[kadaneStep].current}</strong>,{' '}
                     <strong className="text-[#047857]">bestSoFar = {kadaneTrace[kadaneStep].best}</strong>
@@ -1076,17 +1076,17 @@ export const DsaLabPage: React.FC = () => {
           {/* Code Example with Language Toggle */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#172033]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                 <Code2 className="h-4 w-4 text-[#4F46E5]" />
                 <span>Reference Implementation</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex rounded-lg border border-[#E8EDF3] bg-[#F8FAFC] p-0.5 text-[11px]">
+                <div className="flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setCodeLang('js')}
                     className={`rounded-md px-2.5 py-1 font-semibold ${
-                      codeLang === 'js' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+                      codeLang === 'js' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     TypeScript / JS
@@ -1095,7 +1095,7 @@ export const DsaLabPage: React.FC = () => {
                     type="button"
                     onClick={() => setCodeLang('python')}
                     className={`rounded-md px-2.5 py-1 font-semibold ${
-                      codeLang === 'python' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[#64748B]'
+                      codeLang === 'python' ? 'bg-white text-[#4F46E5] shadow-2xs' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     Python
@@ -1111,14 +1111,14 @@ export const DsaLabPage: React.FC = () => {
                 </button>
               </div>
             </div>
-            <pre className="overflow-x-auto rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 font-mono text-xs leading-relaxed text-[#172033]">
+            <pre className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               <code>{codeLang === 'js' ? selectedTopic.codeSnippet : selectedTopic.pythonSnippet}</code>
             </pre>
           </div>
 
           {/* 3 Progressive Practice Exercises */}
-          <div className="border-t border-[#E8EDF3] pt-4 space-y-3">
-            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[#172033]">
+          <div className="border-t border-[var(--border-hairline)] pt-4 space-y-3">
+            <h4 className="flex items-center gap-2 font-display text-sm font-bold text-[var(--text-primary)]">
               <HelpCircle className="h-4 w-4 text-[#06B6D4]" />
               <span>Practice Exercises ({selectedTopic.exercises.length})</span>
             </h4>
@@ -1129,15 +1129,15 @@ export const DsaLabPage: React.FC = () => {
               return (
                 <div
                   key={ex.id}
-                  className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3"
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#172033]">
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
                       Q{qIdx + 1}. {ex.prompt}
                     </p>
                     <div className="flex items-center gap-1.5">
                       {ex.difficultyLabel && (
-                        <span className="rounded-md bg-white border border-[#E8EDF3] px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">
+                        <span className="rounded-md bg-white border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
                           {ex.difficultyLabel}
                         </span>
                       )}
@@ -1160,8 +1160,8 @@ export const DsaLabPage: React.FC = () => {
                             : isChecked && picked === idx
                             ? 'border-[#EF4444] bg-red-50 text-[#B91C1C]'
                             : picked === idx
-                            ? 'border-[#4F46E5] bg-indigo-50 font-semibold text-[#4338CA]'
-                            : 'border-[#E8EDF3] bg-white text-[#475569] hover:bg-slate-50'
+                            ? 'border-[#4F46E5] bg-[var(--accent-soft)] font-semibold text-[#4338CA]'
+                            : 'border-[var(--border-hairline)] bg-white text-[var(--text-secondary)] hover:bg-slate-50'
                         }`}
                       >
                         {opt}
@@ -1200,7 +1200,7 @@ export const DsaLabPage: React.FC = () => {
                     </p>
                   )}
                   {isChecked && (
-                    <p className="rounded-lg bg-white border border-[#E8EDF3] px-3 py-2 text-[11px] text-[#475569]">
+                    <p className="rounded-lg bg-white border border-[var(--border-hairline)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
                       <strong>Explanation:</strong> {ex.explanation}
                     </p>
                   )}
@@ -1211,7 +1211,7 @@ export const DsaLabPage: React.FC = () => {
 
           {/* Student Scratchpad Notes */}
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
               Personal Revision Notes for {selectedTopic.title}
             </label>
             <textarea
@@ -1224,7 +1224,7 @@ export const DsaLabPage: React.FC = () => {
           </div>
 
           {/* Previous / Next Module Navigation */}
-          <div className="flex items-center justify-between border-t border-[#E8EDF3] pt-4">
+          <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               disabled={selectedIdx === 0}
@@ -1234,7 +1234,7 @@ export const DsaLabPage: React.FC = () => {
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Previous Topic</span>
             </button>
-            <span className="font-mono text-xs text-[#64748B]">
+            <span className="font-mono text-xs text-[var(--text-muted)]">
               {selectedIdx + 1} / {DSA_TOPICS.length}
             </span>
             <button

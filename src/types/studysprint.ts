@@ -1,5 +1,6 @@
 export type ThemeMode = 'dark' | 'amoled' | 'light';
 export type ThemeColorId =
+  | 'aether'
   | 'mono'
   | 'blue'
   | 'emerald'
@@ -28,6 +29,7 @@ export type NavSection =
   | 'exams'
   | 'calendar'
   | 'analytics'
+  | 'achievements'
   | 'notifications'
   | 'profile'
   | 'settings'
@@ -197,6 +199,7 @@ export interface StudentProfile {
   aiEnabled: boolean;
   aiModel: 'gemini-4-hydrogen' | 'gemini-helium' | 'gemini-3.5-flash-lite';
   aiProfileAnalysis?: AIOnboardingAnalysis;
+  soundEffectsEnabled?: boolean;
 }
 
 export interface StudyEntry {

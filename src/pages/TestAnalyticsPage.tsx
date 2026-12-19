@@ -180,7 +180,7 @@ export const TestAnalyticsPage: React.FC = () => {
       {/* Header */}
       <div className="ss-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-500/15 text-[#8B7CFF]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] dark:bg-purple-500/15 text-[#8B7CFF]">
             <TrendingUp className="h-5 w-5" />
           </span>
           <div>
@@ -201,7 +201,7 @@ export const TestAnalyticsPage: React.FC = () => {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#6366F1]">
+        <div className="ss-card rounded-2xl p-4">
           <p className="text-xs text-[var(--text-muted)]">Average Test Score</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {avgExamScore !== null ? `${avgExamScore}%` : '—'}
@@ -209,7 +209,7 @@ export const TestAnalyticsPage: React.FC = () => {
           <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">{allExamAttempts.length} formal test(s)</p>
         </div>
 
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#10B981]">
+        <div className="ss-card rounded-2xl p-4">
           <p className="text-xs text-[var(--text-muted)]">Correct vs Incorrect</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {totalCorrect} <span className="text-sm text-[var(--text-muted)]">/</span>{' '}
@@ -218,7 +218,7 @@ export const TestAnalyticsPage: React.FC = () => {
           <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">Across tests &amp; daily quizzes</p>
         </div>
 
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#06B6D4]">
+        <div className="ss-card rounded-2xl p-4">
           <p className="text-xs text-[var(--text-muted)]">Avg Time / Question</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {avgSecondsPerQuestion !== null ? `${avgSecondsPerQuestion}s` : '—'}
@@ -226,7 +226,7 @@ export const TestAnalyticsPage: React.FC = () => {
           <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">Response pacing</p>
         </div>
 
-        <div className="ss-card rounded-2xl p-4 border-t-4 border-t-[#F59E0B]">
+        <div className="ss-card rounded-2xl p-4">
           <p className="text-xs text-[var(--text-muted)]">Open Mistakes to Revise</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#FF647C]">
             {mistakeNotebook.filter((m) => !m.mastered).length}

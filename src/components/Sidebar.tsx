@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Atom,
   Award,
@@ -28,6 +29,7 @@ import {
   Settings,
   Timer,
   TrendingUp,
+  Trophy,
   User,
   Wrench,
   X,
@@ -37,6 +39,7 @@ import { useStudy } from '../context/StudyContext';
 import { NavSection } from '../types/studysprint';
 import { useTranslation } from '../i18n/translations';
 import { BrandLogo } from './BrandMark';
+import { AETHER_EASE } from './MotionPrimitives';
 
 export interface NavItemConfig {
   id: NavSection;
@@ -46,12 +49,20 @@ export interface NavItemConfig {
 
 export const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'assistant', label: 'AI Study Assistant', icon: Bot },
+  { id: 'profile', label: 'My Profile', icon: User },
+  { id: 'history', label: 'Study Tracker', icon: History },
   { id: 'planner', label: 'Study Planner', icon: Calendar },
-  { id: 'history', label: 'Study History', icon: History },
+  { id: 'focus', label: 'Focus Mode', icon: Timer },
+  { id: 'revisions', label: 'Revision Center', icon: RefreshCw },
+  { id: 'assistant', label: 'AI Study Assistant', icon: Bot },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'achievements', label: 'Achievements', icon: Trophy },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export const TOOL_NAV_ITEMS: NavItemConfig[] = [
   { id: 'subjects', label: 'Subjects', icon: BookMarked },
   { id: 'notes', label: 'Notes Studio', icon: FileText },
-  { id: 'revisions', label: 'Revision Centre', icon: RefreshCw },
   { id: 'tests', label: 'Test Centre', icon: Award },
   { id: 'daily-quiz', label: 'Daily Quiz', icon: Zap },
   { id: 'test-history', label: 'Test History', icon: ScrollText },
@@ -61,14 +72,7 @@ export const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
   { id: 'homework', label: 'Homework', icon: ClipboardCheck },
   { id: 'exams', label: 'Exams', icon: CalendarDays },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-  { id: 'analytics', label: 'Analytics & Badges', icon: BarChart3 },
   { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'profile', label: 'Profile', icon: User },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
-
-export const TOOL_NAV_ITEMS: NavItemConfig[] = [
-  { id: 'focus', label: 'Focus Timer', icon: Timer },
   { id: 'timetable', label: 'Weekly Timetable', icon: Clock },
   { id: 'learning', label: 'Learning & Careers', icon: BookOpen },
   { id: 'worksheets', label: 'Worksheets', icon: FileSpreadsheet },
@@ -80,11 +84,10 @@ export const TOOL_NAV_ITEMS: NavItemConfig[] = [
 export const NAV_ITEMS: NavItemConfig[] = [...PRIMARY_NAV_ITEMS, ...TOOL_NAV_ITEMS];
 
 const PRIMARY_NAV_GROUPS: { label: string; ids: NavSection[] }[] = [
-  { label: 'Overview', ids: ['dashboard', 'analytics'] },
-  { label: 'Study & AI', ids: ['assistant', 'planner', 'history', 'subjects', 'notes', 'revisions'] },
-  { label: 'Assessments', ids: ['tests', 'daily-quiz', 'test-history', 'marksheets', 'mistakes', 'test-analytics'] },
-  { label: 'Schedule', ids: ['homework', 'exams', 'calendar'] },
-  { label: 'Account', ids: ['notifications', 'profile', 'settings'] },
+  {
+    label: 'Workspace',
+    ids: ['dashboard', 'profile', 'history', 'planner', 'focus', 'revisions', 'assistant', 'analytics', 'achievements', 'settings'],
+  },
 ];
 
 export const Sidebar: React.FC<{
@@ -94,7 +97,9 @@ export const Sidebar: React.FC<{
 }> = ({ mobileOpen, onCloseMobile, onOpenFiles }) => {
   const { activeSection, setActiveSection, sidebarCollapsed, setSidebarCollapsed, activeAlerts, setWelcomeOpen } = useStudy();
   const { t } = useTranslation();
-  const [toolsExpanded, setToolsExpanded] = useState(true);
+  const [toolsExpanded, setToolsExpanded] = useState<boolean>(() =>
+    TOOL_NAV_ITEMS.some((item) => item.id === activeSection)
+  );
 
   const handleSelect = (id: NavSection) => {
     setActiveSection(id);
@@ -114,15 +119,23 @@ export const Sidebar: React.FC<{
         onClick={() => handleSelect(item.id)}
         title={sidebarCollapsed ? label : undefined}
         aria-current={active ? 'page' : undefined}
-        className={`group relative flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${
+        className={`group relative flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] active:scale-[0.985] ${
           active
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-primary)] font-semibold'
+            ? 'text-[var(--accent-primary)] font-semibold'
             : 'text-[var(--text-secondary)] font-medium hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <span className="flex items-center gap-2.5 min-w-0">
+        {active && (
+          <motion.span
+            layoutId={mobileOpen ? 'aether-nav-indicator-mobile' : 'aether-nav-indicator'}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className="absolute inset-0 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)]"
+            aria-hidden="true"
+          />
+        )}
+        <span className="relative z-10 flex items-center gap-2.5 min-w-0">
           <Icon
-            className={`h-[16px] w-[16px] shrink-0 transition-colors ${
+            className={`h-[16px] w-[16px] shrink-0 transition-transform duration-150 group-hover:scale-110 ${
               active
                 ? 'text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
@@ -131,7 +144,7 @@ export const Sidebar: React.FC<{
           {!sidebarCollapsed && <span className="truncate">{label}</span>}
         </span>
         {!sidebarCollapsed && item.id === 'notifications' && activeAlerts.length > 0 && (
-          <span className="flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[var(--accent-primary)] px-1.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--accent-contrast)]">
+          <span className="relative z-10 flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[var(--accent-primary)] px-1.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--accent-contrast)]">
             {activeAlerts.length}
           </span>
         )}
@@ -149,9 +162,9 @@ export const Sidebar: React.FC<{
         >
           <BrandLogo
             size={32}
-            variant="blue"
+            variant="aether"
             compact={sidebarCollapsed}
-            subtitle="Study Workspace"
+            subtitle="Aether Edition"
           />
         </button>
 
@@ -200,7 +213,7 @@ export const Sidebar: React.FC<{
             >
               <span className="flex items-center gap-1.5">
                 <Wrench className="h-3 w-3 text-[var(--text-muted)]" />
-                <span>{t.studyToolsLabel}</span>
+                <span>More Tools &amp; Modules</span>
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${toolsExpanded ? 'rotate-0' : '-rotate-90'}`}
@@ -208,9 +221,19 @@ export const Sidebar: React.FC<{
             </button>
           ) : null}
 
-          {(sidebarCollapsed || toolsExpanded) && (
-            <div className="space-y-0.5">{TOOL_NAV_ITEMS.map(renderItem)}</div>
-          )}
+          <AnimatePresence initial={false}>
+            {(sidebarCollapsed || toolsExpanded) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: AETHER_EASE }}
+                className="overflow-hidden space-y-0.5"
+              >
+                {TOOL_NAV_ITEMS.map(renderItem)}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </nav>
 
@@ -249,30 +272,42 @@ export const Sidebar: React.FC<{
   return (
     <>
       <aside
-        className={`no-print hidden lg:block shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[width] duration-200 ${
+        className={`no-print hidden lg:block shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-surface)]/92 backdrop-blur-md transition-[width] duration-250 ease-out ${
           sidebarCollapsed ? 'w-[72px]' : 'w-[258px]'
         }`}
       >
         {navContent}
       </aside>
 
-      {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          className="no-print fixed inset-0 z-50 flex lg:hidden"
-        >
+      <AnimatePresence>
+        {mobileOpen && (
           <div
-            className="fixed inset-0 bg-[#171B22]/45 backdrop-blur-xs"
-            onClick={onCloseMobile}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-[272px] max-w-[85vw] bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] h-full shadow-xl">
-            {navContent}
-          </aside>
-        </div>
-      )}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="no-print fixed inset-0 z-50 flex lg:hidden"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              onClick={onCloseMobile}
+              aria-hidden="true"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.28, ease: AETHER_EASE }}
+              className="relative z-10 w-[272px] max-w-[85vw] bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] h-full shadow-2xl"
+            >
+              {navContent}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

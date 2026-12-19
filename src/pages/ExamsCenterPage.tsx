@@ -157,10 +157,10 @@ export const ExamsCenterPage: React.FC = () => {
             <CalendarClock className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-base font-bold text-[#172033]">
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
               Exams &amp; Syllabus Preparation Centre
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Track upcoming test countdowns, chapter completion &amp; revision checklists, and AI prep roadmaps
             </p>
           </div>
@@ -179,7 +179,7 @@ export const ExamsCenterPage: React.FC = () => {
         {/* Add Exam Form */}
         <form onSubmit={handleCreateExam} className="ss-card rounded-2xl p-5 lg:col-span-4 space-y-4 h-fit">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-[#172033]">
+            <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
               {editingPlanId ? 'Edit Exam Details' : 'Schedule Upcoming Exam'}
             </h3>
             {editingPlanId && (
@@ -190,7 +190,7 @@ export const ExamsCenterPage: React.FC = () => {
                   setExamName('');
                   setNotes('');
                 }}
-                className="text-xs font-semibold text-[#64748B] hover:text-[#172033]"
+                className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -198,7 +198,7 @@ export const ExamsCenterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">Exam Name</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Exam Name</label>
             <input
               type="text"
               value={examName}
@@ -211,7 +211,7 @@ export const ExamsCenterPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Subject</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Subject</label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
@@ -225,7 +225,7 @@ export const ExamsCenterPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Exam Date</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Exam Date</label>
               <input
                 type="date"
                 value={examDate}
@@ -238,7 +238,7 @@ export const ExamsCenterPage: React.FC = () => {
 
           {!editingPlanId && (
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Syllabus Chapters (comma separated)
               </label>
               <input
@@ -252,7 +252,7 @@ export const ExamsCenterPage: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">Exam Notes</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Exam Notes</label>
             <textarea
               rows={2}
               value={notes}
@@ -274,7 +274,7 @@ export const ExamsCenterPage: React.FC = () => {
         {/* Exam Roadmaps List */}
         <div className="lg:col-span-8 space-y-4">
           {sortedPlans.length === 0 ? (
-            <div className="ss-card rounded-2xl border-dashed py-12 text-center text-xs text-[#64748B]">
+            <div className="ss-card rounded-2xl border-dashed py-12 text-center text-xs text-[var(--text-muted)]">
               No upcoming exams scheduled yet. Add an exam date on the left to start your countdown and syllabus checklist.
             </div>
           ) : (
@@ -303,19 +303,19 @@ export const ExamsCenterPage: React.FC = () => {
                         <span
                           className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
                             daysLeft < 0
-                              ? 'bg-slate-100 text-[#64748B]'
+                              ? 'bg-slate-100 text-[var(--text-muted)]'
                               : daysLeft <= 5
                               ? 'bg-red-50 text-[#EF4444]'
-                              : 'bg-blue-50 text-[#3B82F6]'
+                              : 'bg-[var(--accent-soft)] text-[#3B82F6]'
                           }`}
                         >
                           {daysLeft < 0 ? 'Completed' : daysLeft === 0 ? 'Today!' : `${daysLeft} days left`}
                         </span>
                       </div>
-                      <h3 className="mt-1.5 font-display text-base font-bold text-[#172033]">
+                      <h3 className="mt-1.5 font-display text-base font-bold text-[var(--text-primary)]">
                         {plan.examName}
                       </h3>
-                      <p className="text-xs text-[#64748B]">
+                      <p className="text-xs text-[var(--text-muted)]">
                         Date: {plan.examDate} · {completedCount}/{plan.chapters.length} studied · {revisedCount} revised
                       </p>
                     </div>
@@ -344,7 +344,7 @@ export const ExamsCenterPage: React.FC = () => {
                           setNotes(plan.notes || '');
                         }}
                         aria-label={`Edit ${plan.examName}`}
-                        className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#3B82F6]"
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#3B82F6]"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
@@ -352,7 +352,7 @@ export const ExamsCenterPage: React.FC = () => {
                         type="button"
                         onClick={() => deleteExamPrepPlan(plan.id)}
                         aria-label={`Delete ${plan.examName}`}
-                        className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#EF4444]"
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-[#EF4444]"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -361,11 +361,11 @@ export const ExamsCenterPage: React.FC = () => {
 
                   {/* Progress Bar */}
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-medium text-[#64748B]">
+                    <div className="flex justify-between text-[11px] font-medium text-[var(--text-muted)]">
                       <span>Syllabus Completion</span>
-                      <span className="font-mono text-[#172033]">{pct}%</span>
+                      <span className="font-mono text-[var(--text-primary)]">{pct}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#6366F1] to-[#10B981] transition-all"
                         style={{ width: `${pct}%` }}
@@ -378,7 +378,7 @@ export const ExamsCenterPage: React.FC = () => {
                     {plan.chapters.map((ch) => (
                       <div
                         key={ch.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                       >
                         <button
                           type="button"
@@ -396,7 +396,7 @@ export const ExamsCenterPage: React.FC = () => {
                           ) : (
                             <Circle className="h-4 w-4 shrink-0 text-[#6366F1]" />
                           )}
-                          <span className={`font-medium ${ch.completed ? 'line-through text-[#64748B]' : 'text-[#172033]'}`}>
+                          <span className={`font-medium ${ch.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
                             {ch.name}
                           </span>
                         </button>
@@ -413,7 +413,7 @@ export const ExamsCenterPage: React.FC = () => {
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                               ch.revised
                                 ? 'bg-emerald-50 text-[#10B981] border border-emerald-200'
-                                : 'bg-white text-[#64748B] border border-[#E8EDF3]'
+                                : 'bg-white text-[var(--text-muted)] border border-[var(--border-hairline)]'
                             }`}
                           >
                             {ch.revised ? 'Revised ✓' : 'Mark Revised'}
@@ -463,7 +463,7 @@ export const ExamsCenterPage: React.FC = () => {
                   {plan.aiRecommendations && plan.aiRecommendations.length > 0 && (
                     <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 text-xs space-y-1">
                       <p className="font-bold text-[#6366F1]">AI Prep Recommendations</p>
-                      <ul className="list-disc pl-4 text-[#475569] space-y-0.5">
+                      <ul className="list-disc pl-4 text-[var(--text-secondary)] space-y-0.5">
                         {plan.aiRecommendations.map((rec, i) => (
                           <li key={i}>{rec}</li>
                         ))}

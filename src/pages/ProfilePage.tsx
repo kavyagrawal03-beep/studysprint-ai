@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
   Archive,
@@ -574,7 +575,12 @@ export const ProfilePage: React.FC = () => {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col sm:flex-row items-start gap-5 min-w-0">
               {/* Avatar / Photo Upload */}
-              <div className="relative shrink-0">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                className="relative shrink-0"
+              >
                 <StudentAvatar
                   config={avatarConfig}
                   imageUrl={editing ? avatarDataUrl : profile.avatarDataUrl}
@@ -599,7 +605,7 @@ export const ProfilePage: React.FC = () => {
                 >
                   {photoUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
                 </button>
-              </div>
+              </motion.div>
 
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">

@@ -170,33 +170,33 @@ export const HomeworkPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setFilter('pending')}
-          className="ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#3B82F6]"
+          className="ss-card rounded-2xl p-4 text-left"
         >
-          <p className="text-xs font-medium text-[#64748B]">Pending</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-[#172033]">{counts.pending}</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Pending</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">{counts.pending}</p>
         </button>
         <button
           type="button"
           onClick={() => setFilter('due_soon')}
-          className="ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#F59E0B]"
+          className="ss-card rounded-2xl p-4 text-left"
         >
-          <p className="text-xs font-medium text-[#64748B]">Due Within 48h</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Due Within 48h</p>
           <p className="mt-1 font-mono text-2xl font-bold text-[#F59E0B]">{counts.dueSoon}</p>
         </button>
         <button
           type="button"
           onClick={() => setFilter('overdue')}
-          className="ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#EF4444]"
+          className="ss-card rounded-2xl p-4 text-left"
         >
-          <p className="text-xs font-medium text-[#64748B]">Overdue</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Overdue</p>
           <p className="mt-1 font-mono text-2xl font-bold text-[#EF4444]">{counts.overdue}</p>
         </button>
         <button
           type="button"
           onClick={() => setFilter('completed')}
-          className="ss-card rounded-2xl p-4 text-left border-t-4 border-t-[#10B981]"
+          className="ss-card rounded-2xl p-4 text-left"
         >
-          <p className="text-xs font-medium text-[#64748B]">Completed</p>
+          <p className="text-xs font-medium text-[var(--text-muted)]">Completed</p>
           <p className="mt-1 font-mono text-2xl font-bold text-[#10B981]">{counts.completed}</p>
         </button>
       </div>
@@ -209,7 +209,7 @@ export const HomeworkPage: React.FC = () => {
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
                 <ClipboardList className="h-4 w-4" />
               </span>
-              <h2 className="font-display text-base font-bold text-[#172033]">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 {editingId ? 'Edit Assignment' : 'Add Assignment'}
               </h2>
             </div>
@@ -217,7 +217,7 @@ export const HomeworkPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetForm}
-                className="text-xs font-semibold text-[#64748B] hover:text-[#172033]"
+                className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -225,7 +225,7 @@ export const HomeworkPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">Assignment Title</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Assignment Title</label>
             <input
               type="text"
               value={title}
@@ -238,7 +238,7 @@ export const HomeworkPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Subject</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Subject</label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
@@ -252,7 +252,7 @@ export const HomeworkPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Chapter</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Chapter</label>
               <input
                 type="text"
                 value={chapter}
@@ -265,7 +265,7 @@ export const HomeworkPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Due Date</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Due Date</label>
               <input
                 type="date"
                 value={dueDate}
@@ -275,7 +275,7 @@ export const HomeworkPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1">Priority</label>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Priority</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as SubjectPriority)}
@@ -289,7 +289,7 @@ export const HomeworkPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#475569] mb-1">Instructions / Notes</label>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Instructions / Notes</label>
             <textarea
               rows={3}
               value={description}
@@ -311,7 +311,7 @@ export const HomeworkPage: React.FC = () => {
         {/* Homework List */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -326,7 +326,7 @@ export const HomeworkPage: React.FC = () => {
                   type="button"
                   onClick={() => setFilter(tab.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    filter === tab.id ? 'bg-white text-[#6366F1] shadow-xs' : 'text-[#64748B]'
+                    filter === tab.id ? 'bg-white text-[#6366F1] shadow-xs' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {tab.label}
@@ -336,7 +336,7 @@ export const HomeworkPage: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
                 <input
                   type="search"
                   value={search}
@@ -363,7 +363,7 @@ export const HomeworkPage: React.FC = () => {
 
           <div className="space-y-3">
             {filteredItems.length === 0 ? (
-              <div className="ss-card rounded-2xl border-dashed py-12 text-center text-xs text-[#64748B]">
+              <div className="ss-card rounded-2xl border-dashed py-12 text-center text-xs text-[var(--text-muted)]">
                 No homework items match your filter. Add an assignment on the left to track deadlines.
               </div>
             ) : (
@@ -389,12 +389,12 @@ export const HomeworkPage: React.FC = () => {
                         <div className="min-w-0">
                           <h3
                             className={`font-display text-sm font-bold ${
-                              hw.completed ? 'line-through text-[#64748B]' : 'text-[#172033]'
+                              hw.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                             }`}
                           >
                             {hw.title}
                           </h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#64748B]">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
                             <span
                               className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
                               style={{
@@ -414,7 +414,7 @@ export const HomeworkPage: React.FC = () => {
                             <span className="capitalize">· {hw.priority} priority</span>
                           </div>
                           {hw.description && (
-                            <p className="mt-2 text-xs text-[#475569]">{hw.description}</p>
+                            <p className="mt-2 text-xs text-[var(--text-secondary)]">{hw.description}</p>
                           )}
                         </div>
                       </div>
@@ -437,7 +437,7 @@ export const HomeworkPage: React.FC = () => {
                           type="button"
                           onClick={() => startEdit(hw)}
                           aria-label={`Edit ${hw.title}`}
-                          className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#3B82F6]"
+                          className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#3B82F6]"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -448,7 +448,7 @@ export const HomeworkPage: React.FC = () => {
                             if (editingId === hw.id) resetForm();
                           }}
                           aria-label={`Delete ${hw.title}`}
-                          className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#EF4444]"
+                          className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-red-50 hover:text-[#EF4444]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -456,17 +456,17 @@ export const HomeworkPage: React.FC = () => {
                     </div>
 
                     {hw.subtasks && hw.subtasks.length > 0 && (
-                      <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3 space-y-1.5">
-                        <p className="text-[11px] font-semibold text-[#475569]">Action Checklist</p>
+                      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3 space-y-1.5">
+                        <p className="text-[11px] font-semibold text-[var(--text-secondary)]">Action Checklist</p>
                         {hw.subtasks.map((st) => (
-                          <label key={st.id} className="flex items-center gap-2 text-xs text-[#172033] cursor-pointer">
+                          <label key={st.id} className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={st.done}
                               onChange={() => toggleSubtask(hw.id, st.id)}
                               className="accent-[#10B981]"
                             />
-                            <span className={st.done ? 'line-through text-[#64748B]' : ''}>{st.text}</span>
+                            <span className={st.done ? 'line-through text-[var(--text-muted)]' : ''}>{st.text}</span>
                           </label>
                         ))}
                       </div>

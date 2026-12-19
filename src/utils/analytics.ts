@@ -463,6 +463,43 @@ export function generateSmartAlerts(params: {
     });
   }
 
+  // 8. Low-confidence subject alert (avg confidence < 3.0 across logged sessions)
+  const lowConfidence = stats
+    .filter((s) => s.totalSessions > 0 && s.averageConfidence !== null && s.averageConfidence < 3)
+    .sort((a, b) => (a.averageConfidence ?? 5) - (b.averageConfidence ?? 5));
+  if (lowConfidence.length > 0) {
+    const weakest = lowConfidence[0];
+    alerts.push({
+      id: `low-conf-${weakest.subject.id}-${(weakest.averageConfidence ?? 0).toFixed(1)}`,
+      type: 'warning',
+      title: `Low confidence in ${weakest.subject.name}`,
+      message: `Average confidence is ${(weakest.averageConfidence ?? 0).toFixed(1)}/5 across ${weakest.totalSessions} session${weakest.totalSessions === 1 ? '' : 's'}. Schedule a focused revision block.`,
+      ruleExplanation: `Rule: Triggered when a studied subject's mean session confidence drops below 3.0 / 5.0.`,
+      actionLabel: 'Schedule Revision',
+      targetSection: 'revisions',
+    });
+  }
+
+  // 9. Study streak reminder (studied yesterday / streak active, 0 minutes logged today)
+  const todayMins = computeTodayMinutes(studyLogs, todayStr);
+  const yesterdayStr = addDays(todayStr, -1);
+  const studiedYesterday = studyLogs.some((l) => l.date === yesterdayStr && l.minutes > 0);
+  const currentStreak = computeStudyStreak(studyLogs, todayStr);
+  if (todayMins === 0 && studiedYesterday) {
+    alerts.push({
+      id: `streak-reminder-${todayStr}-${currentStreak}`,
+      type: 'info',
+      title: 'Keep your study streak alive',
+      message:
+        currentStreak >= 2
+          ? `You're on a ${currentStreak}-day streak, with 0 minutes logged today. A quick 15-minute session keeps your momentum going.`
+          : `You studied yesterday — log a short session today to build a 2-day streak.`,
+      ruleExplanation: `Rule: Triggered when you logged study time on ${yesterdayStr} but have 0 minutes logged on ${todayStr}.`,
+      actionLabel: 'Start Focus Timer',
+      targetSection: 'focus',
+    });
+  }
+
   return alerts;
 }
 
@@ -621,6 +658,9 @@ export interface AchievementBadge {
   description: string;
   unlocked: boolean;
   progressText: string;
+  category?: 'Consistency' | 'Volume' | 'Mastery' | 'Focus' | 'Planning';
+  currentValue?: number;
+  targetValue?: number;
 }
 
 export function computeBadges(params: {
@@ -630,30 +670,106 @@ export function computeBadges(params: {
   exams: ExamRecord[];
   plannerTasks: PlannerTask[];
   weeklyGoalHours: number;
+  todayStr?: string;
 }): AchievementBadge[] {
   const { studyLogs, focusSessions, revisions, exams, plannerTasks, weeklyGoalHours } = params;
+  const todayStr = params.todayStr || getTodayStr();
   const totalMinutes = studyLogs.reduce((a, b) => a + b.minutes, 0);
-  const streak = computeStudyStreak(studyLogs);
+  const streak = computeStudyStreak(studyLogs, todayStr);
   const revCompletedCount = revisions.reduce((a, r) => a + r.history.length, 0);
   const completedFocus = focusSessions.filter((f) => f.mode === 'focus').length;
   const completedTasks = plannerTasks.filter((t) => t.completed).length;
   const completedExams = exams.filter((e) => e.attempts.length > 0).length;
-  const weekly = computeWeeklyProgress(studyLogs, weeklyGoalHours);
+  const weekly = computeWeeklyProgress(studyLogs, weeklyGoalHours, todayStr);
+
+  // Active unique calendar days in the last 14 days (including today)
+  const last14Start = addDays(todayStr, -13);
+  const activeDaysLast14 = new Set(
+    studyLogs.filter((l) => l.minutes > 0 && l.date >= last14Start && l.date <= todayStr).map((l) => l.date)
+  ).size;
+
+  const mathSessions = studyLogs.filter((l) => /math|algebra|geometry|calculus|trig|stat/i.test(l.subjectName)).length;
 
   return [
     {
       id: 'badge-first-log',
-      title: 'First Milestone',
+      title: 'First Step',
       description: 'Log your very first study session in StudySprint.',
       unlocked: studyLogs.length >= 1,
       progressText: `${Math.min(1, studyLogs.length)} / 1 session`,
+      category: 'Consistency',
+      currentValue: Math.min(1, studyLogs.length),
+      targetValue: 1,
     },
     {
-      id: 'badge-streak-3',
-      title: '3-Day Consistency',
-      description: 'Study on 3 consecutive calendar days.',
-      unlocked: streak >= 3,
-      progressText: `${Math.min(3, streak)} / 3 days`,
+      id: 'badge-knowledge-seeker',
+      title: 'Knowledge Seeker',
+      description: 'Complete 10 logged study sessions across any subjects.',
+      unlocked: studyLogs.length >= 10,
+      progressText: `${Math.min(10, studyLogs.length)} / 10 sessions`,
+      category: 'Volume',
+      currentValue: Math.min(10, studyLogs.length),
+      targetValue: 10,
+    },
+    {
+      id: 'badge-math-explorer',
+      title: 'Math Explorer',
+      description: 'Complete 3 Mathematics study sessions to build problem-solving depth.',
+      unlocked: mathSessions >= 3,
+      progressText: `${Math.min(3, mathSessions)} / 3 sessions`,
+      category: 'Mastery',
+      currentValue: Math.min(3, mathSessions),
+      targetValue: 3,
+    },
+    {
+      id: 'badge-streak-5',
+      title: '5-Day Study Streak',
+      description: 'Study on 5 consecutive calendar days without breaking momentum.',
+      unlocked: streak >= 5,
+      progressText: `${Math.min(5, streak)} / 5 days`,
+      category: 'Consistency',
+      currentValue: Math.min(5, streak),
+      targetValue: 5,
+    },
+    {
+      id: 'badge-weekly-goal',
+      title: 'Goal Crusher',
+      description: 'Complete 100% of your configured weekly study-hour target.',
+      unlocked: weekly.isGoalMet && studyLogs.length > 0,
+      progressText: `${weekly.percentage}% of ${weekly.targetHours.toFixed(1)}h target`,
+      category: 'Volume',
+      currentValue: Math.min(100, weekly.percentage),
+      targetValue: 100,
+    },
+    {
+      id: 'badge-consistency-champion',
+      title: 'Consistency Builder',
+      description: 'Log active study sessions on at least 10 of the last 14 calendar days.',
+      unlocked: activeDaysLast14 >= 10,
+      progressText: `${Math.min(10, activeDaysLast14)} / 10 active days`,
+      category: 'Consistency',
+      currentValue: Math.min(10, activeDaysLast14),
+      targetValue: 10,
+    },
+    {
+      id: 'badge-rev-5',
+      title: 'Revision Master',
+      description: 'Complete 5 spaced-repetition revision rounds.',
+      unlocked: revCompletedCount >= 5,
+      progressText: `${Math.min(5, revCompletedCount)} / 5 revisions`,
+      category: 'Mastery',
+      currentValue: Math.min(5, revCompletedCount),
+      targetValue: 5,
+    },
+    {
+      id: 'badge-focus-5',
+      title: 'Focus Champion',
+      description: 'Complete 5 timed Focus Mode Pomodoro sessions.',
+      unlocked: completedFocus >= 5,
+      progressText: `${Math.min(5, completedFocus)} / 5 sessions`,
+      category: 'Focus',
+      currentValue: Math.min(5, completedFocus),
+      targetValue: 5,
     },
     {
       id: 'badge-streak-7',
@@ -661,6 +777,9 @@ export function computeBadges(params: {
       description: 'Maintain a 7-day consecutive study streak.',
       unlocked: streak >= 7,
       progressText: `${Math.min(7, streak)} / 7 days`,
+      category: 'Consistency',
+      currentValue: Math.min(7, streak),
+      targetValue: 7,
     },
     {
       id: 'badge-10-hours',
@@ -668,27 +787,9 @@ export function computeBadges(params: {
       description: 'Accumulate 10 total hours of logged study.',
       unlocked: totalMinutes >= 600,
       progressText: `${(totalMinutes / 60).toFixed(1)} / 10.0 hrs`,
-    },
-    {
-      id: 'badge-weekly-goal',
-      title: 'Weekly Target Met',
-      description: 'Complete 100% of your configured weekly study-hour goal.',
-      unlocked: weekly.isGoalMet && studyLogs.length > 0,
-      progressText: `${weekly.percentage}% of weekly target`,
-    },
-    {
-      id: 'badge-focus-5',
-      title: 'Deep Focus Builder',
-      description: 'Complete 5 timed Focus Center sessions.',
-      unlocked: completedFocus >= 5,
-      progressText: `${Math.min(5, completedFocus)} / 5 sessions`,
-    },
-    {
-      id: 'badge-rev-5',
-      title: 'Spaced Retention',
-      description: 'Complete 5 spaced-repetition revision rounds.',
-      unlocked: revCompletedCount >= 5,
-      progressText: `${Math.min(5, revCompletedCount)} / 5 revisions`,
+      category: 'Volume',
+      currentValue: Math.min(600, totalMinutes),
+      targetValue: 600,
     },
     {
       id: 'badge-planner-10',
@@ -696,13 +797,19 @@ export function computeBadges(params: {
       description: 'Complete 10 planned tasks in Study Planner.',
       unlocked: completedTasks >= 10,
       progressText: `${Math.min(10, completedTasks)} / 10 tasks`,
+      category: 'Planning',
+      currentValue: Math.min(10, completedTasks),
+      targetValue: 10,
     },
     {
       id: 'badge-exam-1',
       title: 'Exam Ready',
-      description: 'Submit an assessment in Test Center.',
+      description: 'Submit an assessment attempt in Test Center.',
       unlocked: completedExams >= 1,
       progressText: `${Math.min(1, completedExams)} / 1 test`,
+      category: 'Mastery',
+      currentValue: Math.min(1, completedExams),
+      targetValue: 1,
     },
   ];
 }

@@ -14,6 +14,7 @@ import { SubjectPriority } from '../types/studysprint';
 import { computeSubjectLearningTimeBreakdown } from '../utils/analytics';
 import { formatDateShort, formatMinutes } from '../utils/date';
 import { fetchSubjectIntelligenceWithAI } from '../services/aiClient';
+import { SubjectMotif } from '../components/SubjectMotif';
 
 const SUBJECT_PALETTE = [
   '#3B82F6',
@@ -181,19 +182,19 @@ export const SubjectsPage: React.FC = () => {
       <form onSubmit={handleAddSubject} className="ss-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-[#6366F1]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[#6366F1]">
               <BookOpen className="h-4.5 w-4.5" />
             </span>
             <div>
-              <h2 className="font-display text-base font-bold text-[#172033]">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 Subjects &amp; Chapter Manager
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Manage subjects, colour badges, syllabus chapters, self-confidence ratings, and AI insights
               </p>
             </div>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#64748B]">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
             <input
               type="checkbox"
               checked={showArchived}
@@ -240,7 +241,7 @@ export const SubjectsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#64748B]">Subject Colour:</span>
+          <span className="text-xs font-medium text-[var(--text-muted)]">Subject Colour:</span>
           {SUBJECT_PALETTE.map((c) => (
             <button
               key={c}
@@ -267,27 +268,30 @@ export const SubjectsPage: React.FC = () => {
               <div
                 key={sub.id}
                 onClick={() => setSelectedSubjectId(sub.id)}
-                className={`ss-card cursor-pointer rounded-2xl p-4 transition-all ${
-                  active ? 'ring-2 ring-[#6366F1]/40 border-[#6366F1]' : ''
+                className={`ss-card ss-card-interactive cursor-pointer rounded-2xl p-4 transition-all ${
+                  active ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-border)]' : ''
                 } ${sub.archived ? 'opacity-60' : ''}`}
-                style={{ borderTopWidth: '4px', borderTopColor: sub.color }}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
-                      <h3 className="font-display text-sm font-bold text-[#172033] truncate">{sub.name}</h3>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                    >
+                      <SubjectMotif subjectName={sub.name} color={sub.color} size={22} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)] truncate">{sub.name}</h3>
+                      <p className="mt-0.5 text-[11px] capitalize text-[var(--text-muted)]">
+                        {sub.priority} priority · {chapters.length} chapter{chapters.length === 1 ? '' : 's'}
+                      </p>
                     </div>
-                    <p className="mt-1 text-[11px] capitalize text-[#64748B]">
-                      {sub.priority} priority · {chapters.length} chapter{chapters.length === 1 ? '' : 's'}
-                    </p>
                   </div>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => updateSubject(sub.id, { archived: !sub.archived })}
                       title={sub.archived ? 'Unarchive subject' : 'Archive subject'}
-                      className="rounded p-1 text-[#64748B] hover:text-[#172033]"
+                      className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       <Archive className="h-3.5 w-3.5" />
                     </button>
@@ -296,7 +300,7 @@ export const SubjectsPage: React.FC = () => {
                         type="button"
                         onClick={() => deleteSubject(sub.id)}
                         title="Delete subject"
-                        className="rounded p-1 text-[#64748B] hover:text-[#EF4444]"
+                        className="rounded p-1 text-[var(--text-muted)] hover:text-[#EF4444]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -304,17 +308,17 @@ export const SubjectsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F8FAFC] p-2.5 text-center text-[11px]">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg-elevated)] p-2.5 text-center text-[11px]">
                   <div>
-                    <p className="text-[#64748B]">Total</p>
-                    <p className="font-mono font-bold text-[#172033]">{formatMinutes(stat?.totalMinutes || 0)}</p>
+                    <p className="text-[var(--text-muted)]">Total</p>
+                    <p className="font-mono font-bold text-[var(--text-primary)]">{formatMinutes(stat?.totalMinutes || 0)}</p>
                   </div>
                   <div>
-                    <p className="text-[#64748B]">This Week</p>
+                    <p className="text-[var(--text-muted)]">This Week</p>
                     <p className="font-mono font-bold text-[#3B82F6]">{formatMinutes(stat?.weeklyMinutes || 0)}</p>
                   </div>
                   <div>
-                    <p className="text-[#64748B]">Confidence</p>
+                    <p className="text-[var(--text-muted)]">Confidence</p>
                     <p className="font-mono font-bold text-[#10B981]">
                       {stat?.averageConfidence ? `${stat.averageConfidence}/5` : `${sub.confidenceRating || 3}/5`}
                     </p>
@@ -328,21 +332,20 @@ export const SubjectsPage: React.FC = () => {
         {/* Selected Subject Detail & AI Intelligence */}
         {selectedStat && (
           <div className="ss-card rounded-2xl p-5 lg:col-span-5 space-y-4 h-fit">
-            <div className="flex items-start justify-between gap-2 border-b border-[#E8EDF3] pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-3.5 w-3.5 rounded-full"
-                    style={{ backgroundColor: selectedStat.subject.color }}
-                  />
-                  <h3 className="font-display text-base font-bold text-[#172033]">
+            <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+                  <SubjectMotif subjectName={selectedStat.subject.name} color={selectedStat.subject.color} size={24} />
+                </span>
+                <div>
+                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                     {selectedStat.subject.name}
                   </h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                    Last studied: {selectedStat.lastStudiedDate ? formatDateShort(selectedStat.lastStudiedDate) : 'Not logged yet'} ·{' '}
+                    {selectedStat.totalSessions} session(s)
+                  </p>
                 </div>
-                <p className="mt-0.5 text-xs text-[#64748B]">
-                  Last studied: {selectedStat.lastStudiedDate ? formatDateShort(selectedStat.lastStudiedDate) : 'Not logged yet'} ·{' '}
-                  {selectedStat.totalSessions} session(s)
-                </p>
               </div>
               <select
                 value={selectedStat.subject.priority}
@@ -360,7 +363,7 @@ export const SubjectsPage: React.FC = () => {
 
             {/* Colour Swatch Switcher */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#64748B]">Tag Colour:</span>
+              <span className="text-xs font-medium text-[var(--text-muted)]">Tag Colour:</span>
               {SUBJECT_PALETTE.map((c) => (
                 <button
                   key={c}
@@ -375,9 +378,9 @@ export const SubjectsPage: React.FC = () => {
             </div>
 
             {/* Self-Confidence Rating Slider */}
-            <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#172033]">Self-Confidence Baseline</span>
+                <span className="font-semibold text-[var(--text-primary)]">Self-Confidence Baseline</span>
                 <span className="font-mono font-bold text-[#6366F1]">
                   {selectedStat.subject.confidenceRating || 3}/5
                 </span>
@@ -396,7 +399,7 @@ export const SubjectsPage: React.FC = () => {
 
             {/* Chapters Manager */}
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-[#172033]">
+              <label className="block text-xs font-semibold text-[var(--text-primary)]">
                 Syllabus Chapters ({(selectedStat.subject.chapters || selectedStat.subject.topics).length})
               </label>
               <div className="flex gap-2">
@@ -425,13 +428,13 @@ export const SubjectsPage: React.FC = () => {
                 {(selectedStat.subject.chapters || selectedStat.subject.topics).map((ch) => (
                   <span
                     key={ch}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E8EDF3] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#172033]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)]"
                   >
                     {ch}
                     <button
                       type="button"
                       onClick={() => handleRemoveChapter(selectedStat.subject.id, ch)}
-                      className="text-[#64748B] hover:text-[#EF4444]"
+                      className="text-[var(--text-muted)] hover:text-[#EF4444]"
                       aria-label={`Remove ${ch}`}
                     >
                       ×
@@ -442,7 +445,7 @@ export const SubjectsPage: React.FC = () => {
             </div>
 
             {/* AI Subject Intelligence */}
-            <div className="border-t border-[#E8EDF3] pt-3 space-y-3">
+            <div className="border-t border-[var(--border-hairline)] pt-3 space-y-3">
               <button
                 type="button"
                 onClick={() => handleRunIntelligence(selectedStat.subject.id)}
@@ -463,11 +466,11 @@ export const SubjectsPage: React.FC = () => {
                     <Bot className="h-3.5 w-3.5" />
                     <span>AI Subject Assessment</span>
                   </div>
-                  <p className="text-[#172033]">{aiIntelBySubject[selectedStat.subject.id].assessment}</p>
+                  <p className="text-[var(--text-primary)]">{aiIntelBySubject[selectedStat.subject.id].assessment}</p>
                   {aiIntelBySubject[selectedStat.subject.id].chapterPriorities.length > 0 && (
                     <div>
-                      <p className="font-semibold text-[#172033]">Priority Chapters:</p>
-                      <ul className="list-disc pl-4 text-[#475569]">
+                      <p className="font-semibold text-[var(--text-primary)]">Priority Chapters:</p>
+                      <ul className="list-disc pl-4 text-[var(--text-secondary)]">
                         {aiIntelBySubject[selectedStat.subject.id].chapterPriorities.map((cp, i) => (
                           <li key={i}>{cp}</li>
                         ))}
@@ -476,8 +479,8 @@ export const SubjectsPage: React.FC = () => {
                   )}
                   {aiIntelBySubject[selectedStat.subject.id].studyTips.length > 0 && (
                     <div>
-                      <p className="font-semibold text-[#172033]">Actionable Study Tips:</p>
-                      <ul className="list-disc pl-4 text-[#475569]">
+                      <p className="font-semibold text-[var(--text-primary)]">Actionable Study Tips:</p>
+                      <ul className="list-disc pl-4 text-[var(--text-secondary)]">
                         {aiIntelBySubject[selectedStat.subject.id].studyTips.map((tip, i) => (
                           <li key={i}>{tip}</li>
                         ))}
@@ -485,7 +488,7 @@ export const SubjectsPage: React.FC = () => {
                     </div>
                   )}
                   {aiIntelBySubject[selectedStat.subject.id].missingDataNote && (
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       Note: {aiIntelBySubject[selectedStat.subject.id].missingDataNote}
                     </p>
                   )}
@@ -499,7 +502,7 @@ export const SubjectsPage: React.FC = () => {
       {/* Time-Wise Subject Learning Tracker */}
       {selectedStat && selectedTimeBreakdown && (
         <section className="ss-card rounded-2xl p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDF3] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex items-center gap-2.5">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
@@ -508,10 +511,10 @@ export const SubjectsPage: React.FC = () => {
                 <Clock className="h-4.5 w-4.5" />
               </span>
               <div>
-                <h3 className="font-display text-base font-bold text-[#172033]">
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                   Time-Wise Learning Tracker — {selectedStat.subject.name}
                 </h3>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[var(--text-muted)]">
                   Real learning time separated across Study, Practice, Formal Tests, and Daily Quizzes
                 </p>
               </div>
@@ -527,33 +530,33 @@ export const SubjectsPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <div className="rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-3">
-              <p className="text-[11px] font-medium text-[#64748B]">Total Combined</p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">Total Combined</p>
+              <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                 {formatMinutes(selectedTimeBreakdown.totalMinutes)}
               </p>
             </div>
-            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3">
-              <p className="text-[11px] font-medium text-[#3B82F6]">Study Time</p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+              <p className="text-[11px] font-medium text-[var(--accent-primary)]">Study Time</p>
+              <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                 {formatMinutes(selectedTimeBreakdown.studyMinutes)}
               </p>
             </div>
-            <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3">
-              <p className="text-[11px] font-medium text-[#10B981]">Practice Time</p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+              <p className="text-[11px] font-medium text-[var(--color-success)]">Practice Time</p>
+              <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                 {formatMinutes(selectedTimeBreakdown.practiceMinutes)}
               </p>
             </div>
-            <div className="rounded-xl border border-purple-100 bg-purple-50/40 p-3">
-              <p className="text-[11px] font-medium text-[#8B5CF6]">Test Time</p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+              <p className="text-[11px] font-medium text-[var(--color-purple)]">Test Time</p>
+              <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                 {formatMinutes(selectedTimeBreakdown.testMinutes)}
               </p>
             </div>
-            <div className="rounded-xl border border-cyan-100 bg-cyan-50/40 p-3">
-              <p className="text-[11px] font-medium text-[#06B6D4]">Daily Quiz Time</p>
-              <p className="mt-1 font-mono text-lg font-bold text-[#172033]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3">
+              <p className="text-[11px] font-medium text-[var(--color-cyan)]">Daily Quiz Time</p>
+              <p className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
                 {formatMinutes(selectedTimeBreakdown.quizMinutes)}
               </p>
             </div>
@@ -561,15 +564,15 @@ export const SubjectsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Chapter-wise time distribution */}
-            <div className="lg:col-span-5 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-4 space-y-3">
+            <div className="lg:col-span-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#172033]">Chapter-Wise Time Breakdown</h4>
-                <span className="text-[11px] text-[#64748B]">
+                <h4 className="text-xs font-bold text-[var(--text-primary)]">Chapter-Wise Time Breakdown</h4>
+                <span className="text-[11px] text-[var(--text-muted)]">
                   {selectedTimeBreakdown.chapters.length} topic(s)
                 </span>
               </div>
               {selectedTimeBreakdown.chapters.length === 0 ? (
-                <p className="text-xs text-[#64748B] py-4">
+                <p className="text-xs text-[var(--text-muted)] py-4">
                   No chapter sessions logged for {selectedStat.subject.name} yet.
                 </p>
               ) : (
@@ -580,12 +583,12 @@ export const SubjectsPage: React.FC = () => {
                     return (
                       <div key={ch.chapter} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-[#172033] truncate pr-2">{ch.chapter}</span>
-                          <span className="font-mono font-semibold text-[#475569] shrink-0">
+                          <span className="font-medium text-[var(--text-primary)] truncate pr-2">{ch.chapter}</span>
+                          <span className="font-mono font-semibold text-[var(--text-secondary)] shrink-0">
                             {formatMinutes(ch.minutes)} · {formatDateShort(ch.lastDate)}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-white border border-[#E8EDF3] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden">
                           <div
                             className="h-full rounded-full"
                             style={{
@@ -602,17 +605,17 @@ export const SubjectsPage: React.FC = () => {
             </div>
 
             {/* Subject Learning Timeline */}
-            <div className="lg:col-span-7 rounded-xl border border-[#E8EDF3] bg-white p-4 space-y-3">
+            <div className="lg:col-span-7 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#172033]">Subject Learning Timeline</h4>
-                <span className="text-[11px] text-[#64748B]">
+                <h4 className="text-xs font-bold text-[var(--text-primary)]">Subject Learning Timeline</h4>
+                <span className="text-[11px] text-[var(--text-muted)]">
                   {selectedTimeline.length} recorded event{selectedTimeline.length === 1 ? '' : 's'}
                 </span>
               </div>
               {selectedTimeline.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E8EDF3] bg-[#F8FAFC] py-8 text-center">
-                  <p className="text-xs font-medium text-[#172033]">No timeline records yet</p>
-                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-elevated)] py-8 text-center">
+                  <p className="text-xs font-medium text-[var(--text-primary)]">No timeline records yet</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
                     Log study sessions, complete tests, or play a daily quiz for {selectedStat.subject.name}.
                   </p>
                 </div>
@@ -621,11 +624,11 @@ export const SubjectsPage: React.FC = () => {
                   {selectedTimeline.slice(0, 25).map((item) => {
                     const badgeStyle =
                       item.category === 'study'
-                        ? 'bg-blue-50 text-[#3B82F6]'
+                        ? 'bg-[var(--accent-soft)] text-[#3B82F6]'
                         : item.category === 'practice'
                         ? 'bg-emerald-50 text-[#10B981]'
                         : item.category === 'test'
-                        ? 'bg-purple-50 text-[#8B5CF6]'
+                        ? 'bg-[var(--accent-soft)] text-[#8B5CF6]'
                         : 'bg-cyan-50 text-[#06B6D4]';
                     const badgeLabel =
                       item.category === 'study'
@@ -638,25 +641,25 @@ export const SubjectsPage: React.FC = () => {
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeStyle}`}>
                               {badgeLabel}
                             </span>
-                            <span className="font-semibold text-[#172033] truncate">{item.topic}</span>
+                            <span className="font-semibold text-[var(--text-primary)] truncate">{item.topic}</span>
                             {item.chapter && item.chapter !== item.topic && (
-                              <span className="text-[11px] text-[#64748B]">({item.chapter})</span>
+                              <span className="text-[11px] text-[var(--text-muted)]">({item.chapter})</span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[11px] text-[#64748B]">
+                          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
                             {formatDateShort(item.date)}
                             {item.startTime && item.endTime ? ` · ${item.startTime}–${item.endTime}` : ''}
                             {item.confidence ? ` · Confidence ${item.confidence}/5` : ''}
                           </p>
                         </div>
-                        <span className="font-mono font-bold text-[#172033] shrink-0">
+                        <span className="font-mono font-bold text-[var(--text-primary)] shrink-0">
                           {formatMinutes(item.minutes)}
                         </span>
                       </div>
