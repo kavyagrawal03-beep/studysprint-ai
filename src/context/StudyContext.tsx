@@ -25,6 +25,7 @@ import {
   StudyPlanRecord,
   StudySprintBackup,
   SubjectItem,
+  ThemeColorId,
   ThemeMode,
   TimetableSlot,
   TopicMasteryState,
@@ -34,7 +35,6 @@ import {
 import { addDays, getTodayStr, parseLocalDate } from '../utils/date';
 import { sanitizeCsvCell, sanitizeRichHtml } from '../utils/htmlSanitizer';
 import {
-  clearGuestSession,
   clearOnboardingDraftRaw,
   clearWorkspaceStorage,
   DEFAULT_AVATAR_CONFIG,
@@ -44,21 +44,30 @@ import {
   ensureActiveGuestSession,
   generateId,
   getActiveGuestSessionId,
+  getInitialCustomThemeHex,
   getInitialSidebarCollapsed,
   getInitialTheme,
+  getInitialThemeColor,
+  getInitialWelcomeDismissed,
   getOrCreateGuestId,
-  isGuestOnboardingCompleteInSession,
   loadWorkspaceFromStorage,
   markGuestOnboardingCompleteInSession,
   PersistedWorkspaceState,
+  saveCustomThemeHex,
   saveSidebarCollapsed,
+  saveThemeColorPreference,
   saveThemePreference,
   saveWelcomeDismissed,
   saveWorkspaceToStorage,
-  startNewGuestSession,
   validateBackupPayload,
 } from '../utils/storage';
-import { getPathForSection, normalizePathname, resolveRouteFromPath } from '../utils/routing';
+import {
+  applyThemeToDocument,
+  computeThemePalette,
+  ComputedThemePalette,
+  normalizeHex,
+} from '../utils/themeEngine';
+import { getPathForSection, isLegacyAuthPath, normalizePathname, resolveRouteFromPath } from '../utils/routing';
 import {
   computeBadges,
   computeMonthlyMinutes,
@@ -76,13 +85,6 @@ import {
 } from '../utils/analytics';
 import { SAMPLE_EXAMS, SAMPLE_WORKSHEETS } from '../data/learningData';
 import { AIStatusResponse, analyzePerformanceWithAI, fetchAIStatus } from '../services/aiClient';
-import {
-  AuthUser,
-  hasFirebaseConfig,
-  initAuthListener,
-  signInWithGoogle,
-  signOutGoogle,
-} from '../services/authClient';
 
 export interface ToastMessage {
   id: string;
@@ -119,6 +121,11 @@ interface StudyContextValue {
   clearNotFound: () => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
+  themeColor: ThemeColorId;
+  setThemeColor: (colorId: ThemeColorId) => void;
+  customThemeHex: string;
+  setCustomThemeHex: (hex: string) => void;
+  themePalette: ComputedThemePalette;
   activeSection: NavSection;
   setActiveSection: (section: NavSection) => void;
   sidebarCollapsed: boolean;
@@ -126,17 +133,14 @@ interface StudyContextValue {
   globalSearch: string;
   setGlobalSearch: (v: string) => void;
 
-  // Authentication & Session-Scoped Onboarding
-  authUser: AuthUser | null;
-  authLoading: boolean;
-  firebaseAuthAvailable: boolean;
+  // Direct Workspace & Showcase Navigation (No Login Required)
   guestSessionId: string | null;
   welcomeOpen: boolean;
+  authView: 'welcome' | 'showcase';
   setWelcomeOpen: (v: boolean) => void;
+  openShowcase: () => void;
+  backToWelcome: () => void;
   continueAsGuest: () => void;
-  signInGoogle: () => Promise<boolean>;
-  logoutAccount: () => Promise<void>;
-  endGuestSession: () => void;
 
   // Browser Fullscreen API
   isFullscreen: boolean;
@@ -258,7 +262,11 @@ interface StudyContextValue {
   chatConversations: ChatConversation[];
   createChatConversation: (subjectFocus?: string) => ChatConversation;
   appendChatMessages: (convId: string, messages: Omit<ChatMessage, 'id' | 'createdAt'>[], titleOverride?: string) => void;
-  replaceLastAssistantMessage: (convId: string, content: string) => void;
+  replaceLastAssistantMessage: (convId: string, content: string, meta?: Partial<Omit<ChatMessage, 'id' | 'role' | 'content'>>) => void;
+  renameChatConversation: (convId: string, title: string) => void;
+  updateChatConversationMeta: (convId: string, patch: Partial<Pick<ChatConversation, 'subjectFocus' | 'mode' | 'model' | 'title'>>) => void;
+  updateChatMessage: (convId: string, messageId: string, patch: Partial<ChatMessage>) => void;
+  truncateChatFromMessage: (convId: string, messageId: string) => ChatMessage[];
   clearChatConversation: (convId: string) => void;
   deleteChatConversation: (convId: string) => void;
 
@@ -322,6 +330,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [guestId] = useState<string>(getOrCreateGuestId);
 
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const [themeColor, setThemeColorState] = useState<ThemeColorId>(getInitialThemeColor);
+  const [customThemeHex, setCustomThemeHexState] = useState<string>(getInitialCustomThemeHex);
+  const themePalette = useMemo(
+    () => computeThemePalette(theme, themeColor, customThemeHex),
+    [theme, themeColor, customThemeHex]
+  );
   const [activeSection, setActiveSectionState] = useState<NavSection>(
     initialRoute.kind === 'app' ? initialRoute.section : 'dashboard'
   );
@@ -331,17 +345,26 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(getInitialSidebarCollapsed);
   const [globalSearch, setGlobalSearch] = useState('');
 
-  // Auth & Fullscreen state — New visitors and new sessions see Welcome; active sessions resume cleanly
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(() => !hasFirebaseConfig());
-  const [authLoading, setAuthLoading] = useState(false);
+  // Direct local access — no login required; "/" shows Welcome until entered once, deep routes open immediately
+  const [authReady] = useState<boolean>(true);
   const [guestSessionId, setGuestSessionId] = useState<string | null>(() => getActiveGuestSessionId());
   const [welcomeOpen, setWelcomeOpenState] = useState<boolean>(() => {
-    if (initialRoute.kind === 'welcome') return true;
-    if (initialRoute.kind === 'onboarding') return false;
-    if (isGuestOnboardingCompleteInSession()) return false;
-    return true;
+    if (initialRoute.kind === 'welcome' || initialRoute.kind === 'showcase') {
+      return true;
+    }
+    if (initialRoute.kind === 'onboarding' || initialRoute.kind === 'not_found') {
+      return false;
+    }
+    if (typeof window !== 'undefined') {
+      const p = normalizePathname(window.location.pathname);
+      if (isLegacyAuthPath(p)) return false;
+      if (p !== '/') return false;
+    }
+    return !getInitialWelcomeDismissed();
   });
+  const [authView, setAuthView] = useState<'welcome' | 'showcase'>(() =>
+    initialRoute.kind === 'showcase' ? 'showcase' : 'welcome'
+  );
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
@@ -349,7 +372,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [aiStatus, setAiStatus] = useState<AIStatusResponse>({
     configured: false,
     defaultModel: 'gemini-4-hydrogen',
-    availableModels: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+    availableModels: ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite'],
     message: 'Checking AI service...',
   });
   const [aiPerformanceAnalysis, setAiPerformanceAnalysis] = useState<AIPerformanceAnalysis | null>(null);
@@ -392,9 +415,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const lastSubmitRef = useRef<{ signature: string; time: number } | null>(null);
   const loadedScopeRef = useRef<string | null>(null);
-  const explicitAuthEntryRef = useRef<boolean>(false);
 
-  const activeScope = authUser?.uid || 'guest';
+  const activeScope = 'guest';
 
   const setOnboardingOpen = useCallback((v: boolean) => {
     setOnboardingOpenState(v);
@@ -424,6 +446,9 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setWelcomeOpen = useCallback(
     (open: boolean) => {
       setWelcomeOpenState(open);
+      if (open) {
+        setAuthView('welcome');
+      }
       if (typeof window !== 'undefined') {
         if (open) {
           if (normalizePathname(window.location.pathname) !== '/welcome') {
@@ -432,9 +457,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         } else {
           setNotFoundPath(null);
           const targetPath = getPathForSection(activeSection);
+          const cur = normalizePathname(window.location.pathname);
           if (
-            normalizePathname(window.location.pathname) === '/welcome' ||
-            normalizePathname(window.location.pathname) === '/login'
+            cur === '/welcome' ||
+            isLegacyAuthPath(cur) ||
+            cur === '/showcase' ||
+            cur === '/sculpture'
           ) {
             window.history.pushState({ section: activeSection }, '', targetPath);
           }
@@ -443,6 +471,32 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     [activeSection]
   );
+
+  const openShowcase = useCallback(() => {
+    setNotFoundPath(null);
+    setOnboardingOpenState(false);
+    setAuthView('showcase');
+    setWelcomeOpenState(true);
+    if (typeof window !== 'undefined') {
+      if (normalizePathname(window.location.pathname) !== '/showcase') {
+        window.history.pushState({ showcase: true }, '', '/showcase');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const backToWelcome = useCallback(() => {
+    setNotFoundPath(null);
+    setOnboardingOpenState(false);
+    setAuthView('welcome');
+    setWelcomeOpenState(true);
+    if (typeof window !== 'undefined') {
+      if (normalizePathname(window.location.pathname) !== '/welcome') {
+        window.history.pushState({ welcome: true }, '', '/welcome');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
 
   const clearNotFound = useCallback(() => {
     setActiveSection('dashboard');
@@ -456,6 +510,12 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (resolved.kind === 'welcome') {
         setNotFoundPath(null);
         setOnboardingOpenState(false);
+        setAuthView('welcome');
+        setWelcomeOpenState(true);
+      } else if (resolved.kind === 'showcase') {
+        setNotFoundPath(null);
+        setOnboardingOpenState(false);
+        setAuthView('showcase');
         setWelcomeOpenState(true);
       } else if (resolved.kind === 'onboarding') {
         setNotFoundPath(null);
@@ -497,99 +557,25 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setInitNonce((n) => n + 1);
   }, []);
 
-  // Firebase Auth Listener with safety timeout so offline browsers never hang
+  // Normalize legacy auth URLs cleanly to /dashboard without redirecting to any login screen
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setAuthReady(true);
-    }, 1500);
-
-    const unsubscribe = initAuthListener((user) => {
-      window.clearTimeout(timeoutId);
-      setAuthUser(user);
-      setAuthReady(true);
-      if (user) {
-        saveWelcomeDismissed(true);
-      }
-    });
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      unsubscribe();
-    };
+    if (typeof window === 'undefined') return;
+    if (isLegacyAuthPath(window.location.pathname)) {
+      saveWelcomeDismissed(true);
+      window.history.replaceState({ section: 'dashboard' }, '', '/dashboard');
+    }
   }, []);
 
   const continueAsGuest = useCallback(() => {
     saveWelcomeDismissed(true);
-    if (isGuestOnboardingCompleteInSession()) {
-      const activeId = ensureActiveGuestSession();
-      setGuestSessionId(activeId);
-      setWelcomeOpenState(false);
-      setOnboardingOpenState(false);
-      setActiveSection('dashboard');
-      pushToast('info', 'Continuing your active guest session — data stays saved locally in this browser.');
-      return;
-    }
-
-    const newSess = startNewGuestSession();
-    setGuestSessionId(newSess);
+    const activeId = ensureActiveGuestSession();
+    setGuestSessionId(activeId);
+    setOnboardingOpenState(false);
+    setAuthView('welcome');
     setWelcomeOpenState(false);
-    setOnboardingMode('onboarding');
-    setOnboardingOpenState(true);
-    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
-      window.history.pushState({ onboarding: true }, '', '/onboarding');
-    }
-    pushToast('info', 'Set up your profile for this guest session. Existing local study records are preserved.');
-  }, [pushToast, setActiveSection]);
-
-  const signInGoogle = useCallback(async () => {
-    setAuthLoading(true);
-    explicitAuthEntryRef.current = true;
-    try {
-      const user = await signInWithGoogle();
-      setAuthUser(user);
-      saveWelcomeDismissed(true);
-      setWelcomeOpenState(false);
-      pushToast('success', `Signed in as ${user.displayName}`);
-      return true;
-    } catch (err) {
-      explicitAuthEntryRef.current = false;
-      pushToast('error', err instanceof Error ? err.message : 'Google sign-in failed');
-      return false;
-    } finally {
-      setAuthLoading(false);
-    }
-  }, [pushToast]);
-
-  const logoutAccount = useCallback(async () => {
-    const wasGoogle = Boolean(authUser);
-    await signOutGoogle();
-    explicitAuthEntryRef.current = false;
-    clearGuestSession();
-    setGuestSessionId(null);
-    setAuthUser(null);
-    setOnboardingOpenState(false);
-    setWelcomeOpenState(true);
-    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/welcome') {
-      window.history.pushState({ welcome: true }, '', '/welcome');
-    }
-    pushToast(
-      'info',
-      wasGoogle
-        ? 'Signed out safely. Your saved account and local guest records remain intact on this device.'
-        : 'Guest session ended. Start a new guest session anytime — your local study records are preserved.'
-    );
-  }, [authUser, pushToast]);
-
-  const endGuestSession = useCallback(() => {
-    clearGuestSession();
-    setGuestSessionId(null);
-    setOnboardingOpenState(false);
-    setWelcomeOpenState(true);
-    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/welcome') {
-      window.history.pushState({ welcome: true }, '', '/welcome');
-    }
-    pushToast('info', 'Guest session ended. Your local study history remains safely saved in this browser.');
-  }, [pushToast]);
+    setNotFoundPath(null);
+    setActiveSection('dashboard');
+  }, [setActiveSection]);
 
   // Browser Fullscreen API Listener + Shortcut (Shift+F)
   const toggleFullscreen = useCallback(async () => {
@@ -648,17 +634,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [refreshAIStatus]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove('dark', 'amoled', 'light');
-    root.classList.add(theme);
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute(
-        'content',
-        theme === 'amoled' ? '#000000' : theme === 'light' ? '#F5F5F3' : '#050505'
-      );
-    }
-  }, [theme]);
+    applyThemeToDocument(theme, themeColor, customThemeHex);
+  }, [theme, themeColor, customThemeHex]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -670,6 +647,19 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
     saveThemePreference(next);
+  }, []);
+
+  const setThemeColor = useCallback((next: ThemeColorId) => {
+    setThemeColorState(next);
+    saveThemeColorPreference(next);
+  }, []);
+
+  const setCustomThemeHex = useCallback((hex: string) => {
+    const normalized = normalizeHex(hex);
+    setCustomThemeHexState(normalized);
+    saveCustomThemeHex(normalized);
+    setThemeColorState('custom');
+    saveThemeColorPreference('custom');
   }, []);
 
   const setSidebarCollapsed = useCallback((v: boolean) => {
@@ -692,12 +682,9 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const loadedProfile: StudentProfile = {
             ...DEFAULT_PROFILE,
             ...saved.profile,
-            name:
-              authUser && (!saved.profile?.name || saved.profile.name === 'Student')
-                ? authUser.displayName || saved.profile?.name || 'Student'
-                : saved.profile?.name || DEFAULT_PROFILE.name,
-            email: authUser?.email || saved.profile?.email || '',
-            authProvider: authUser ? 'google' : 'guest',
+            name: saved.profile?.name || DEFAULT_PROFILE.name,
+            email: saved.profile?.email || '',
+            authProvider: 'guest',
             avatarConfig: {
               ...DEFAULT_AVATAR_CONFIG,
               ...(saved.profile?.avatarConfig || {}),
@@ -726,50 +713,30 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDismissedAlerts(saved.dismissedAlerts || []);
 
           // Route decision based on auth identity + onboarding completion
-          const shouldStayOnWelcome = initialRoute.kind === 'welcome' && !explicitAuthEntryRef.current;
-          if (authUser) {
-            explicitAuthEntryRef.current = false;
-            if (!shouldStayOnWelcome) {
-              if (loadedProfile.onboardingCompleted) {
-                setWelcomeOpenState(false);
-                setOnboardingOpenState(false);
-                if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) === '/onboarding') {
-                  window.history.replaceState({ section: 'dashboard' }, '', '/');
-                }
-              } else {
-                setWelcomeOpenState(false);
-                setOnboardingMode('onboarding');
-                setOnboardingOpenState(true);
-                if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
-                  window.history.replaceState({ onboarding: true }, '', '/onboarding');
-                }
-              }
-            }
+          if (initialRoute.kind === 'onboarding') {
+            const activeId = ensureActiveGuestSession();
+            setGuestSessionId(activeId);
+            setWelcomeOpenState(false);
+            setOnboardingMode('onboarding');
+            setOnboardingOpenState(true);
+          } else if (initialRoute.kind === 'welcome' || initialRoute.kind === 'showcase') {
+            setOnboardingOpenState(false);
+            setWelcomeOpenState(true);
           } else {
-            // Guest scope: per-session onboarding rule (never overwrite saved study logs/subjects)
-            const doneInSession = isGuestOnboardingCompleteInSession();
-            if (initialRoute.kind === 'onboarding') {
-              const activeId = ensureActiveGuestSession();
-              setGuestSessionId(activeId);
-              setWelcomeOpenState(false);
-              setOnboardingMode('onboarding');
-              setOnboardingOpenState(true);
-            } else if (doneInSession && initialRoute.kind !== 'welcome') {
-              setWelcomeOpenState(false);
-              setOnboardingOpenState(false);
-            } else {
-              // New guest session or /welcome route: show welcome screen cleanly
-              setOnboardingOpenState(false);
-              setWelcomeOpenState(true);
-            }
+            const activeId = ensureActiveGuestSession();
+            setGuestSessionId(activeId);
+            setOnboardingOpenState(false);
+            const pathNow = typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/';
+            const shouldShowRootWelcome = pathNow === '/' && !getInitialWelcomeDismissed();
+            setWelcomeOpenState(shouldShowRootWelcome);
           }
         } else {
-          // Initialize clean scoped workspace without deleting other scopes
+          // Initialize clean local workspace without touching any existing records
           const freshProfile: StudentProfile = {
             ...DEFAULT_PROFILE,
-            name: authUser?.displayName || DEFAULT_PROFILE.name,
-            email: authUser?.email || '',
-            authProvider: authUser ? 'google' : 'guest',
+            name: DEFAULT_PROFILE.name,
+            email: '',
+            authProvider: 'guest',
           };
           setProfile(freshProfile);
           setSubjects(DEFAULT_SUBJECTS);
@@ -793,26 +760,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setChatConversations([]);
           setDismissedAlerts([]);
 
-          if (authUser) {
-            explicitAuthEntryRef.current = false;
+          const activeId = ensureActiveGuestSession();
+          setGuestSessionId(activeId);
+          if (initialRoute.kind === 'onboarding') {
             setWelcomeOpenState(false);
             setOnboardingMode('onboarding');
             setOnboardingOpenState(true);
-            if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== '/onboarding') {
-              window.history.replaceState({ onboarding: true }, '', '/onboarding');
-            }
-          } else if (initialRoute.kind === 'onboarding') {
-            const activeId = ensureActiveGuestSession();
-            setGuestSessionId(activeId);
-            setWelcomeOpenState(false);
-            setOnboardingMode('onboarding');
-            setOnboardingOpenState(true);
-          } else if (isGuestOnboardingCompleteInSession() && initialRoute.kind !== 'welcome') {
-            setWelcomeOpenState(false);
-            setOnboardingOpenState(false);
-          } else {
+          } else if (initialRoute.kind === 'welcome' || initialRoute.kind === 'showcase') {
             setOnboardingOpenState(false);
             setWelcomeOpenState(true);
+          } else {
+            setOnboardingOpenState(false);
+            const pathNow = typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/';
+            const shouldShowRootWelcome = pathNow === '/' && !getInitialWelcomeDismissed();
+            setWelcomeOpenState(shouldShowRootWelcome);
           }
         }
         loadedScopeRef.current = activeScope;
@@ -828,7 +789,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       active = false;
     };
-  }, [authReady, activeScope, authUser?.uid, authUser?.displayName, authUser?.email, initNonce, initialRoute.kind]);
+  }, [authReady, activeScope, initNonce, initialRoute.kind]);
 
   useEffect(() => {
     if (!hydrated || loadedScopeRef.current !== activeScope) return;
@@ -1693,20 +1654,69 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
-  const replaceLastAssistantMessage = useCallback((convId: string, content: string) => {
-    const now = Date.now();
+  const replaceLastAssistantMessage = useCallback(
+    (convId: string, content: string, meta?: Partial<Omit<ChatMessage, 'id' | 'role' | 'content'>>) => {
+      const now = Date.now();
+      setChatConversations((prev) =>
+        prev.map((c) => {
+          if (c.id !== convId) return c;
+          const idx = [...c.messages].reverse().findIndex((m) => m.role === 'assistant');
+          if (idx === -1) return c;
+          const realIdx = c.messages.length - 1 - idx;
+          const updated = [...c.messages];
+          updated[realIdx] = { ...updated[realIdx], ...meta, content, createdAt: now };
+          return { ...c, messages: updated, updatedAt: now };
+        })
+      );
+    },
+    []
+  );
+
+  const renameChatConversation = useCallback((convId: string, title: string) => {
+    const clean = title.trim().slice(0, 80);
+    if (!clean) return;
     setChatConversations((prev) =>
-      prev.map((c) => {
-        if (c.id !== convId) return c;
-        const idx = [...c.messages].reverse().findIndex((m) => m.role === 'assistant');
-        if (idx === -1) return c;
-        const realIdx = c.messages.length - 1 - idx;
-        const updated = [...c.messages];
-        updated[realIdx] = { ...updated[realIdx], content, createdAt: now };
-        return { ...c, messages: updated, updatedAt: now };
-      })
+      prev.map((c) => (c.id === convId ? { ...c, title: clean, updatedAt: Date.now() } : c))
     );
   }, []);
+
+  const updateChatConversationMeta = useCallback(
+    (convId: string, patch: Partial<Pick<ChatConversation, 'subjectFocus' | 'mode' | 'model' | 'title'>>) => {
+      setChatConversations((prev) =>
+        prev.map((c) => (c.id === convId ? { ...c, ...patch, updatedAt: Date.now() } : c))
+      );
+    },
+    []
+  );
+
+  const updateChatMessage = useCallback((convId: string, messageId: string, patch: Partial<ChatMessage>) => {
+    setChatConversations((prev) =>
+      prev.map((c) =>
+        c.id === convId
+          ? {
+              ...c,
+              updatedAt: Date.now(),
+              messages: c.messages.map((m) => (m.id === messageId ? { ...m, ...patch } : m)),
+            }
+          : c
+      )
+    );
+  }, []);
+
+  const truncateChatFromMessage = useCallback(
+    (convId: string, messageId: string): ChatMessage[] => {
+      const conv = chatConversations.find((c) => c.id === convId);
+      if (!conv) return [];
+      const idx = conv.messages.findIndex((m) => m.id === messageId);
+      if (idx === -1) return conv.messages;
+      const kept = conv.messages.slice(0, idx);
+      setChatConversations((prev) =>
+        prev.map((c) => (c.id === convId ? { ...c, messages: kept, updatedAt: Date.now() } : c))
+      );
+      return kept;
+    },
+    [chatConversations]
+  );
 
   const clearChatConversation = useCallback((convId: string) => {
     setChatConversations((prev) =>
@@ -2167,7 +2177,6 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await clearWorkspaceStorage(activeScope);
     setProfile({
       ...DEFAULT_PROFILE,
-      name: authUser?.displayName || DEFAULT_PROFILE.name,
     });
     setSubjects(DEFAULT_SUBJECTS);
     setStudyLogs([]);
@@ -2192,7 +2201,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setDismissedAlerts([]);
     setAiPerformanceAnalysis(null);
     pushToast('info', 'Application data reset to clean initial state');
-  }, [activeScope, authUser?.displayName, pushToast]);
+  }, [activeScope, pushToast]);
 
   const completeOnboarding = useCallback(
     (profilePatch: Partial<StudentProfile>) => {
@@ -2200,23 +2209,21 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setProfile((prev) => ({
         ...prev,
         ...profilePatch,
-        email: authUser?.email || profilePatch.email || prev.email || '',
-        authProvider: authUser ? 'google' : 'guest',
+        email: profilePatch.email || prev.email || '',
+        authProvider: 'guest',
         onboardingCompleted: true,
         onboardingCompletedAt: completedAt,
         onboardingLastStep: 5,
       }));
       clearOnboardingDraftRaw(activeScope, guestSessionId);
-      if (!authUser) {
-        markGuestOnboardingCompleteInSession();
-      }
+      markGuestOnboardingCompleteInSession();
       saveWelcomeDismissed(true);
       setWelcomeOpenState(false);
       setOnboardingOpenState(false);
       setActiveSection('dashboard');
       pushToast('success', 'Learning profile saved — welcome to your personalized Dashboard!');
     },
-    [activeScope, authUser, guestSessionId, pushToast, setActiveSection]
+    [activeScope, guestSessionId, pushToast, setActiveSection]
   );
 
   const value: StudyContextValue = {
@@ -2231,22 +2238,24 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     clearNotFound,
     theme,
     setTheme,
+    themeColor,
+    setThemeColor,
+    customThemeHex,
+    setCustomThemeHex,
+    themePalette,
     activeSection,
     setActiveSection,
     sidebarCollapsed,
     setSidebarCollapsed,
     globalSearch,
     setGlobalSearch,
-    authUser,
-    authLoading,
-    firebaseAuthAvailable: hasFirebaseConfig(),
     guestSessionId,
     welcomeOpen,
+    authView,
     setWelcomeOpen,
+    openShowcase,
+    backToWelcome,
     continueAsGuest,
-    signInGoogle,
-    logoutAccount,
-    endGuestSession,
     isFullscreen,
     toggleFullscreen,
     aiStatus,
@@ -2342,6 +2351,10 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     createChatConversation,
     appendChatMessages,
     replaceLastAssistantMessage,
+    renameChatConversation,
+    updateChatConversationMeta,
+    updateChatMessage,
+    truncateChatFromMessage,
     clearChatConversation,
     deleteChatConversation,
     todayMinutes,

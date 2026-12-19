@@ -1,4 +1,14 @@
 export type ThemeMode = 'dark' | 'amoled' | 'light';
+export type ThemeColorId =
+  | 'mono'
+  | 'blue'
+  | 'emerald'
+  | 'violet'
+  | 'rose'
+  | 'amber'
+  | 'cyan'
+  | 'slate'
+  | 'custom';
 
 export type NavSection =
   | 'dashboard'
@@ -125,7 +135,7 @@ export interface StudentProfile {
   name: string;
   preferredName?: string;
   email?: string;
-  authProvider?: 'google' | 'guest';
+  authProvider?: 'google' | 'email' | 'guest';
   age?: number;
   studentClass: '6' | '7' | '8' | '9' | '10' | '11' | '12';
   board: string;
@@ -137,6 +147,8 @@ export interface StudentProfile {
   gradingScale?: GradeBand[];
   avatarId: string;
   avatarConfig?: AvatarConfig;
+  avatarDataUrl?: string;
+  bio?: string;
   academicGoals: string;
   targetExaminations: string;
   careerAspirations: string;
@@ -183,7 +195,7 @@ export interface StudentProfile {
   quietHoursEnd?: string;
   defaultRevisionIntervals: number[];
   aiEnabled: boolean;
-  aiModel: 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
+  aiModel: 'gemini-4-hydrogen' | 'gemini-helium' | 'gemini-3.5-flash-lite';
   aiProfileAnalysis?: AIOnboardingAnalysis;
 }
 
@@ -579,17 +591,35 @@ export interface DsaProgressRecord {
   updatedAt: number;
 }
 
+export type AssistantIntelligenceMode = 'foundational' | 'standard' | 'advanced';
+
+export interface ChatAttachmentMeta {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   createdAt: number;
+  modelUsed?: string;
+  mode?: AssistantIntelligenceMode;
+  latencyMs?: number;
+  compactedCount?: number;
+  status?: 'complete' | 'stopped' | 'error';
+  errorMessage?: string;
+  attachments?: ChatAttachmentMeta[];
 }
 
 export interface ChatConversation {
   id: string;
   title: string;
   subjectFocus: string;
+  mode?: AssistantIntelligenceMode;
+  model?: 'gemini-4-hydrogen' | 'gemini-helium' | 'gemini-3.5-flash-lite';
   messages: ChatMessage[];
   updatedAt: number;
   createdAt: number;

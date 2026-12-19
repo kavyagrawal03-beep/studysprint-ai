@@ -33,14 +33,14 @@ export const ChartContainer: React.FC<ChartContainerProps> = ({
   className = '',
 }) => (
   <div
-    className={`ss-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-visible ${className}`}
+    className={`ss-card ss-glow-edge rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-visible ${className}`}
   >
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)]">
+        <h3 className="font-editorial text-[17px] sm:text-[19px] font-medium leading-snug text-[var(--text-primary)]">
           {title}
         </h3>
-        {subtitle && <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-xs text-[var(--text-muted)]">{subtitle}</p>}
       </div>
       {(actions || legend) && (
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -189,7 +189,7 @@ export const PremiumLineChart: React.FC<PremiumLineChartProps> = ({
   min = 1,
   max = 5,
   unit = '/5',
-  color = '#8B7CFF',
+  color = 'var(--accent-primary)',
   showArea = false,
   emptyMessage = 'Log sessions to view trend line.',
   emptyWhenAllZero,
@@ -473,7 +473,7 @@ export const PremiumBarChart: React.FC<PremiumBarChartProps> = ({
       >
         <defs>
           {data.map((d, idx) => {
-            const c = d.color || '#8B7CFF';
+            const c = d.color || 'var(--accent-primary)';
             return (
               <linearGradient
                 key={`bgrad-${idx}`}
@@ -483,8 +483,8 @@ export const PremiumBarChart: React.FC<PremiumBarChartProps> = ({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={c} stopOpacity={1} />
-                <stop offset="100%" stopColor={c} stopOpacity={0.62} />
+                <stop offset="0%" stopColor={c} stopOpacity={0.98} />
+                <stop offset="100%" stopColor={c} stopOpacity={0.42} />
               </linearGradient>
             );
           })}
@@ -698,14 +698,15 @@ export const PremiumProgressRing: React.FC<{
 }> = ({
   percentage,
   size = 126,
-  strokeWidth = 10,
+  strokeWidth = 9,
   label,
   subLabel,
-  colorStart = '#8B7CFF',
-  colorEnd = '#42C8FF',
+  colorStart = 'var(--accent-primary)',
+  colorEnd = 'var(--accent-secondary)',
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const gradId = useId().replace(/:/g, '');
+  const glowId = useId().replace(/:/g, '');
   const clamped = Math.max(0, Math.min(100, percentage));
   const r = (size - strokeWidth) / 2;
   const circ = 2 * Math.PI * r;
@@ -713,19 +714,26 @@ export const PremiumProgressRing: React.FC<{
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`Progress ${clamped}%`}>
+      <svg width={size} height={size} className="-rotate-90 overflow-visible" role="img" aria-label={`Progress ${clamped}%`}>
         <defs>
           <linearGradient id={`ring-${gradId}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor={colorStart} />
             <stop offset="100%" stopColor={colorEnd} />
           </linearGradient>
+          <filter id={`ring-glow-${glowId}`} x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--bg-elevated)"
+          stroke="var(--border-hairline)"
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -737,6 +745,7 @@ export const PremiumProgressRing: React.FC<{
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circ}
+          filter={clamped > 0 ? `url(#ring-glow-${glowId})` : undefined}
           initial={prefersReducedMotion ? false : { strokeDashoffset: circ }}
           animate={{ strokeDashoffset: offset }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.65, ease: [0.16, 1, 0.3, 1] }}
@@ -758,12 +767,19 @@ export const ActivityHeatmapSVG: React.FC<{
   const [hovered, setHovered] = useState<number | null>(null);
   const maxMin = Math.max(...days.map((d) => d.minutes), 60);
 
+  const levelPct = (intensity: number) => {
+    if (intensity === 1) return 22;
+    if (intensity === 2) return 44;
+    if (intensity === 3) return 70;
+    return 94;
+  };
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((d, idx) => {
           const intensity = d.minutes === 0 ? 0 : Math.min(4, Math.ceil((d.minutes / maxMin) * 4));
-          const opacity = intensity === 0 ? 0.08 : 0.22 + intensity * 0.19;
+          const pct = levelPct(intensity);
           return (
             <button
               key={d.date}
@@ -774,10 +790,16 @@ export const ActivityHeatmapSVG: React.FC<{
               onBlur={() => setHovered(null)}
               onClick={() => setHovered((prev) => (prev === idx ? null : idx))}
               title={`${formatDateShort(d.date)}: ${d.minutes} mins`}
-              className="aspect-square rounded-lg border border-[var(--border-hairline)] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+              className="aspect-square rounded-lg border transition-all duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
               style={{
                 backgroundColor:
-                  intensity === 0 ? 'var(--bg-elevated)' : `rgba(139, 124, 255, ${opacity})`,
+                  intensity === 0
+                    ? 'var(--bg-elevated)'
+                    : `color-mix(in srgb, var(--accent-primary) ${pct}%, transparent)`,
+                borderColor:
+                  intensity >= 3 ? 'var(--border-luminous)' : 'var(--border-hairline)',
+                boxShadow:
+                  intensity === 4 ? '0 0 12px -3px var(--glow-color)' : undefined,
               }}
               aria-label={`${d.date}: ${d.minutes} minutes`}
             />
@@ -792,11 +814,16 @@ export const ActivityHeatmapSVG: React.FC<{
         </span>
         <div className="flex items-center gap-1">
           <span>Less</span>
-          {[0.1, 0.35, 0.55, 0.75, 0.95].map((op, i) => (
+          {[0, 22, 44, 70, 94].map((pct, i) => (
             <span
               key={i}
               className="h-2.5 w-2.5 rounded-sm border border-[var(--border-hairline)]"
-              style={{ backgroundColor: i === 0 ? 'var(--bg-elevated)' : `rgba(139, 124, 255, ${op})` }}
+              style={{
+                backgroundColor:
+                  pct === 0
+                    ? 'var(--bg-elevated)'
+                    : `color-mix(in srgb, var(--accent-primary) ${pct}%, transparent)`,
+              }}
             />
           ))}
           <span>More</span>

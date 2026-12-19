@@ -228,7 +228,7 @@ export const FocusCenterPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setRunning((r) => !r)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-contrast)]"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{running ? 'Pause' : secondsLeft < totalModeSeconds ? 'Resume' : 'Start Focus'}</span>

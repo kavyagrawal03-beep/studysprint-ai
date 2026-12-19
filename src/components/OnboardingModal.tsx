@@ -11,7 +11,6 @@ import {
   Edit3,
   Globe,
   Loader2,
-  LogOut,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -152,10 +151,8 @@ export const OnboardingModal: React.FC = () => {
     onboardingMode,
     setOnboardingOpen,
     completeOnboarding,
-    authUser,
     guestSessionId,
-    logoutAccount,
-    endGuestSession,
+    backToWelcome,
     profile,
     updateProfile,
     subjects,
@@ -167,7 +164,7 @@ export const OnboardingModal: React.FC = () => {
   } = useStudy();
 
   const prefersReducedMotion = useReducedMotion();
-  const scope = authUser?.uid || 'guest';
+  const scope = 'guest';
 
   const [step, setStep] = useState<number>(0);
   const [name, setName] = useState('');
@@ -259,11 +256,11 @@ export const OnboardingModal: React.FC = () => {
     setStep(resumeStep);
     setName(
       draft?.name ??
-        (profile.name && profile.name !== 'Student' ? profile.name : authUser?.displayName || '')
+        (profile.name && profile.name !== 'Student' ? profile.name : '')
     );
     setPreferredName(
       draft?.preferredName ??
-        (profile.preferredName || (authUser?.displayName ? authUser.displayName.split(' ')[0] : ''))
+        (profile.preferredName || '')
     );
     setAge(draft?.age ?? (profile.age ? String(profile.age) : ''));
     setStudentClass(draft?.studentClass ?? profile.studentClass);
@@ -334,7 +331,7 @@ export const OnboardingModal: React.FC = () => {
     setAiProposal(null);
     setAiError(null);
     setInitializedForOpen(key);
-  }, [onboardingOpen, onboardingMode, scope, guestSessionId, initializedForOpen, authUser, profile, subjects]);
+  }, [onboardingOpen, onboardingMode, scope, guestSessionId, initializedForOpen, profile, subjects]);
 
   // Auto-save draft while completing onboarding
   useEffect(() => {
@@ -546,9 +543,6 @@ export const OnboardingModal: React.FC = () => {
   const goToStep = (nextIdx: number) => {
     setStepError(null);
     setStep(nextIdx);
-    if (authUser && onboardingMode === 'onboarding') {
-      updateProfile({ onboardingLastStep: nextIdx });
-    }
   };
 
   const handleNext = () => {
@@ -728,16 +722,12 @@ export const OnboardingModal: React.FC = () => {
     }, prefersReducedMotion ? 120 : 620);
   };
 
-  const handleExitToWelcome = async () => {
+  const handleExitToWelcome = () => {
     if (onboardingMode === 'edit') {
       setOnboardingOpen(false);
       return;
     }
-    if (authUser) {
-      await logoutAccount();
-    } else {
-      endGuestSession();
-    }
+    backToWelcome();
   };
 
   const CurrentIcon = STEP_META[step].icon;
@@ -802,9 +792,7 @@ export const OnboardingModal: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-zinc-500">
-                  {authUser
-                    ? `Google Account · ${authUser.email || authUser.displayName}`
-                    : 'Guest Session · Browser-local data'}
+                  Local Profile · Saved in your browser
                 </p>
               </div>
             </div>
@@ -814,17 +802,8 @@ export const OnboardingModal: React.FC = () => {
               onClick={handleExitToWelcome}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950 px-3.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-white/35 hover:text-white"
             >
-              {onboardingMode === 'edit' ? (
-                <>
-                  <X className="h-3.5 w-3.5" />
-                  <span>Close</span>
-                </>
-              ) : (
-                <>
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>{authUser ? 'Switch Account' : 'Back to Welcome'}</span>
-                </>
-              )}
+              <X className="h-3.5 w-3.5" />
+              <span>{onboardingMode === 'edit' ? 'Close' : 'Back to Welcome'}</span>
             </button>
           </div>
 
@@ -838,7 +817,7 @@ export const OnboardingModal: React.FC = () => {
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-white transition-all duration-300"
+                className="ss-bright-active h-full rounded-full transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -855,12 +834,12 @@ export const OnboardingModal: React.FC = () => {
                     disabled={!clickable}
                     aria-current={isActive ? 'step' : undefined}
                     onClick={() => clickable && goToStep(idx)}
-                    className={`flex items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                    className={`flex items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 text-[11px] font-medium transition-all ${
                       isActive
-                        ? 'border-white bg-white text-black'
+                        ? 'ss-bright-active'
                         : isDone
-                          ? 'border-white/25 bg-zinc-900 text-zinc-200 hover:border-white/45'
-                          : 'border-white/8 bg-transparent text-zinc-500 cursor-not-allowed'
+                          ? 'border-white/30 bg-zinc-900 text-zinc-100 hover:border-white/60'
+                          : 'border-white/12 bg-transparent text-zinc-500 cursor-not-allowed'
                     }`}
                   >
                     {isDone ? (
@@ -947,13 +926,6 @@ export const OnboardingModal: React.FC = () => {
                     {/* STEP 1: Personal Identity */}
                     {step === 0 && (
                       <div className="space-y-5">
-                        {authUser?.email && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/12 bg-black px-4 py-3 text-xs">
-                            <span className="text-zinc-400">Signed in Google Email</span>
-                            <span className="font-mono text-zinc-100">{authUser.email}</span>
-                          </div>
-                        )}
-
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <label className="space-y-1.5 text-xs">
                             <span className="font-medium text-zinc-300">
@@ -1020,10 +992,10 @@ export const OnboardingModal: React.FC = () => {
                                 key={cls}
                                 type="button"
                                 onClick={() => setStudentClass(cls)}
-                                className={`rounded-xl border py-2.5 text-xs font-semibold transition-colors ${
+                                className={`rounded-xl border py-2.5 text-xs font-semibold transition-all ${
                                   studentClass === cls
-                                    ? 'border-white bg-white text-black'
-                                    : 'border-white/14 bg-black text-zinc-300 hover:border-white/35 hover:text-white'
+                                    ? 'ss-choice-btn-active scale-[1.03]'
+                                    : 'border-white/20 bg-zinc-950 text-zinc-200 hover:border-white/55 hover:text-white'
                                 }`}
                               >
                                 Class {cls}
@@ -1113,10 +1085,10 @@ export const OnboardingModal: React.FC = () => {
                                   key={subName}
                                   type="button"
                                   onClick={() => toggleSubject(subName)}
-                                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                                     selected
-                                      ? 'border-white bg-white text-black'
-                                      : 'border-white/14 bg-black text-zinc-400 hover:border-white/35 hover:text-white'
+                                      ? 'ss-choice-btn-active scale-[1.03]'
+                                      : 'border-white/20 bg-zinc-950 text-zinc-300 hover:border-white/55 hover:text-white'
                                   }`}
                                 >
                                   {selected && <Check className="h-3 w-3" />}
@@ -1213,10 +1185,10 @@ export const OnboardingModal: React.FC = () => {
                                       key={sub}
                                       type="button"
                                       onClick={() => toggleInList(strongSubjects, setStrongSubjects, sub)}
-                                      className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all ${
                                         active
-                                          ? 'border-white bg-white text-black'
-                                          : 'border-white/12 text-zinc-400 hover:border-white/35 hover:text-white'
+                                          ? 'ss-choice-btn-active scale-[1.03]'
+                                          : 'border-white/20 text-zinc-300 hover:border-white/55 hover:text-white'
                                       }`}
                                     >
                                       {sub}
@@ -1236,10 +1208,10 @@ export const OnboardingModal: React.FC = () => {
                                       key={sub}
                                       type="button"
                                       onClick={() => toggleInList(weakSubjects, setWeakSubjects, sub)}
-                                      className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all ${
                                         active
-                                          ? 'border-white bg-white text-black'
-                                          : 'border-white/12 text-zinc-400 hover:border-white/35 hover:text-white'
+                                          ? 'ss-choice-btn-active scale-[1.03]'
+                                          : 'border-white/20 text-zinc-300 hover:border-white/55 hover:text-white'
                                       }`}
                                     >
                                       {sub}
@@ -1487,10 +1459,10 @@ export const OnboardingModal: React.FC = () => {
                                 key={preset}
                                 type="button"
                                 onClick={() => setPreferredStudyTimings(preset)}
-                                className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                                className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${
                                   preferredStudyTimings === preset
-                                    ? 'border-white bg-white text-black'
-                                    : 'border-white/14 bg-black text-zinc-400 hover:border-white/35 hover:text-white'
+                                    ? 'ss-choice-btn-active scale-[1.03]'
+                                    : 'border-white/20 bg-zinc-950 text-zinc-300 hover:border-white/55 hover:text-white'
                                 }`}
                               >
                                 {preset}
@@ -1616,10 +1588,10 @@ export const OnboardingModal: React.FC = () => {
                                 key={lang}
                                 type="button"
                                 onClick={() => setLanguage(lang)}
-                                className={`rounded-xl border py-3 text-xs font-semibold transition-colors ${
+                                className={`rounded-xl border py-3 text-xs font-semibold transition-all ${
                                   language === lang
-                                    ? 'border-white bg-white text-black'
-                                    : 'border-white/14 bg-black text-zinc-300 hover:border-white/35 hover:text-white'
+                                    ? 'ss-choice-btn-active scale-[1.03]'
+                                    : 'border-white/20 bg-zinc-950 text-zinc-200 hover:border-white/55 hover:text-white'
                                 }`}
                               >
                                 {lang}
@@ -1638,14 +1610,14 @@ export const OnboardingModal: React.FC = () => {
                                   key={style.id}
                                   type="button"
                                   onClick={() => setPreferredExplanationStyle(style.id)}
-                                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
+                                  className={`rounded-2xl border p-3.5 text-left transition-all ${
                                     active
-                                      ? 'border-white bg-white text-black'
-                                      : 'border-white/12 bg-black text-zinc-300 hover:border-white/35 hover:text-white'
+                                      ? 'ss-choice-btn-active scale-[1.02]'
+                                      : 'border-white/20 bg-zinc-950 text-zinc-200 hover:border-white/55 hover:text-white'
                                   }`}
                                 >
-                                  <p className="text-xs font-semibold">{style.label}</p>
-                                  <p className={`mt-1 text-[11px] ${active ? 'text-zinc-700' : 'text-zinc-500'}`}>
+                                  <p className="text-xs font-bold">{style.label}</p>
+                                  <p className={`mt-1 text-[11px] ${active ? 'opacity-90' : 'text-zinc-400'}`}>
                                     {style.desc}
                                   </p>
                                 </button>
@@ -1672,10 +1644,10 @@ export const OnboardingModal: React.FC = () => {
                                         : [...prev, fmt.id]
                                     );
                                   }}
-                                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                                     active
-                                      ? 'border-white bg-white text-black'
-                                      : 'border-white/14 bg-black text-zinc-400 hover:border-white/35 hover:text-white'
+                                      ? 'ss-choice-btn-active scale-[1.03]'
+                                      : 'border-white/20 bg-zinc-950 text-zinc-300 hover:border-white/55 hover:text-white'
                                   }`}
                                 >
                                   {active && <Check className="h-3 w-3" />}
@@ -1707,10 +1679,10 @@ export const OnboardingModal: React.FC = () => {
                                   key={ch}
                                   type="button"
                                   onClick={() => toggleInList(studyChallenges, setStudyChallenges, ch)}
-                                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all ${
                                     active
-                                      ? 'border-white bg-white text-black'
-                                      : 'border-white/12 bg-black text-zinc-400 hover:border-white/35 hover:text-white'
+                                      ? 'ss-choice-btn-active scale-[1.03]'
+                                      : 'border-white/20 bg-zinc-950 text-zinc-300 hover:border-white/55 hover:text-white'
                                   }`}
                                 >
                                   {ch}
@@ -1776,9 +1748,6 @@ export const OnboardingModal: React.FC = () => {
                               {age ? ` · Age ${age}` : ''}
                             </p>
                             {school && <p className="text-zinc-500">{school}</p>}
-                            {authUser?.email && (
-                              <p className="font-mono text-[11px] text-zinc-500">{authUser.email}</p>
-                            )}
                           </div>
 
                           <div className="rounded-2xl border border-white/12 bg-black p-4 space-y-2">
@@ -1853,15 +1822,7 @@ export const OnboardingModal: React.FC = () => {
                         <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-black/70 p-4 text-xs text-zinc-400">
                           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-white" />
                           <p className="leading-relaxed">
-                            {authUser ? (
-                              <>
-                                <strong className="text-white">Account Profile Scope:</strong> Your profile and onboarding completion are saved under your signed-in Google account ID in this browser so you won’t be asked to repeat setup here. Cloud cross-device sync is not enabled yet.
-                              </>
-                            ) : (
-                              <>
-                                <strong className="text-white">Guest Session Notice:</strong> Guest data is stored locally in this browser and will not automatically transfer across devices. Your existing local study history is preserved, and each new guest session starts with this quick setup.
-                              </>
-                            )}
+                            <strong className="text-white">Local Storage Notice:</strong> All profile preferences and study history are stored locally in your browser via IndexedDB and localStorage. No login or account is required, and you can export JSON backups anytime from Settings.
                           </p>
                         </div>
 
@@ -1926,7 +1887,7 @@ export const OnboardingModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-black transition-all hover:bg-zinc-200"
+                      className="ss-bright-active inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.1em] transition-all hover:opacity-90"
                     >
                       <span>Continue</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1937,7 +1898,7 @@ export const OnboardingModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleSaveProfile(false)}
-                          className="rounded-full border border-white/20 px-4 py-2.5 text-xs font-semibold text-zinc-200 hover:border-white hover:text-white"
+                          className="rounded-full border border-white/25 px-4 py-2.5 text-xs font-semibold text-zinc-100 hover:border-white hover:text-white"
                         >
                           Save Profile Only
                         </button>
@@ -1945,7 +1906,7 @@ export const OnboardingModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSaveProfile(Boolean(aiProposal))}
-                        className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-black transition-all hover:bg-zinc-200"
+                        className="ss-bright-active inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-bold uppercase tracking-[0.1em] transition-all hover:opacity-90"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>

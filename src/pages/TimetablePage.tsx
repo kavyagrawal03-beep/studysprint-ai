@@ -230,7 +230,7 @@ export const TimetablePage: React.FC = () => {
             <button
               type="button"
               onClick={handleGenerateProposal}
-              className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
             >
               Preview Balanced Schedule
             </button>
@@ -352,7 +352,7 @@ export const TimetablePage: React.FC = () => {
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-white"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{editingSlot ? 'Update Slot' : 'Add to Timetable'}</span>

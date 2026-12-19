@@ -129,7 +129,7 @@ export const WorksheetCenterPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setMode('create')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Create Worksheet</span>
@@ -177,7 +177,7 @@ export const WorksheetCenterPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => startWorksheet(ws)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-contrast)]"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Attempt</span>
@@ -315,7 +315,7 @@ export const WorksheetCenterPage: React.FC = () => {
 
           <button
             type="submit"
-            className="rounded-lg bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-white"
+            className="rounded-lg bg-[var(--accent-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             Save Worksheet
           </button>

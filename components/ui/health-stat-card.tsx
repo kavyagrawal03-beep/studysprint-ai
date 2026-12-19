@@ -124,7 +124,7 @@ export const StudyStatCard: React.FC<StudyStatCardProps> = ({
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-xs font-semibold text-[var(--text-muted)]">{title}</span>
+            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{title}</span>
             {tooltip && (
               <div className="relative inline-flex">
                 <button
@@ -173,7 +173,7 @@ export const StudyStatCard: React.FC<StudyStatCardProps> = ({
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-mono text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)] truncate">
+              <span className="font-mono text-[24px] font-semibold tracking-tight tabular-nums text-[var(--text-primary)] truncate">
                 {value}
               </span>
               {unit && (

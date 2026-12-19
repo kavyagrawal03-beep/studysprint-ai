@@ -38,6 +38,7 @@ export interface OrbitHeroProps {
   onSecondaryClick?: () => void;
   onAppClick?: () => void;
   primaryDisabled?: boolean;
+  showGoogleIcon?: boolean;
   heroImage?: string;
   deskTileImage?: string;
   lightTileImage?: string;
@@ -275,6 +276,7 @@ export function OrbitHero({
   onSecondaryClick,
   onAppClick,
   primaryDisabled = false,
+  showGoogleIcon = false,
   heroImage,
   deskTileImage,
   lightTileImage,
@@ -474,13 +476,21 @@ export function OrbitHero({
 
         <div className="abs cta-row">
           <button type="button" className="btn go" disabled={primaryDisabled} onClick={onPrimaryClick}>
+            {showGoogleIcon && (
+              <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16, flexShrink: 0 }}>
+                <path fill="#fff" d="M21.35 11.1h-9.18v2.73h5.51c-.24 1.27-.96 2.34-2.05 3.06v2.54h3.31c1.94-1.78 3.06-4.4 3.06-7.52 0-.6-.05-1.19-.15-1.81z" opacity=".95" />
+                <path fill="#fff" d="M12.17 22c2.77 0 5.1-.92 6.8-2.49l-3.31-2.54c-.92.62-2.1.99-3.49.99-2.68 0-4.96-1.81-5.77-4.24H2.98v2.62A10.22 10.22 0 0 0 12.17 22z" opacity=".82" />
+                <path fill="#fff" d="M6.4 13.72a6.12 6.12 0 0 1 0-3.9V7.2H2.98a10.22 10.22 0 0 0 0 9.14l3.42-2.62z" opacity=".7" />
+                <path fill="#fff" d="M12.17 5.98c1.51 0 2.86.52 3.93 1.54l2.94-2.94C17.26 2.92 14.94 2 12.17 2A10.22 10.22 0 0 0 2.98 7.2L6.4 9.82c.81-2.43 3.09-3.84 5.77-3.84z" opacity=".88" />
+              </svg>
+            )}
             <span>{primaryCta}</span>
-            <Arrow d="M1.5 6h9M7 2.5L10.5 6 7 9.5" />
+            <Arrow d="M3 9L9 3M4 3h5v5" />
           </button>
           <button type="button" className="btn watch" onClick={onSecondaryClick}>
             <i>
-              <svg viewBox="0 0 8 8" aria-hidden="true">
-                <path d="M1 .6v6.8L7 4z" fill="#fff" />
+              <svg viewBox="0 0 16 16" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ width: 10, height: 10, marginLeft: 0 }}>
+                <path d="M8 3.2v9.6M4.2 9l3.8 3.8L11.8 9" />
               </svg>
             </i>
             <span>{secondaryCta}</span>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Award, Bot, Download, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
+import RotatingEarth from '@/components/ui/wireframe-dotted-globe';
 import {
   ChartContainer,
   PremiumAreaChart,
@@ -28,6 +29,8 @@ import { useTranslation } from '../i18n/translations';
 
 export const AnalyticsPage: React.FC = () => {
   const {
+    theme,
+    themePalette,
     profile,
     subjects,
     studyLogs,
@@ -199,7 +202,7 @@ export const AnalyticsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>{t.common.printPdf}</span>
@@ -389,6 +392,50 @@ export const AnalyticsPage: React.FC = () => {
                 </div>
               </div>
             </ChartContainer>
+
+            <div className="lg:col-span-2">
+              <ChartContainer
+                title="Interactive Study Globe"
+                subtitle="Explore your learning footprint in monochrome wireframe · Drag to rotate, scroll to zoom"
+                actions={
+                  <span className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+                    {studyLogs.length} session{studyLogs.length === 1 ? '' : 's'} · {totalHoursAll.toFixed(1)}h
+                  </span>
+                }
+              >
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
+                  <div className="lg:col-span-8">
+                    <RotatingEarth
+                      width={720}
+                      height={360}
+                      mode={theme}
+                      accentColor={themePalette.accentHex}
+                      surfaceColor={themePalette.canvasHex}
+                    />
+                  </div>
+                  <div className="lg:col-span-4 space-y-3">
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                      <p className="text-[11px] text-[var(--text-muted)]">Total Tracked Hours</p>
+                      <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                        {totalHoursAll.toFixed(1)}h
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                      <p className="text-[11px] text-[var(--text-muted)]">Active Study Streak</p>
+                      <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                        {studyStreak} day{studyStreak === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                      <p className="text-[11px] text-[var(--text-muted)]">Revision Streak &amp; Level</p>
+                      <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                        {revisionStreak}d · Lv.{studentLevel}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </ChartContainer>
+            </div>
           </div>
 
           {/* Subject Performance Table */}
@@ -463,7 +510,7 @@ export const AnalyticsPage: React.FC = () => {
                 type="button"
                 onClick={runAIPerformanceAnalysis}
                 disabled={aiPerformanceLoading || !profile.aiEnabled || !aiStatus.configured}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:opacity-50"
               >
                 {aiPerformanceLoading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

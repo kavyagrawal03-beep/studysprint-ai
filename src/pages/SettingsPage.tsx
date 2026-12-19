@@ -3,11 +3,10 @@ import {
   AlertTriangle,
   Bell,
   Bot,
+  Check,
   CheckCircle2,
   Database,
   Download,
-  LogIn,
-  LogOut,
   Palette,
   RefreshCw,
   Smartphone,
@@ -21,7 +20,8 @@ import { useStudy } from '../context/StudyContext';
 import { DEFAULT_GRADING_SCALE } from '../utils/storage';
 import { StudentAvatar } from '../components/AvatarCreator';
 import { AppLanguage, useTranslation } from '../i18n/translations';
-import { ThemeMode } from '../types/studysprint';
+import { ThemeColorId, ThemeMode } from '../types/studysprint';
+import { THEME_COLOR_PRESETS } from '../utils/themeEngine';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -30,13 +30,14 @@ interface BeforeInstallPromptEvent extends Event {
 
 export const SettingsPage: React.FC = () => {
   const {
-    authUser,
     guestId,
     theme,
     setTheme,
-    firebaseAuthAvailable,
-    signInGoogle,
-    logoutAccount,
+    themeColor,
+    setThemeColor,
+    customThemeHex,
+    setCustomThemeHex,
+    themePalette,
     profile,
     updateProfile,
     setActiveSection,
@@ -202,65 +203,160 @@ export const SettingsPage: React.FC = () => {
               {t.settings.appearanceTitle}
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              {t.settings.appearanceSubtitle}
+              Default is pure White with crisp Black &amp; White styling. Choose Black, Pure Black, or any color below to recolor the entire app.
             </p>
           </div>
-          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-secondary)]">
-            {t.themes[theme]}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+            <span
+              className="h-2.5 w-2.5 rounded-full border border-[var(--border-strong)]"
+              style={{ backgroundColor: themePalette.accentHex }}
+            />
+            <span>
+              {t.themes[theme]} ·{' '}
+              {themeColor === 'custom'
+                ? customThemeHex
+                : THEME_COLOR_PRESETS.find((p) => p.id === themeColor)?.label || 'StudySprint Blue'}
+            </span>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              {
-                id: 'dark' as ThemeMode,
-                label: t.themes.dark,
-                swatch: '#050505',
-                accent: '#BFC2C5',
-                desc: 'Obsidian monochrome contrast for focused study sessions',
-              },
-              {
-                id: 'amoled' as ThemeMode,
-                label: t.themes.amoled,
-                swatch: '#000000',
-                accent: '#FFFFFF',
-                desc: 'Pure #000000 OLED black with crisp silver accents',
-              },
-              {
-                id: 'light' as ThemeMode,
-                label: t.themes.light,
-                swatch: '#F5F5F3',
-                accent: '#101010',
-                desc: 'Porcelain paper canvas for daytime reading & printing',
-              },
-            ]
-          ).map((item) => {
-            const active = theme === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTheme(item.id)}
-                className={`rounded-2xl border p-4 text-left transition-all ${
-                  active
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/10 ring-1 ring-[var(--accent-primary)]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-bold text-[var(--text-primary)]">
-                    {item.label}
-                  </span>
+        {/* Base Polarity: Crisp Light (Default), Slate Dark, Pure Black */}
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Base Mode
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(
+              [
+                {
+                  id: 'light' as ThemeMode,
+                  label: 'Light (Default)',
+                  swatch: '#F4F6F9',
+                  accent: '#285A9B',
+                  desc: 'Clean white & soft-grey surfaces with StudySprint blue accents',
+                },
+                {
+                  id: 'dark' as ThemeMode,
+                  label: 'Slate Dark',
+                  swatch: '#0E131B',
+                  accent: '#5B92DC',
+                  desc: 'Calm low-glare slate surfaces for focused evening study',
+                },
+                {
+                  id: 'amoled' as ThemeMode,
+                  label: 'AMOLED Black',
+                  swatch: '#000000',
+                  accent: '#5B92DC',
+                  desc: 'True #000000 OLED black with crisp accessible contrast',
+                },
+              ]
+            ).map((item) => {
+              const active = theme === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTheme(item.id)}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    active
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent-primary)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-sm font-bold text-[var(--text-primary)]">
+                      {item.label}
+                    </span>
+                    <span
+                      className="h-5 w-5 rounded-full border border-[var(--border-strong)] shrink-0"
+                      style={{ background: `linear-gradient(135deg, ${item.swatch} 55%, ${item.accent} 55%)` }}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{item.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Full-App Color Theme Picker */}
+        <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-[var(--text-primary)]">
+                Full-App Color Theme
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                When you choose Black &amp; White or any color, the entire app — canvas, cards, navigation, borders, buttons, and highlights — shifts to that color only.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTheme('light');
+                setThemeColor('mono');
+              }}
+              className="ss-btn-secondary rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+            >
+              Reset to Default White
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+            {THEME_COLOR_PRESETS.map((preset) => {
+              const active = themeColor === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setThemeColor(preset.id as ThemeColorId)}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-all ${
+                    active
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-md ring-2 ring-[var(--accent-border)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
                   <span
-                    className="h-5 w-5 rounded-full border border-[var(--border-strong)] shrink-0"
-                    style={{ background: `linear-gradient(135deg, ${item.swatch} 55%, ${item.accent} 55%)` }}
-                  />
-                </div>
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{item.desc}</p>
-              </button>
-            );
-          })}
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-black/20"
+                    style={{
+                      background:
+                        preset.id === 'mono'
+                          ? 'linear-gradient(135deg, #FFFFFF 50%, #09090B 50%)'
+                          : preset.swatch,
+                    }}
+                  >
+                    {active && (
+                      <Check
+                        className="h-2.5 w-2.5"
+                        style={{ color: preset.id === 'mono' ? '#FFFFFF' : '#FFFFFF' }}
+                      />
+                    )}
+                  </span>
+                  <span className="truncate">{preset.label}</span>
+                </button>
+              );
+            })}
+
+            {/* Custom Color Wheel Picker */}
+            <label
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                themeColor === 'custom'
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-md ring-2 ring-[var(--accent-border)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <input
+                type="color"
+                value={customThemeHex}
+                onChange={(e) => setCustomThemeHex(e.target.value)}
+                aria-label="Pick custom app theme color"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0"
+              />
+              <span className="truncate">
+                {themeColor === 'custom' ? customThemeHex : 'Custom Color'}
+              </span>
+            </label>
+          </div>
         </div>
 
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -286,7 +382,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => setLanguage(opt.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   lang === opt.id
-                    ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -363,18 +459,19 @@ export const SettingsPage: React.FC = () => {
             <select
               value={profile.aiModel}
               onChange={(e) =>
-                updateProfile({ aiModel: e.target.value as 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite' })
+                updateProfile({ aiModel: e.target.value as 'gemini-4-hydrogen' | 'gemini-helium' | 'gemini-3.5-flash-lite' })
               }
               className="ss-input w-full rounded-lg px-3 py-1.5 text-xs"
             >
               <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended reasoning)</option>
+              <option value="gemini-helium">gemini-helium (Adaptive multimodal reasoning)</option>
               <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast responses)</option>
             </select>
           </div>
         </div>
       </section>
 
-      {/* Guest Session & Optional Account */}
+      {/* Local Browser Workspace Info */}
       <section className="ss-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -383,53 +480,26 @@ export const SettingsPage: React.FC = () => {
             </span>
             <div>
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                Workspace Session &amp; Optional Account
+                Local Browser Storage
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Guest Mode is always ready automatically · Local device ID:{' '}
+                No account or sign-in required · Browser workspace ID:{' '}
                 <code className="font-mono text-[11px] text-[var(--text-primary)]">{guestId}</code>
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary)]">
-            {authUser ? 'Google Linked' : t.header.guestMode}
+          <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+            Saved Locally
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs">
-          <div>
-            <p className="font-semibold text-[var(--text-primary)]">
-              {authUser
-                ? `Signed in with Google (${authUser.email || authUser.displayName})`
-                : 'Guest Mode Active (No Login Required)'}
-            </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-              {authUser
-                ? 'Signed-in profiles store workspace data under an isolated account key in this browser. Returning to Guest Mode leaves both workspaces intact.'
-                : 'All study logs, notes, and schedules save locally without signing in. You may connect Google optionally.'}
-            </p>
-          </div>
-          {authUser ? (
-            <button
-              type="button"
-              onClick={logoutAccount}
-              className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#FF647C]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{t.header.signOut}</span>
-            </button>
-          ) : (
-            firebaseAuthAvailable && (
-              <button
-                type="button"
-                onClick={signInGoogle}
-                className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>{t.header.signInGoogle}</span>
-              </button>
-            )
-          )}
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 text-xs">
+          <p className="font-semibold text-[var(--text-primary)]">
+            Direct Access — Zero Login Required
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+            All study logs, notes, schedules, quizzes, and marksheets save directly in your browser via IndexedDB and localStorage. Use Export Backup below anytime to keep an extra JSON copy.
+          </p>
         </div>
       </section>
 
@@ -605,7 +675,7 @@ export const SettingsPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             Save Defaults
           </button>
@@ -669,7 +739,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white shrink-0"
+                className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shrink-0"
               >
                 Install
               </button>
@@ -689,7 +759,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={exportBackupJson}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export Full Backup (JSON)</span>

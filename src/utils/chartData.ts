@@ -177,7 +177,7 @@ export function buildWeeklyComparisonBars(params: {
       previousValue: Number((prevWeekMinutes / 60).toFixed(1)),
       comparisonText:
         deltaPct !== null ? `${deltaPct >= 0 ? '+' : ''}${deltaPct}% vs previous 7 days` : undefined,
-      color: '#8B7CFF',
+      color: 'var(--accent-primary)',
     },
   ];
 
@@ -270,9 +270,9 @@ export function buildCategoryBreakdownSlices(params: {
   const testMins = Math.round(testSec / 60);
 
   return [
-    { id: 'cat-study', label: 'Core Study', value: manualStudyMins, color: '#6366F1' },
-    { id: 'cat-practice', label: 'Practice & Problems', value: practiceMins, color: '#06B6D4' },
-    { id: 'cat-focus', label: 'Timed Focus', value: focusMins, color: '#8B5CF6' },
+    { id: 'cat-study', label: 'Core Study', value: manualStudyMins, color: 'var(--accent-primary)' },
+    { id: 'cat-practice', label: 'Practice & Problems', value: practiceMins, color: '#9CA3AF' },
+    { id: 'cat-focus', label: 'Timed Focus', value: focusMins, color: '#6B7280' },
     { id: 'cat-tests', label: 'Tests & Quizzes', value: testMins, color: '#10B981' },
   ].filter((s) => s.value > 0);
 }
@@ -311,7 +311,7 @@ export function buildRevisionProgressSummary(
       { label: 'Done Rounds', subLabel: 'Completed rounds', value: masteredOrDoneRounds, color: '#10B981' },
       { label: 'Due Today', subLabel: 'Topics due today', value: dueToday, color: '#F59E0B' },
       { label: 'Overdue', subLabel: 'Overdue topics', value: overdue, color: '#EF4444' },
-      { label: 'Upcoming', subLabel: 'Upcoming topics', value: upcoming, color: '#6366F1' },
+      { label: 'Upcoming', subLabel: 'Upcoming topics', value: upcoming, color: 'var(--accent-secondary)' },
     ],
   };
 }

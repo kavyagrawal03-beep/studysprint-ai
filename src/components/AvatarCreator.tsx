@@ -274,6 +274,7 @@ function darkenHex(hex: string, factor = 0.78): string {
 
 export interface StudentAvatarProps {
   config?: Partial<AvatarConfig> | null;
+  imageUrl?: string;
   name?: string;
   size?: number;
   className?: string;
@@ -282,6 +283,7 @@ export interface StudentAvatarProps {
 
 export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   config,
+  imageUrl,
   name = 'Student',
   size = 48,
   className = '',
@@ -290,6 +292,26 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   const rawUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `ss-avatar-clip-${rawUid}`;
   const c: AvatarConfig = { ...DEFAULT_AVATAR_CONFIG, ...(config || {}) };
+  if (imageUrl) {
+    const shapeClass =
+      c.frameShape === 'circle'
+        ? 'rounded-full'
+        : c.frameShape === 'hexagon' || c.frameShape === 'shield'
+          ? 'rounded-2xl'
+          : 'rounded-[22%]';
+    return (
+      <img
+        src={imageUrl}
+        alt={`${name} photo`}
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className={`shrink-0 select-none object-cover object-center ${shapeClass} ${
+          showFrameBorder ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)]' : ''
+        } ${className}`}
+      />
+    );
+  }
   const themeMeta = THEME_OPTIONS.find((t) => t.id === c.avatarTheme) || THEME_OPTIONS[0];
   const bg = c.bgColor || themeMeta.bgColor;
   const skinShadow = darkenHex(c.skinColor, 0.88);

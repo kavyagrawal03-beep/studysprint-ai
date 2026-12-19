@@ -2,12 +2,12 @@
   "id": "/",
   "name": "StudySprint — Make Every Minute Move You Forward.",
   "short_name": "StudySprint",
-  "description": "Make Every Minute Move You Forward. Distraction-conscious, offline-first study productivity, planning, notes, tests, and analytics.",
+  "description": "Make Every Minute Move You Forward. Clean, distraction-free, offline-first study productivity, planning, notes, tests, and analytics.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#050505",
-  "background_color": "#050505",
+  "theme_color": "#285A9B",
+  "background_color": "#F4F6F9",
   "icons": [
     {
       "src": "/icon.svg",

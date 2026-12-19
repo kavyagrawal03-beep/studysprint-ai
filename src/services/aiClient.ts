@@ -1,10 +1,63 @@
 import { AIOnboardingAnalysis, AIPerformanceAnalysis, PlannerSessionType, SubjectPriority } from '../types/studysprint';
 
+export interface AIModelCatalogItem {
+  id: string;
+  label: string;
+  tier: 'standard' | 'fast';
+  summary: string;
+  bestFor: string;
+  supportsThinkingLevels: ('minimal' | 'low' | 'medium' | 'high')[];
+  requiresPaidKey: boolean;
+}
+
 export interface AIStatusResponse {
   configured: boolean;
   defaultModel: string;
   availableModels: string[];
+  modelCatalog?: AIModelCatalogItem[];
+  paidTierNote?: string;
+  capabilities?: {
+    streaming: boolean;
+    multimodalImages: boolean;
+    multimodalPdf: boolean;
+    latexMath: boolean;
+    safeMathVerifier: boolean;
+    liveWebSearch: boolean;
+    codeExecutionSandbox: boolean;
+  };
   message: string;
+}
+
+export interface AssistantAttachmentPayload {
+  name: string;
+  mimeType: string;
+  data: string; // base64
+}
+
+export interface AssistantChatRequest {
+  messages: { role: 'user' | 'assistant'; content: string }[];
+  studentContext: Record<string, unknown>;
+  subjectFocus: string;
+  difficultyLevel?: 'foundational' | 'standard' | 'advanced';
+  model: string;
+  attachments?: AssistantAttachmentPayload[];
+}
+
+export interface StreamMetaEvent {
+  modelUsed: string;
+  fallbackFrom?: string;
+  mode: 'foundational' | 'standard' | 'advanced';
+  thinkingLevel: string;
+  compactedCount: number;
+  startedAt: number;
+}
+
+export interface StreamDoneEvent {
+  fullText: string;
+  modelUsed: string;
+  mode: 'foundational' | 'standard' | 'advanced';
+  compactedCount: number;
+  latencyMs: number;
 }
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
@@ -26,7 +79,7 @@ export async function fetchAIStatus(): Promise<AIStatusResponse> {
     return {
       configured: false,
       defaultModel: 'gemini-4-hydrogen',
-      availableModels: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+      availableModels: ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite'],
       message: 'Unable to reach StudySprint AI backend.',
     };
   }
@@ -45,14 +98,130 @@ export async function analyzeOnboardingWithAI(params: {
   return { ...data.result, generatedAt: Date.now() };
 }
 
-export async function sendAssistantChat(params: {
-  messages: { role: 'user' | 'assistant'; content: string }[];
-  studentContext: Record<string, unknown>;
-  subjectFocus: string;
-  difficultyLevel?: 'foundational' | 'standard' | 'advanced';
+export async function sendAssistantChat(params: AssistantChatRequest): Promise<{
+  reply: string;
   model: string;
-}): Promise<{ reply: string; model: string }> {
+  mode?: 'foundational' | 'standard' | 'advanced';
+  compactedCount?: number;
+  latencyMs?: number;
+}> {
   return postJson('/api/ai/chat', params);
+}
+
+export async function streamAssistantChat(
+  params: AssistantChatRequest,
+  callbacks: {
+    onMeta?: (meta: StreamMetaEvent) => void;
+    onDelta?: (deltaText: string) => void;
+    onDone?: (done: StreamDoneEvent) => void;
+  },
+  signal?: AbortSignal
+): Promise<StreamDoneEvent> {
+  const res = await fetch('/api/ai/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+    signal,
+  });
+
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => ({}));
+    throw new Error(errJson?.error || `Streaming AI request failed (${res.status})`);
+  }
+  if (!res.body) {
+    throw new Error('Streaming response body was unavailable.');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let accumulated = '';
+  let donePayload: StreamDoneEvent | null = null;
+  let metaModel = params.model;
+  let metaMode: 'foundational' | 'standard' | 'advanced' = params.difficultyLevel || 'standard';
+  let metaCompacted = 0;
+
+  const processBlock = (rawBlock: string) => {
+    const lines = rawBlock.split('\n');
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of lines) {
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    if (dataLines.length === 0) return;
+    const rawData = dataLines.join('\n');
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawData) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (eventName === 'meta') {
+      const m = parsed as unknown as StreamMetaEvent;
+      metaModel = m.modelUsed || metaModel;
+      metaMode = m.mode || metaMode;
+      metaCompacted = m.compactedCount || 0;
+      callbacks.onMeta?.(m);
+    } else if (eventName === 'delta') {
+      const t = typeof parsed.text === 'string' ? parsed.text : '';
+      if (t) {
+        accumulated += t;
+        callbacks.onDelta?.(t);
+      }
+    } else if (eventName === 'done') {
+      const d = parsed as unknown as StreamDoneEvent;
+      donePayload = {
+        fullText: d.fullText || accumulated,
+        modelUsed: d.modelUsed || metaModel,
+        mode: d.mode || metaMode,
+        compactedCount: d.compactedCount ?? metaCompacted,
+        latencyMs: d.latencyMs ?? 0,
+      };
+      callbacks.onDone?.(donePayload);
+    } else if (eventName === 'error') {
+      throw new Error(typeof parsed.message === 'string' ? parsed.message : 'Streaming AI error.');
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let sepIdx = buffer.indexOf('\n\n');
+    while (sepIdx !== -1) {
+      const block = buffer.slice(0, sepIdx).trim();
+      buffer = buffer.slice(sepIdx + 2);
+      if (block) processBlock(block);
+      sepIdx = buffer.indexOf('\n\n');
+    }
+  }
+
+  if (buffer.trim()) {
+    processBlock(buffer.trim());
+  }
+
+  return (
+    donePayload || {
+      fullText: accumulated,
+      modelUsed: metaModel,
+      mode: metaMode,
+      compactedCount: metaCompacted,
+      latencyMs: 0,
+    }
+  );
+}
+
+export async function evaluateSafeMath(expression: string): Promise<{
+  expression: string;
+  value: number;
+  formatted: string;
+}> {
+  return postJson('/api/ai/eval-math', { expression });
 }
 
 export interface AIPlannedTaskProposal {

@@ -7,6 +7,8 @@ import { StudyEntryModal } from './components/StudyEntryModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
 import { BrandMark } from './components/BrandMark';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { StudyFilesDrawer } from './components/StudyFilesDrawer';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
@@ -55,6 +57,7 @@ const StudySprintShell: React.FC = () => {
   } = useStudy();
   const { t } = useTranslation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [filesDrawerOpen, setFilesDrawerOpen] = useState(false);
 
   const renderPage = () => {
     if (notFoundPath) {
@@ -186,7 +189,7 @@ const StudySprintShell: React.FC = () => {
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <div className="text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center animate-pulse">
-            <BrandMark size={42} className="text-[var(--text-primary)]" />
+            <BrandMark size={44} variant="blue" />
           </div>
           <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
             Preparing your learning workspace...
@@ -229,10 +232,17 @@ const StudySprintShell: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
+      <Sidebar
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        onOpenFiles={() => setFilesDrawerOpen(true)}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col bg-[var(--bg-canvas)]">
-        <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <Header
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onOpenFiles={() => setFilesDrawerOpen(true)}
+        />
 
         {storageWarning && (
           <div className="no-print mx-auto mt-3 w-full max-w-[1440px] px-4 sm:px-6">
@@ -252,11 +262,18 @@ const StudySprintShell: React.FC = () => {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 bg-[var(--bg-canvas)]">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <Suspense
             fallback={
-              <div className="ss-card rounded-2xl p-8 text-center text-xs text-[var(--text-muted)]">
-                {t.common.loading}
+              <div className="space-y-6 animate-pulse" aria-busy="true" aria-label={t.common.loading}>
+                <div className="h-28 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+                  <div className="h-28 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+                </div>
+                <div className="h-64 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
               </div>
             }
           >
@@ -267,6 +284,7 @@ const StudySprintShell: React.FC = () => {
 
       <StudyEntryModal />
       <OnboardingModal />
+      <StudyFilesDrawer open={filesDrawerOpen} onClose={() => setFilesDrawerOpen(false)} />
 
       {/* Toast Stack */}
       {toasts.length > 0 && (
@@ -297,8 +315,10 @@ const StudySprintShell: React.FC = () => {
 
 export default function App() {
   return (
-    <StudyProvider>
-      <StudySprintShell />
-    </StudyProvider>
+    <ErrorBoundary>
+      <StudyProvider>
+        <StudySprintShell />
+      </StudyProvider>
+    </ErrorBoundary>
   );
 }

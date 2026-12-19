@@ -3,6 +3,20 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Edit3, Plus, Trash
 import { useStudy } from '../context/StudyContext';
 import { addDays, formatDateLong, formatDateShort, getTodayStr, toLocalDateString } from '../utils/date';
 import { NavSection, SubjectPriority } from '../types/studysprint';
+import { TearOffCalendar, type CalendarNotes } from '@/components/ui/tear-off-calendar';
+
+const PAD_NOTES_STORAGE_KEY = 'studysprint_calendar_pad_notes_v1';
+
+function loadPadNotes(): CalendarNotes {
+  try {
+    const raw = window.localStorage.getItem(PAD_NOTES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as CalendarNotes) : {};
+  } catch {
+    return {};
+  }
+}
 
 type EventKind = 'session' | 'task' | 'homework' | 'examPrep' | 'examMock' | 'revision';
 
@@ -26,6 +40,7 @@ interface CalendarEventItem {
 
 export const CalendarPage: React.FC = () => {
   const {
+    themePalette,
     dailySessions,
     addDailySession,
     updateDailySession,
@@ -51,8 +66,18 @@ export const CalendarPage: React.FC = () => {
   } = useStudy();
 
   const today = getTodayStr();
-  const [viewMode, setViewMode] = useState<'monthly' | 'weekly' | 'daily'>('monthly');
+  const [viewMode, setViewMode] = useState<'monthly' | 'weekly' | 'daily' | 'pad'>('monthly');
   const [selectedDate, setSelectedDate] = useState<string>(today);
+  const [padNotes, setPadNotes] = useState<CalendarNotes>(() => loadPadNotes());
+
+  const handlePadNotesChange = (next: CalendarNotes) => {
+    setPadNotes(next);
+    try {
+      window.localStorage.setItem(PAD_NOTES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota failures
+    }
+  };
 
   // Create / Edit modal state
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -372,16 +397,16 @@ export const CalendarPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 rounded-xl border border-[#E8EDF3] bg-[#F8FAFC] p-1">
-            {(['monthly', 'weekly', 'daily'] as const).map((m) => (
+            {(['monthly', 'weekly', 'daily', 'pad'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setViewMode(m)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize whitespace-nowrap ${
                   viewMode === m ? 'bg-white text-[#6366F1] shadow-xs' : 'text-[#64748B]'
                 }`}
               >
-                {m}
+                {m === 'pad' ? 'Tear-Off Pad' : m}
               </button>
             ))}
           </div>
@@ -403,6 +428,29 @@ export const CalendarPage: React.FC = () => {
         </div>
       </div>
 
+      {viewMode === 'pad' ? (
+        <div className="ss-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                Interactive Tear-Off Desk Pad
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Drag any sheet edge to tear to the next month. Click any date to zoom in and pin a sticky note saved locally in your browser.
+              </p>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
+              {Object.keys(padNotes).length} pinned note{Object.keys(padNotes).length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <TearOffCalendar
+            notes={padNotes}
+            onNotesChange={handlePadNotesChange}
+            accent={themePalette.panelAccentHex}
+            weekStartsOn={1}
+          />
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Calendar Grid */}
         <div className="ss-card rounded-2xl p-5 lg:col-span-8">
@@ -652,6 +700,7 @@ export const CalendarPage: React.FC = () => {
           )}
         </div>
       </div>
+      )}
 
       {/* Create / Edit Calendar Event Modal */}
       {eventModalOpen && (

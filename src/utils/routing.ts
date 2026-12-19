@@ -3,12 +3,18 @@ import { NavSection } from '../types/studysprint';
 export type RouteResolution =
   | { kind: 'app'; section: NavSection }
   | { kind: 'welcome' }
+  | { kind: 'showcase' }
   | { kind: 'onboarding' }
   | { kind: 'not_found'; path: string };
 
 const PATH_TO_SECTION: Record<string, NavSection> = {
   '/': 'dashboard',
   '/dashboard': 'dashboard',
+  '/auth': 'dashboard',
+  '/login': 'dashboard',
+  '/signin': 'dashboard',
+  '/signup': 'dashboard',
+  '/register': 'dashboard',
   '/assistant': 'assistant',
   '/planner': 'planner',
   '/history': 'history',
@@ -77,10 +83,27 @@ export function normalizePathname(pathname: string): string {
   return trimmed.replace(/\/+$/, '');
 }
 
+export function isLegacyAuthPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return (
+    normalized === '/auth' ||
+    normalized === '/login' ||
+    normalized === '/signin' ||
+    normalized === '/signup' ||
+    normalized === '/register'
+  );
+}
+
 export function resolveRouteFromPath(pathname: string): RouteResolution {
   const normalized = normalizePathname(pathname);
-  if (normalized === '/welcome' || normalized === '/login') {
+  if (normalized === '/welcome') {
     return { kind: 'welcome' };
+  }
+  if (isLegacyAuthPath(normalized)) {
+    return { kind: 'app', section: 'dashboard' };
+  }
+  if (normalized === '/showcase' || normalized === '/sculpture') {
+    return { kind: 'showcase' };
   }
   if (normalized === '/onboarding' || normalized === '/setup') {
     return { kind: 'onboarding' };

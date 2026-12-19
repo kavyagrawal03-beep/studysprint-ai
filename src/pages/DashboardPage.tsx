@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   Award,
   BarChart3,
   BookOpen,
@@ -27,8 +28,8 @@ import {
 } from 'lucide-react';
 import { useStudy } from '../context/StudyContext';
 import { StudentAvatar } from '../components/AvatarCreator';
-import { StudyStatCard } from '@/components/ui/health-stat-card';
 import { CTA06 } from '@/components/ui/cta-06';
+import RotatingEarth from '@/components/ui/wireframe-dotted-globe';
 import {
   ActivityHeatmapSVG,
   ChartContainer,
@@ -55,12 +56,15 @@ import {
 } from '../utils/date';
 import { useTranslation } from '../i18n/translations';
 
-const VIBRANT_DAY_PALETTE = ['#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#06B6D4', '#10B981', '#F59E0B'];
+const OBSIDIAN_MONOCHROME_DARK = ['#F5F5F3', '#D9DADD', '#BFC2C5', '#9A9DA3', '#787B82', '#5C5F66', '#45484F'];
+const OBSIDIAN_MONOCHROME_LIGHT = ['#090909', '#222222', '#3F4146', '#5E6066', '#7A7D85', '#9A9DA3', '#BFC2C5'];
 
 export const DashboardPage: React.FC = () => {
   const {
     hydrated,
     theme,
+    themeColor,
+    themePalette,
     profile,
     updateProfile,
     subjects,
@@ -199,18 +203,38 @@ export const DashboardPage: React.FC = () => {
     [plannerTasks, todayStr]
   );
 
+  // Theme-adaptive monochromatic Obsidian Glow chart palette
+  const seriesPalette = useMemo(() => {
+    if (themeColor !== 'mono') {
+      return [
+        themePalette.accentHex,
+        `color-mix(in srgb, ${themePalette.accentHex} 82%, var(--text-primary))`,
+        `color-mix(in srgb, ${themePalette.accentHex} 66%, var(--bg-elevated))`,
+        `color-mix(in srgb, ${themePalette.accentHex} 52%, var(--bg-elevated))`,
+      ];
+    }
+    return theme === 'light' ? OBSIDIAN_MONOCHROME_LIGHT : OBSIDIAN_MONOCHROME_DARK;
+  }, [theme, themeColor, themePalette.accentHex]);
+
   // Chart datasets
   const last7Days = useMemo(() => getLastNDays(7, todayStr), [todayStr]);
   const weeklyBarData = useMemo(() => {
     return last7Days.map((d, idx) => {
       const mins = studyLogs.filter((l) => l.date === d).reduce((s, l) => s + l.minutes, 0);
       return {
+        date: d,
         label: formatDateShort(d),
         value: mins,
-        color: d === todayStr ? '#EC4899' : VIBRANT_DAY_PALETTE[idx % VIBRANT_DAY_PALETTE.length],
+        isToday: d === todayStr,
+        color: d === todayStr ? 'var(--accent-primary)' : seriesPalette[(idx % (seriesPalette.length - 1)) + 1] || 'var(--accent-secondary)',
       };
     });
-  }, [last7Days, studyLogs, todayStr]);
+  }, [last7Days, studyLogs, todayStr, seriesPalette]);
+
+  const weeklyMiniMax = useMemo(
+    () => Math.max(...weeklyBarData.map((b) => b.value), 30),
+    [weeklyBarData]
+  );
 
   const monthlyWeekBars = useMemo(() => {
     const monthPrefix = todayStr.slice(0, 7);
@@ -225,9 +249,14 @@ export const DashboardPage: React.FC = () => {
       label: `W${i + 1}`,
       value: val,
       tooltip: `Week ${i + 1}: ${formatMinutes(val)}`,
-      color: '#8B5CF6',
+      color: i === 3 ? 'var(--accent-primary)' : seriesPalette[Math.min(i + 1, seriesPalette.length - 1)],
     }));
-  }, [studyLogs, todayStr]);
+  }, [studyLogs, todayStr, seriesPalette]);
+
+  const monthlyMiniMax = useMemo(
+    () => Math.max(...monthlyWeekBars.map((b) => b.value), 30),
+    [monthlyWeekBars]
+  );
 
   const activeSubjectStats = useMemo(
     () => subjectStats.filter((st) => !st.subject.archived),
@@ -248,9 +277,9 @@ export const DashboardPage: React.FC = () => {
         value: pt.value,
         previousValue: pt.previousValue,
         comparisonText: pt.comparisonText,
-        color: pt.id === todayStr ? '#42C8FF' : VIBRANT_DAY_PALETTE[idx % VIBRANT_DAY_PALETTE.length],
+        color: pt.id === todayStr ? 'var(--accent-primary)' : seriesPalette[(idx % (seriesPalette.length - 1)) + 1],
       })),
-    [dailyStudySeries, todayStr]
+    [dailyStudySeries, todayStr, seriesPalette]
   );
 
   const dailyStudyMax = useMemo(
@@ -304,9 +333,9 @@ export const DashboardPage: React.FC = () => {
       label: d.slice(8),
       subLabel: formatDateShort(d),
       value: studyLogs.filter((l) => l.date === d).length,
-      color: i % 2 === 0 ? '#10B981' : '#06B6D4',
+      color: d === todayStr ? 'var(--accent-primary)' : seriesPalette[i % 2 === 0 ? 1 : 2],
     }));
-  }, [todayStr, studyLogs]);
+  }, [todayStr, studyLogs, seriesPalette]);
 
   const radarAxes = useMemo(() => {
     const maxMins = Math.max(...activeSubjectStats.map((a) => a.weeklyMinutes), 60);
@@ -328,10 +357,10 @@ export const DashboardPage: React.FC = () => {
           label: e.title.slice(0, 10),
           subLabel: e.title,
           value: pct,
-          color: VIBRANT_DAY_PALETTE[idx % VIBRANT_DAY_PALETTE.length],
+          color: seriesPalette[idx % seriesPalette.length],
         };
       });
-  }, [exams]);
+  }, [exams, seriesPalette]);
 
   const revisionSummary = useMemo(
     () => buildRevisionProgressSummary(revisions, todayStr),
@@ -379,114 +408,209 @@ export const DashboardPage: React.FC = () => {
   const dailyTargetMinutes = Math.max(30, Math.round((profile.dailyAvailableHours || 2) * 60));
   const todayGoalPct = Math.min(100, Math.round((todayMinutes / dailyTargetMinutes) * 100));
 
+  const xpLevelProgressPct = Math.round(((totalXp % 250) / 250) * 100);
+
   return (
     <div className="space-y-6 ss-enter">
-      {/* 1. Personalized Student Identity & Focus Hero */}
+      {/* 1. Primary Hero Card — Personalized Greeting + Integrated Weekly Goal Ring */}
       <motion.section
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="ss-card rounded-3xl border border-[var(--border-hairline)] bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-secondary)] to-indigo-50/40 dark:to-indigo-950/25 p-5 sm:p-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+        transition={{ duration: prefersReducedMotion ? 0 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+        className="ss-card relative overflow-hidden rounded-2xl p-6 sm:p-8"
       >
-        <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <button
-            type="button"
-            onClick={() => setActiveSection('profile')}
-            title={t.dashboard.editProfile}
-            className="shrink-0 rounded-2xl transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
-          >
-            <StudentAvatar config={profile.avatarConfig} name={displayName} size={60} />
-          </button>
+        {/* Subtle Academic Geometric Accent */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 420 280"
+          className="pointer-events-none absolute -right-10 -top-8 h-[280px] w-[380px] opacity-[0.07] dark:opacity-[0.1]"
+          fill="none"
+        >
+          <circle cx="290" cy="140" r="155" stroke="var(--accent-primary)" strokeWidth="1" />
+          <circle cx="290" cy="140" r="110" stroke="var(--accent-primary)" strokeWidth="0.9" strokeDasharray="4 6" />
+          <circle cx="290" cy="140" r="68" stroke="var(--accent-primary)" strokeWidth="0.8" />
+        </svg>
 
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-handwritten text-xl text-[var(--accent-secondary)] leading-none">
-                {t.dashboard.handwrittenQuote}
-              </span>
-              <span className="text-xs text-[var(--text-muted)]">· {t.dashboard.heroEyebrow}</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                {timeGreeting}, {displayName}
-              </h2>
+        <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center">
+          {/* Identity & Actions */}
+          <div className="lg:col-span-8 space-y-5">
+            <div className="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
               <button
                 type="button"
-                onClick={() => setActiveSection('analytics')}
-                className="rounded-xl bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 hover:opacity-90"
+                onClick={() => setActiveSection('profile')}
+                title={t.dashboard.editProfile}
+                className="shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-secondary)] p-0.5 transition-colors hover:border-[var(--accent-primary)]/40 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
               >
-                {t.dashboard.xpLevelLabel} {scholarLevel} · {totalXp} XP
+                <StudentAvatar
+                  config={profile.avatarConfig}
+                  imageUrl={profile.avatarDataUrl}
+                  name={displayName}
+                  size={64}
+                />
               </button>
+
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="ss-eyebrow">{t.dashboard.heroEyebrow}</span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)] opacity-40">/</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('analytics')}
+                    className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <span>
+                      LVL {scholarLevel} · {totalXp} XP
+                    </span>
+                    <span className="hidden sm:inline-block h-1 w-14 overflow-hidden rounded-full bg-[var(--border-hairline)]">
+                      <span
+                        className="block h-full rounded-full bg-[var(--accent-primary)] transition-all duration-500"
+                        style={{ width: `${xpLevelProgressPct}%` }}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                <h2 className="font-editorial text-[30px] sm:text-[40px] lg:text-[44px] font-normal tracking-[-0.03em] leading-[1.06] text-[var(--text-primary)]">
+                  {timeGreeting}, <span className="italic">{displayName}</span>
+                </h2>
+              </div>
             </div>
 
-            <p className="text-xs text-[var(--text-secondary)] truncate">
+            <p className="max-w-2xl text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
               {profile.academicGoals ? profile.academicGoals : t.dashboard.heroSubtitle}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-xs text-[var(--text-muted)]">
-              <span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[var(--text-muted)]">
+              <span className="font-medium text-[var(--text-secondary)]">
                 {t.common.classLabel} {profile.studentClass} · {profile.board}
               </span>
               {profile.favouriteSubject && (
                 <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[var(--text-secondary)]">
-                    {t.dashboard.favouriteSubject}: {profile.favouriteSubject}
+                  <span aria-hidden="true" className="opacity-40">·</span>
+                  <span>
+                    {t.dashboard.favouriteSubject}:{' '}
+                    <span className="text-[var(--text-secondary)]">{profile.favouriteSubject}</span>
                   </span>
                 </>
               )}
               {focusSubjectLabel && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="opacity-40">·</span>
                   <span className="text-amber-700 dark:text-amber-300">
                     {t.dashboard.focusPriority}: {focusSubjectLabel}
                   </span>
                 </>
               )}
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="opacity-40">·</span>
               <span>
                 {t.languageLabel}: {profile.language}
               </span>
             </div>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={openAddEntryModal}
-            className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{t.header.logStudy}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('daily-quiz')}
-            className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#F5B95C]" />
-            <span>{t.dashboard.dailyQuizCta}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('assistant')}
-            className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
-          >
-            <Bot className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            <span>{t.dashboard.openAssistantCta}</span>
-          </button>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={openAddEntryModal}
+                className="ss-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{t.header.logStudy}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection('daily-quiz')}
+                className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                <span>{t.dashboard.dailyQuizCta}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection('assistant')}
+                className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+              >
+                <Bot className="h-3.5 w-3.5 text-[var(--text-primary)]" />
+                <span>{t.dashboard.openAssistantCta}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Integrated Weekly Learning Goal Bezel */}
+          <div className="lg:col-span-4">
+            <div className="flex flex-col sm:flex-row lg:flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-secondary)] p-5">
+              <PremiumProgressRing
+                percentage={weeklyProgress.percentage}
+                size={120}
+                strokeWidth={8}
+                label={`${weeklyProgress.percentage}%`}
+                subLabel="7-day goal"
+              />
+              <div className="w-full space-y-2 text-center sm:text-left lg:text-center">
+                <div className="flex items-center justify-center sm:justify-between lg:justify-center gap-2">
+                  <p className="ss-eyebrow">{t.dashboard.weeklyGoal}</p>
+                  {!editingGoal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGoalInput(String(profile.weeklyGoalHours));
+                        setEditingGoal(true);
+                      }}
+                      className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] underline-offset-2 hover:underline"
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+                <p className="font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  {weeklyProgress.completedHours.toFixed(1)}h / {weeklyProgress.targetHours.toFixed(1)}h
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {weeklyProgress.isGoalMet
+                    ? t.dashboard.goalCompleted
+                    : `${weeklyProgress.remainingHours.toFixed(1)}h remaining this rolling week`}
+                </p>
+                {editingGoal && (
+                  <div className="flex items-center justify-center gap-1.5 pt-1">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={goalInput}
+                      onChange={(e) => setGoalInput(e.target.value)}
+                      aria-label="Weekly goal hours"
+                      className="ss-input w-20 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveWeeklyGoal}
+                      className="ss-btn-primary rounded-xl px-3 py-1.5 text-xs font-semibold"
+                    >
+                      {t.common.save}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingGoal(false)}
+                      aria-label="Cancel editing goal"
+                      className="ss-btn-secondary rounded-xl p-1.5"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </motion.section>
 
       {/* Optional Non-Blocking Student Setup Checklist */}
       {!profile.onboardingCompleted && !setupChecklistHidden && (
-        <section className="ss-card rounded-3xl border border-[var(--accent-primary)]/30 bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <section className="ss-card rounded-2xl border border-[var(--accent-primary)]/25 bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs">
               <span className="font-semibold text-[var(--accent-primary)]">Optional Setup</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[var(--text-muted)]">Guest Mode active</span>
+              <span className="text-[var(--text-muted)]">Saved locally in your browser</span>
             </div>
             <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
               Personalize StudySprint when you’re ready
@@ -558,22 +682,14 @@ export const DashboardPage: React.FC = () => {
         <motion.section
           initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="ss-card rounded-3xl border border-indigo-200/80 dark:border-indigo-500/30 bg-gradient-to-br from-[var(--bg-surface)] via-indigo-50/35 dark:via-indigo-950/20 to-cyan-50/35 dark:to-cyan-950/20 p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
+          className="ss-card rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start sm:items-center gap-4">
-            <div className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-indigo-200/70 dark:border-indigo-500/30 bg-[var(--bg-elevated)] shadow-xs">
-              <svg viewBox="0 0 64 64" className="h-11 w-11" aria-hidden="true">
-                <rect x="10" y="16" width="22" height="32" rx="4" fill="#EEF2FF" stroke="#6366F1" strokeWidth="2.2" />
-                <rect x="32" y="16" width="22" height="32" rx="4" fill="#ECFEFF" stroke="#06B6D4" strokeWidth="2.2" />
-                <line x1="15" y1="24" x2="27" y2="24" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" />
-                <line x1="15" y1="31" x2="25" y2="31" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
-                <line x1="37" y1="24" x2="49" y2="24" stroke="#06B6D4" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="48" cy="14" r="6" fill="#10B981" />
-                <path d="M45.5 14l1.8 1.8 3.2-3.4" stroke="#ffffff" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+            <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+              <BookOpen className="h-6 w-6 stroke-[1.7]" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">
                 Ready to start your learning journey?
               </h2>
               <p className="max-w-xl text-sm text-[var(--text-secondary)]">
@@ -601,273 +717,349 @@ export const DashboardPage: React.FC = () => {
         </motion.section>
       )}
 
-      {/* 2. Main 6-Card Study Statistics Grid (StudyStatCard) */}
-      <section aria-label="Study statistics overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <StudyStatCard
-          delayIndex={0}
-          loading={!hydrated}
-          title={t.dashboard.todayStudy}
-          value={formatMinutes(todayMinutes)}
-          subtitle={`Daily target ${profile.dailyAvailableHours}h (${todayGoalPct}%)`}
-          icon={Clock}
-          accentColor="#3B82F6"
-          iconSurfaceClass="bg-blue-50 dark:bg-blue-500/15 text-[#3B82F6] dark:text-[#42C8FF]"
-          changePercent={todayDeltaPct}
-          trendMeaning={
-            todayDeltaPct === null
-              ? 'neutral'
-              : todayDeltaPct >= 0
-              ? 'positive'
-              : 'neutral'
-          }
-          changeLabel={todayDeltaPct === null ? 'Today' : undefined}
-          tooltip="Total study minutes logged today compared with yesterday when yesterday has recorded sessions."
-          bars={weeklyBarData.map((b) => ({
-            label: b.label,
-            value: b.value,
-            color: b.color,
-            tooltip: `${b.label}: ${formatMinutes(b.value)}`,
-          }))}
-          progressPercent={todayGoalPct}
+      {/* 2. Study Overview Bento */}
+      <section aria-label="Study statistics overview" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Anchor Feature Card (5 cols): Today's Study Time + 7-day Spark Bars */}
+        <button
+          type="button"
           onClick={openAddEntryModal}
-          actionAriaLabel="Log today's study session"
-        />
+          aria-label="Log today's study session"
+          className="ss-card group lg:col-span-5 flex flex-col justify-between gap-6 rounded-2xl p-6 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+        >
+          {!hydrated ? (
+            <div className="h-44 w-full animate-pulse rounded-2xl bg-[var(--bg-secondary)]" />
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                    <Clock className="h-[18px] w-[18px]" />
+                  </span>
+                  <div>
+                    <p className="ss-eyebrow">{t.dashboard.todayStudy}</p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      Daily target {profile.dailyAvailableHours}h
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-secondary)] px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                  {todayDeltaPct === null
+                    ? `${todayGoalPct}%`
+                    : `${todayDeltaPct >= 0 ? '+' : ''}${todayDeltaPct}%`}
+                  <ArrowUpRight className="h-3 w-3 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </div>
 
-        <StudyStatCard
-          delayIndex={1}
-          loading={!hydrated}
-          title={t.common.thisWeek}
-          value={weeklyProgress.completedHours.toFixed(1)}
-          unit="hrs"
-          subtitle={`${weeklyProgress.weeklyLogs.length} session(s) in last 7 days`}
-          icon={BarChart3}
-          accentColor="#6366F1"
-          iconSurfaceClass="bg-indigo-50 dark:bg-indigo-500/15 text-[#6366F1] dark:text-[#8B7CFF]"
-          changePercent={weeklyDeltaPct}
-          trendMeaning={
-            weeklyDeltaPct === null
-              ? 'neutral'
-              : weeklyDeltaPct >= 0
-              ? 'positive'
-              : 'warning'
-          }
-          changeLabel={weeklyDeltaPct === null ? '7-day sum' : undefined}
-          tooltip="Rolling 7-day study hours (today plus previous 6 calendar days), compared against the prior 7-day window when data exists."
-          bars={weeklyBarData.map((b) => ({
-            label: b.label,
-            value: b.value,
-            color: '#6366F1',
-            tooltip: `${b.label}: ${formatMinutes(b.value)}`,
-          }))}
-          onClick={() => setActiveSection('history')}
-          actionAriaLabel="View weekly study history"
-        />
+              <div className="space-y-2">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-[40px] sm:text-[46px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
+                    {formatMinutes(todayMinutes)}
+                  </span>
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {yesterdayMinutes > 0
+                      ? `vs ${formatMinutes(yesterdayMinutes)} yesterday`
+                      : 'logged today'}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-500"
+                    style={{ width: `${todayGoalPct}%` }}
+                  />
+                </div>
+              </div>
 
-        <StudyStatCard
-          delayIndex={2}
-          loading={!hydrated}
-          title={t.common.thisMonth}
-          value={formatHoursDecimal(monthlyMinutes)}
-          unit="hrs"
-          subtitle={`${monthlyPercent}% of ${monthlyTargetHours}h monthly pace`}
-          icon={TrendingUp}
-          accentColor="#8B5CF6"
-          iconSurfaceClass="bg-purple-50 dark:bg-purple-500/15 text-[#8B5CF6] dark:text-[#A78BFA]"
-          changeLabel={`${monthlyPercent}% pace`}
-          trendMeaning={monthlyPercent >= 75 ? 'positive' : 'neutral'}
-          tooltip="Cumulative study hours recorded during the current calendar month against your 4-week study goal."
-          bars={monthlyWeekBars}
-          progressPercent={monthlyPercent}
-          onClick={() => setActiveSection('analytics')}
-          actionAriaLabel="Open monthly analytics"
-        />
+              {/* 7-day bar sparkline */}
+              <div className="flex h-20 items-end justify-between gap-2 pt-2">
+                {weeklyBarData.map((bar) => {
+                  const pct = bar.value > 0 ? Math.max(12, Math.round((bar.value / weeklyMiniMax) * 100)) : 5;
+                  return (
+                    <div
+                      key={bar.date}
+                      title={`${bar.label}: ${formatMinutes(bar.value)}`}
+                      className="flex flex-1 flex-col items-center gap-1.5"
+                    >
+                      <div className="flex h-14 w-full items-end">
+                        <div
+                          className="w-full rounded-t-md transition-all duration-500"
+                          style={{
+                            height: `${pct}%`,
+                            backgroundColor: bar.isToday
+                              ? 'var(--accent-primary)'
+                              : bar.value > 0
+                              ? 'var(--accent-soft)'
+                              : 'var(--border-hairline)',
+                            border: bar.value > 0 && !bar.isToday ? '1px solid var(--border-hairline)' : undefined,
+                          }}
+                        />
+                      </div>
+                      <span
+                        className={`font-mono text-[9.5px] ${
+                          bar.isToday ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {bar.label.split(' ')[1] || bar.label.slice(0, 3)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </button>
 
-        <StudyStatCard
-          delayIndex={3}
-          loading={!hydrated}
-          title={t.dashboard.weeklyGoal}
-          value={`${weeklyProgress.percentage}%`}
-          subtitle={`${weeklyProgress.completedHours.toFixed(1)}h / ${weeklyProgress.targetHours.toFixed(1)}h target`}
-          icon={Target}
-          accentColor="#10B981"
-          iconSurfaceClass="bg-emerald-50 dark:bg-emerald-500/15 text-[#10B981] dark:text-[#37D99A]"
-          changeLabel={
-            weeklyProgress.isGoalMet
-              ? 'Target met'
-              : `${weeklyProgress.remainingHours.toFixed(1)}h left`
-          }
-          trendMeaning={
-            weeklyProgress.isGoalMet
-              ? 'positive'
-              : weeklyProgress.percentage >= 50
-              ? 'neutral'
-              : 'warning'
-          }
-          progressPercent={weeklyProgress.percentage}
-          secondaryMetrics={[
-            { label: 'Logged', value: `${weeklyProgress.completedHours.toFixed(1)}h` },
-            { label: 'Remaining', value: `${weeklyProgress.remainingHours.toFixed(1)}h` },
-          ]}
-          tooltip="Tracks rolling 7-day hours toward your configured weekly study-hour goal."
-        />
+        {/* Center Stack (4 cols): Weekly Hours + Monthly Pace */}
+        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveSection('history')}
+            aria-label="View weekly study history"
+            className="ss-card group flex flex-col justify-between gap-4 rounded-2xl p-5 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                  <BarChart3 className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="ss-eyebrow">{t.common.thisWeek}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {weeklyProgress.weeklyLogs.length} session{weeklyProgress.weeklyLogs.length === 1 ? '' : 's'} · 7d
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                {weeklyDeltaPct !== null ? `${weeklyDeltaPct >= 0 ? '+' : ''}${weeklyDeltaPct}%` : '7-day'}
+              </span>
+            </div>
 
-        <StudyStatCard
-          delayIndex={4}
-          loading={!hydrated}
-          title="Strongest Subject"
-          value={strongestSubject ? strongestSubject.subject.name : '—'}
-          subtitle={
-            strongestSubject
-              ? `${strongestSubject.averageConfidence}/5 confidence · ${formatMinutes(strongestSubject.totalMinutes)}`
-              : undefined
-          }
-          isEmpty={!strongestSubject}
-          emptyText="Log sessions with confidence ratings to rank."
-          icon={Award}
-          accentColor="#06B6D4"
-          iconSurfaceClass="bg-cyan-50 dark:bg-cyan-500/15 text-[#06B6D4] dark:text-[#42C8FF]"
-          changeLabel={strongestSubject ? `${strongestSubject.averageConfidence}/5` : undefined}
-          trendMeaning={strongestSubject ? 'positive' : 'neutral'}
-          tooltip="Highest mean self-rated confidence among active subjects with logged sessions (tie-broken by total minutes)."
-          bars={rankedSubjectPerformance
-            .filter((s) => s.averageConfidence !== null)
-            .slice(0, 5)
-            .map((s) => ({
-              label: s.subject.name.slice(0, 4),
-              value: s.averageConfidence || 0,
-              max: 5,
-              color: s.subject.color,
-              tooltip: `${s.subject.name}: ${s.averageConfidence}/5`,
-            }))}
-          onClick={() => setActiveSection('subjects')}
-          actionAriaLabel="Inspect strongest subject"
-        />
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-3xl font-semibold tracking-[-0.03em] tabular-nums text-[var(--text-primary)]">
+                  {weeklyProgress.completedHours.toFixed(1)}
+                  <span className="ml-1 text-sm font-normal text-[var(--text-muted)]">hrs</span>
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Target {weeklyProgress.targetHours.toFixed(1)}h · {weeklyProgress.percentage}% met
+                </p>
+              </div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent-primary)]" />
+            </div>
+          </button>
 
-        <StudyStatCard
-          delayIndex={5}
-          loading={!hydrated}
-          title={t.dashboard.weakestSubject}
-          value={
-            weakestSubjects.sufficientData
-              ? weakestSubjects.tiedSubjects[0]?.subject.name || '—'
-              : 'Need 2+'
-          }
-          subtitle={
-            weakestSubjects.sufficientData
-              ? `${weakestSubjects.lowestConfidence}/5 avg confidence · Needs focus`
-              : 'Log 2+ subjects to compare'
-          }
-          isEmpty={studyLogs.length === 0}
-          emptyText="Log sessions across 2+ subjects to spot gaps."
-          icon={BookOpen}
-          accentColor="#F59E0B"
-          iconSurfaceClass="bg-amber-50 dark:bg-amber-500/15 text-[#F59E0B] dark:text-[#F5B95C]"
-          changeLabel={
-            weakestSubjects.sufficientData && weakestSubjects.lowestConfidence !== null
-              ? `${weakestSubjects.lowestConfidence}/5`
-              : undefined
-          }
-          changeDirection={weakestSubjects.sufficientData ? 'down' : undefined}
-          trendMeaning={weakestSubjects.sufficientData ? 'warning' : 'neutral'}
-          tooltip="Lowest mean self-rated confidence across active subjects with logged sessions. Lower score indicates extra support needed."
-          onClick={() => setActiveSection('subjects')}
-          actionAriaLabel="Review subjects needing focus"
-        />
+          <button
+            type="button"
+            onClick={() => setActiveSection('analytics')}
+            aria-label="Open monthly analytics"
+            className="ss-card group flex flex-col justify-between gap-4 rounded-2xl p-5 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="ss-eyebrow">{t.common.thisMonth}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {monthlyPercent}% of {monthlyTargetHours}h pace
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                {monthlyPercent}%
+              </span>
+            </div>
+
+            <div className="flex items-end justify-between gap-4">
+              <p className="font-mono text-3xl font-semibold tracking-[-0.03em] tabular-nums text-[var(--text-primary)]">
+                {formatHoursDecimal(monthlyMinutes)}
+                <span className="ml-1 text-sm font-normal text-[var(--text-muted)]">hrs</span>
+              </p>
+              <div className="flex h-9 items-end gap-1.5">
+                {monthlyWeekBars.map((w) => {
+                  const pct = w.value > 0 ? Math.max(18, Math.round((w.value / monthlyMiniMax) * 100)) : 12;
+                  return (
+                    <div key={w.label} title={w.tooltip} className="flex flex-col items-center gap-0.5">
+                      <div
+                        className="w-3 rounded-t-sm transition-all"
+                        style={{
+                          height: `${Math.round((pct / 100) * 28)}px`,
+                          backgroundColor: w.value > 0 ? 'var(--accent-primary)' : 'var(--border-hairline)',
+                          opacity: w.value > 0 ? 0.85 : 1,
+                        }}
+                      />
+                      <span className="font-mono text-[8.5px] text-[var(--text-muted)]">{w.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Right Stack (3 cols): Strongest Subject + Needs Support */}
+        <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveSection('subjects')}
+            aria-label="Inspect strongest subject"
+            className="ss-card group flex flex-col justify-between gap-3 rounded-2xl p-5 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="ss-eyebrow">Strongest</span>
+              <Award className="h-4 w-4 text-[var(--color-success)]" />
+            </div>
+            {strongestSubject ? (
+              <div className="space-y-1.5">
+                <p className="font-editorial text-[22px] font-medium leading-tight text-[var(--text-primary)] truncate">
+                  {strongestSubject.subject.name}
+                </p>
+                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                  <span>{formatMinutes(strongestSubject.totalMinutes)} logged</span>
+                  <span className="font-semibold text-[var(--color-success)]">
+                    {strongestSubject.averageConfidence}/5
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                Log sessions with confidence ratings to rank your top subject.
+              </p>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('subjects')}
+            aria-label="Review subjects needing focus"
+            className="ss-card group flex flex-col justify-between gap-3 rounded-2xl p-5 text-left transition-colors hover:border-[var(--accent-primary)]/40"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="ss-eyebrow">{t.dashboard.weakestSubject}</span>
+              <Target
+                className={`h-4 w-4 ${
+                  weakestSubjects.sufficientData
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              />
+            </div>
+            {weakestSubjects.sufficientData ? (
+              <div className="space-y-1.5">
+                <p className="font-editorial text-[22px] font-medium leading-tight text-[var(--text-primary)] truncate">
+                  {weakestSubjects.tiedSubjects[0]?.subject.name || '—'}
+                </p>
+                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                  <span>Needs support</span>
+                  <span className="font-semibold text-amber-700 dark:text-amber-300">
+                    {weakestSubjects.lowestConfidence}/5
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                {studyLogs.length === 0
+                  ? 'Log sessions across 2+ subjects to spot gaps.'
+                  : 'Need 2+ subjects logged to compare.'}
+              </p>
+            )}
+          </button>
+        </div>
       </section>
 
-      {/* Quick Insight Panels */}
+      {/* Horizon Quick Action Dock */}
       <section aria-label="Quick workspace panels" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => setActiveSection('history')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
+          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-50 dark:bg-pink-500/15 text-[#EC4899] dark:text-[#F472B6]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
               <Flame className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[var(--text-muted)]">{t.dashboard.studyStreak}</p>
-              <p className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)] truncate">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">{t.dashboard.studyStreak}</p>
+              <p className="font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)] truncate">
                 {studyStreak} day{studyStreak === 1 ? '' : 's'} · {studyLogs.length} logs
               </p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-primary)]" />
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSection('homework')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
+          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/15 text-[#F59E0B] dark:text-[#F5B95C]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
               <ClipboardList className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[var(--text-muted)]">Homework Queue</p>
-              <p className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)] truncate">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">Homework Queue</p>
+              <p className="font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)] truncate">
                 {pendingHomework.length} pending
                 {pendingHomework[0] ? ` · ${pendingHomework[0].subjectName}` : ''}
               </p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-primary)]" />
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSection('exams')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
+          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/15 text-[#EF4444] dark:text-[#FF647C]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
               <CalendarClock className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[var(--text-muted)]">Next Exam Preparation</p>
-              <p className="truncate font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">Next Exam Preparation</p>
+              <p className="truncate font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)]">
                 {nextExamCountdown
                   ? `${nextExamCountdown.ex.examName} (${nextExamCountdown.days}d)`
                   : 'No exam scheduled'}
               </p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-primary)]" />
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSection('planner')}
-          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--border-strong)]"
+          className="ss-card group flex items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:border-[var(--accent-primary)]/40"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-[#6366F1] dark:text-[#8B7CFF]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
               <Sparkles className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[var(--text-muted)]">AI Study Planner</p>
-              <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">AI Study Planner</p>
+              <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                 {todayTasksPending > 0 ? `${todayTasksPending} task(s) due today` : 'Build Schedule'}
               </p>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]" />
         </button>
       </section>
 
       {/* 3. Weekly Study Activity & Subject Distribution Insights */}
       <section aria-label="Weekly study activity and distribution" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Study Activity + Rolling Goal */}
-        <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between gap-4 overflow-visible">
+        {/* Study Activity + Range Insights */}
+        <div className="ss-card rounded-2xl p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between gap-4 overflow-visible">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-editorial text-[20px] sm:text-[22px] font-medium leading-snug text-[var(--text-primary)]">
                 Study Activity
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Daily study duration over the last {activityRangeDays} days ({weeklyProgress.completedHours.toFixed(1)}h / {weeklyProgress.targetHours.toFixed(1)}h 7-day goal)
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Daily study duration over the last {activityRangeDays} days
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -877,7 +1069,7 @@ export const DashboardPage: React.FC = () => {
                     key={days}
                     type="button"
                     onClick={() => setActivityRangeDays(days)}
-                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       activityRangeDays === days
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -894,7 +1086,7 @@ export const DashboardPage: React.FC = () => {
                     key={mode}
                     type="button"
                     onClick={() => setActivityChartMode(mode)}
-                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${
                       activityChartMode === mode
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -904,86 +1096,70 @@ export const DashboardPage: React.FC = () => {
                   </button>
                 ))}
               </div>
-
-              {!editingGoal ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGoalInput(String(profile.weeklyGoalHours));
-                    setEditingGoal(true);
-                  }}
-                  className="ss-btn-secondary rounded-xl px-3 py-1.5 text-xs font-semibold"
-                >
-                  Edit Goal
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={goalInput}
-                    onChange={(e) => setGoalInput(e.target.value)}
-                    aria-label="Weekly goal hours"
-                    className="ss-input w-16 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    onClick={saveWeeklyGoal}
-                    className="ss-btn-primary rounded-xl px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {t.common.save}
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 sm:items-center">
-            <div className="sm:col-span-8">
-              {activityChartMode === 'area' ? (
-                <PremiumAreaChart
-                  points={dailyStudySeries}
-                  min={0}
-                  max={dailyStudyMax}
-                  unit="m"
-                  color="#8B7CFF"
-                  emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity curve.`}
-                  ariaLabel={`${activityRangeDays}-day study activity area chart`}
-                />
-              ) : (
-                <PremiumBarChart
-                  data={dailyStudyBarData}
-                  unit="m"
-                  emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity.`}
-                  ariaLabel={`${activityRangeDays}-day study activity bar chart`}
-                />
-              )}
-            </div>
-            <div className="sm:col-span-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
-              <PremiumProgressRing
-                percentage={weeklyProgress.percentage}
-                size={114}
-                label={`${weeklyProgress.percentage}%`}
-                subLabel="7-day goal"
+          <div className="w-full">
+            {activityChartMode === 'area' ? (
+              <PremiumAreaChart
+                points={dailyStudySeries}
+                min={0}
+                max={dailyStudyMax}
+                unit="m"
+                color="var(--accent-primary)"
+                emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity curve.`}
+                ariaLabel={`${activityRangeDays}-day study activity area chart`}
               />
-              <p className="text-center font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                {weeklyProgress.remainingHours > 0
-                  ? `${weeklyProgress.remainingHours.toFixed(1)}h remaining`
-                  : t.dashboard.goalCompleted}
-              </p>
-            </div>
+            ) : (
+              <PremiumBarChart
+                data={dailyStudyBarData}
+                unit="m"
+                emptyMessage={`Log study sessions to visualize your ${activityRangeDays}-day activity.`}
+                ariaLabel={`${activityRangeDays}-day study activity bar chart`}
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 border-t border-[var(--border-hairline)] pt-3.5">
+            {(() => {
+              const totalWindowMins = dailyStudySeries.reduce((sum, pt) => sum + pt.value, 0);
+              const activeDaysCount = dailyStudySeries.filter((pt) => pt.value > 0).length;
+              const avgWindowMins = Math.round(totalWindowMins / Math.max(1, dailyStudySeries.length));
+              const peakDayMins = Math.max(0, ...dailyStudySeries.map((pt) => pt.value));
+              return (
+                <>
+                  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 px-3 py-2">
+                    <p className="text-[10.5px] text-[var(--text-muted)]">{activityRangeDays}-Day Total</p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatMinutes(totalWindowMins)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 px-3 py-2">
+                    <p className="text-[10.5px] text-[var(--text-muted)]">Daily Avg · Active</p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatMinutes(avgWindowMins)} · {activeDaysCount}d
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/70 px-3 py-2">
+                    <p className="text-[10.5px] text-[var(--text-muted)]">Peak Day</p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                      {formatMinutes(peakDayMins)}
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
 
         {/* Subject Distribution */}
-        <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between gap-4">
+        <div className="ss-card rounded-2xl p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
                 {t.dashboard.subjectDistribution}
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 Study time share across configured subjects
               </p>
             </div>
@@ -1035,13 +1211,13 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* 4. Subject-Wise Progress */}
-      <section className="ss-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="ss-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+            <h2 className="font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
               Subject-Wise Progress
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               Weekly pace, total study time, and mean confidence across your active subjects
             </p>
           </div>
@@ -1109,13 +1285,13 @@ export const DashboardPage: React.FC = () => {
       {/* 5. Study Insights: Subject Performance + Smart Rule Alerts & Balance */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Subject Performance Ranking + Explanation */}
-        <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-6 space-y-4">
+        <div className="ss-card rounded-2xl p-5 sm:p-6 lg:col-span-6 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
                 Subject Performance & Rankings
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 Confidence averages, total study hours, and strongest vs weakest comparison
               </p>
             </div>
@@ -1128,7 +1304,7 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
             {rankedSubjectPerformance.map((st, idx) => {
               const isStrongest = strongestSubject?.subject.id === st.subject.id;
               const isWeakest =
@@ -1137,10 +1313,10 @@ export const DashboardPage: React.FC = () => {
               return (
                 <div
                   key={st.subject.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-3 py-3 text-xs transition-colors hover:bg-[var(--bg-elevated)]/50 px-1.5 rounded-lg"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--text-muted)] w-4">
+                    <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)] w-4">
                       {idx + 1}.
                     </span>
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: st.subject.color }} />
@@ -1148,19 +1324,19 @@ export const DashboardPage: React.FC = () => {
                       {st.subject.name}
                     </span>
                     {isStrongest && (
-                      <span className="rounded-xl bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        Strongest
+                      <span className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        · Strongest
                       </span>
                     )}
                     {isWeakest && !isStrongest && (
-                      <span className="rounded-xl bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                        Weakest
+                      <span className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300">
+                        · Needs focus
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
+                  <div className="flex items-center gap-4 shrink-0 font-mono tabular-nums">
                     <span className="text-[var(--text-secondary)]">{formatHoursDecimal(st.totalMinutes)}h</span>
-                    <span className="font-bold text-[var(--text-primary)]">
+                    <span className="w-10 text-right font-semibold text-[var(--text-primary)]">
                       {st.averageConfidence !== null ? `${st.averageConfidence}/5` : '—'}
                     </span>
                   </div>
@@ -1179,14 +1355,14 @@ export const DashboardPage: React.FC = () => {
         <div className="ss-card rounded-3xl p-5 sm:p-6 lg:col-span-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
                 Smart Alerts & Study Balance
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 Live checks across study gaps, overdue revisions, homework, and exam deadlines
               </p>
             </div>
-            <span className="rounded-xl bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[var(--accent-primary)]">
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
               {activeAlerts.length} active
             </span>
           </div>
@@ -1202,7 +1378,7 @@ export const DashboardPage: React.FC = () => {
                   alert.type === 'success' ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#37D99A] mt-0.5" />
                   ) : alert.type === 'info' ? (
-                    <Info className="h-4 w-4 shrink-0 text-[#42C8FF] mt-0.5" />
+                    <Info className="h-4 w-4 shrink-0 text-[var(--text-secondary)] mt-0.5" />
                   ) : (
                     <AlertTriangle
                       className={`h-4 w-4 shrink-0 mt-0.5 ${
@@ -1270,13 +1446,13 @@ export const DashboardPage: React.FC = () => {
       <section className="ss-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CFF] to-[#EC4899] text-white">
+            <h2 className="flex items-center gap-2.5 font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-[var(--accent-contrast)]">
                 <Bot className="h-4 w-4" />
               </span>
               <span>{t.dashboard.aiRecommendations}</span>
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               Analyzes your recorded sessions, confidence ratings, exams, and pending revisions while separating facts from AI interpretations.
             </p>
           </div>
@@ -1317,7 +1493,7 @@ export const DashboardPage: React.FC = () => {
         ) : aiPerformanceAnalysis ? (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/40 dark:bg-blue-500/10 p-4">
+              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4">
                 <p className="font-semibold text-[var(--text-primary)]">Recorded Factual Data</p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--text-secondary)]">
                   {aiPerformanceAnalysis.recordedFacts.map((fact, idx) => (
@@ -1325,8 +1501,8 @@ export const DashboardPage: React.FC = () => {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-2xl border border-purple-200 dark:border-purple-500/30 bg-purple-50/40 dark:bg-purple-500/10 p-4">
-                <p className="font-semibold text-[#8B7CFF] dark:text-[#C4B5FD]">AI-Generated Interpretations</p>
+              <div className="rounded-2xl border border-[var(--border-luminous)] bg-[var(--accent-soft)] p-4">
+                <p className="font-semibold text-[var(--accent-primary)]">AI-Generated Interpretations</p>
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--text-secondary)]">
                   {aiPerformanceAnalysis.aiInterpretations.map((interp, idx) => (
                     <li key={idx}>{interp}</li>
@@ -1407,10 +1583,10 @@ export const DashboardPage: React.FC = () => {
       <section id="study-history-section" className="ss-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+            <h2 className="font-editorial text-[19px] sm:text-[21px] font-medium leading-snug text-[var(--text-primary)]">
               {t.dashboard.recentSessions}
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               Newest entries first · Stored locally · {filteredLogs.length} of {studyLogs.length} shown
             </p>
           </div>
@@ -1543,7 +1719,7 @@ export const DashboardPage: React.FC = () => {
                         <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: sub?.color || '#8B7CFF' }}
+                            style={{ backgroundColor: sub?.color || 'var(--accent-primary)' }}
                           />
                           {entry.subjectName}
                         </span>
@@ -1597,7 +1773,7 @@ export const DashboardPage: React.FC = () => {
                               type="button"
                               onClick={() => openEditEntryModal(entry)}
                               aria-label={`Edit ${entry.topic}`}
-                              className="rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[#42C8FF]"
+                              className="rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
@@ -1627,8 +1803,8 @@ export const DashboardPage: React.FC = () => {
           title="Confidence Trend"
           subtitle="Daily mean confidence rating (1 to 5)"
           legend={
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#42C8FF]">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#42C8FF]" /> Avg Confidence
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" /> Avg Confidence
             </span>
           }
         >
@@ -1637,7 +1813,7 @@ export const DashboardPage: React.FC = () => {
             min={1}
             max={5}
             unit="/5"
-            color="#42C8FF"
+            color="var(--accent-primary)"
             emptyMessage="Log study sessions with confidence ratings to view your trend."
             ariaLabel="Confidence trend area chart"
           />
@@ -1699,6 +1875,54 @@ export const DashboardPage: React.FC = () => {
             ariaLabel="Revision status overview bar chart"
           />
         </ChartContainer>
+
+        <div className="lg:col-span-2">
+          <ChartContainer
+            title="Study Horizon Globe"
+            subtitle="Interactive wireframe dotted Earth on your chart board · Drag to rotate, scroll to zoom"
+            actions={
+              <button
+                type="button"
+                onClick={() => setActiveSection('analytics')}
+                className="ss-btn-secondary rounded-xl px-3 py-1 text-[11px] font-semibold"
+              >
+                Open Analytics
+              </button>
+            }
+          >
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-8">
+                <RotatingEarth
+                  width={720}
+                  height={360}
+                  mode={theme}
+                  accentColor={themePalette.accentHex}
+                  surfaceColor={themePalette.canvasHex}
+                />
+              </div>
+              <div className="lg:col-span-4 space-y-3">
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                  <p className="text-[11px] text-[var(--text-muted)]">All-Time Study Time</p>
+                  <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                    {formatHoursDecimal(totalMinutesAllTime)}h
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                  <p className="text-[11px] text-[var(--text-muted)]">Current Study Streak</p>
+                  <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                    {studyStreak} day{studyStreak === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-3.5">
+                  <p className="text-[11px] text-[var(--text-muted)]">Weekly Goal Pace</p>
+                  <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                    {weeklyProgress.percentage}% · {weeklyProgress.completedHours.toFixed(1)}h
+                  </p>
+                </div>
+              </div>
+            </div>
+          </ChartContainer>
+        </div>
       </section>
 
       {/* 6. Premium Neural CTA Section (NeuroNoise Shader) */}

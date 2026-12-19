@@ -12,7 +12,6 @@ import {
   Eraser,
   FileText,
   Layers,
-  Loader2,
   Menu,
   PenTool,
   RefreshCw,
@@ -21,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { OrbitHero } from '../../../components/ui/orbit-cards-hero';
+import SculptureHero from '../../../components/ui/liquid-sculpture-hero';
 import { useStudy } from '../../context/StudyContext';
 import { NavSection } from '../../types/studysprint';
 import {
@@ -139,12 +139,8 @@ const MOBILE_ORBIT_CHIPS = [
 
 export const WelcomePage: React.FC = () => {
   const {
-    authUser,
-    authLoading,
-    firebaseAuthAvailable,
-    signInGoogle,
     continueAsGuest,
-    setWelcomeOpen,
+    openShowcase,
     setActiveSection,
     studyLogs,
     subjectStats,
@@ -159,14 +155,9 @@ export const WelcomePage: React.FC = () => {
 
   const enterWorkspace = (targetSection: NavSection = 'dashboard') => {
     setMobileMenuOpen(false);
-    if (authUser) {
-      setWelcomeOpen(false);
+    continueAsGuest();
+    if (targetSection !== 'dashboard') {
       setActiveSection(targetSection);
-    } else {
-      continueAsGuest();
-      if (targetSection !== 'dashboard') {
-        setActiveSection(targetSection);
-      }
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -174,32 +165,23 @@ export const WelcomePage: React.FC = () => {
   const scrollToSection = (id: string) => {
     setActiveNav(id);
     setMobileMenuOpen(false);
+    if (id === 'showcase') {
+      openShowcase();
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
     }
   };
 
-  const handlePrimaryAuthAction = async () => {
-    setMobileMenuOpen(false);
-    if (authUser) {
-      enterWorkspace('dashboard');
-      return;
-    }
-    if (firebaseAuthAvailable) {
-      await signInGoogle();
-    } else {
-      enterWorkspace('dashboard');
-    }
+  const handlePrimaryAction = () => {
+    enterWorkspace('dashboard');
   };
 
   const handleSecondaryHeroAction = () => {
     setMobileMenuOpen(false);
-    if (authUser) {
-      scrollToSection('features');
-    } else {
-      enterWorkspace('dashboard');
-    }
+    scrollToSection('features');
   };
 
   const hasRealLogs = studyLogs.length > 0;
@@ -239,15 +221,11 @@ export const WelcomePage: React.FC = () => {
     { id: 'features', label: 'AI Tutor' },
     { id: 'analytics', label: 'Analytics' },
     { id: 'tools', label: 'Tools' },
+    { id: 'showcase', label: 'Experience' },
   ];
 
-  const primaryLabel = authUser
-    ? 'Open Dashboard'
-    : firebaseAuthAvailable
-    ? 'Continue with Google'
-    : 'Start Learning';
-
-  const secondaryLabel = authUser ? 'Explore Features' : 'Continue as Guest';
+  const primaryLabel = 'Get Started';
+  const secondaryLabel = 'Explore Features';
 
   return (
     <div
@@ -261,17 +239,17 @@ export const WelcomePage: React.FC = () => {
           titleLine1="Make every minute"
           titleLine2="move you forward."
           subtitle={'StudySprint brings your subjects, AI tutor, planner, notes,\nand tests together — all in one focused space.'}
-          primaryCta={authLoading ? 'Connecting…' : primaryLabel}
+          primaryCta={primaryLabel}
           secondaryCta={secondaryLabel}
-          appLabel={authUser ? 'Open App' : 'Start Learning'}
+          appLabel="Open App"
           navItems={navItems}
           activeNav={activeNav}
           onNavSelect={scrollToSection}
           onBrandClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })}
-          onPrimaryClick={handlePrimaryAuthAction}
+          onPrimaryClick={handlePrimaryAction}
           onSecondaryClick={handleSecondaryHeroAction}
-          onAppClick={() => enterWorkspace('dashboard')}
-          primaryDisabled={authLoading}
+          onAppClick={handlePrimaryAction}
+          showGoogleIcon={false}
           leftCardTitle={'Turn study\ninto progress.'}
           leftCardBody={'Plan, understand and\nrevise with calm.'}
           rightCardTitle={'Subjects, notes\n& tests united.'}
@@ -314,10 +292,10 @@ export const WelcomePage: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => enterWorkspace('dashboard')}
+              onClick={handlePrimaryAction}
               className="rounded-full bg-[#141414] px-3.5 py-2 text-xs font-medium text-[#fbfaf7] whitespace-nowrap"
             >
-              {authUser ? 'Open App' : 'Start'}
+              Open App
             </button>
             <button
               type="button"
@@ -365,13 +343,11 @@ export const WelcomePage: React.FC = () => {
         <div className="mt-6 flex flex-col gap-2.5 max-w-sm mx-auto">
           <button
             type="button"
-            disabled={authLoading}
-            onClick={handlePrimaryAuthAction}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-sm font-medium text-[#fbfaf7] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] disabled:opacity-55"
+            onClick={handlePrimaryAction}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-sm font-medium text-[#fbfaf7] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)]"
           >
-            {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{authLoading ? 'Connecting…' : primaryLabel}</span>
-            {!authLoading && <ArrowRight className="h-4 w-4" />}
+            <span>{primaryLabel}</span>
+            <ArrowUpRight className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -419,6 +395,32 @@ export const WelcomePage: React.FC = () => {
         <p className="mt-6 text-center text-xs text-[#787773]">
           Built for focused students · Classes 6–12 &amp; beyond.
         </p>
+      </section>
+
+      {/* SECTION 00: INTERACTIVE LIQUID SCULPTURE SHOWCASE */}
+      <section className="border-t border-[#e8e5de]" aria-label="Interactive StudySprint sculpture showcase">
+        <SculptureHero
+          showNav={false}
+          eyebrow="Interactive Experience"
+          headline={'Focus that\nanswers back.'}
+          headlineAccent="answers back."
+          body="Move across the metallic sculpture to feel how StudySprint responds to your attention — calm at rest, fluid in motion."
+          primaryCta={{
+            label: 'Get Started',
+            href: '/dashboard',
+            onClick: handlePrimaryAction,
+          }}
+          secondaryCta={{
+            label: 'Open Full Screen',
+            href: '/showcase',
+            onClick: openShowcase,
+          }}
+          backdropText="focus"
+          theme="light"
+          themeToggle={false}
+          height="min(88svh, 780px)"
+          showCredit={false}
+        />
       </section>
 
       {/* SECTION 01: THE PRODUCT */}
@@ -935,7 +937,7 @@ export const WelcomePage: React.FC = () => {
         <div className="relative z-10 mx-auto max-w-4xl text-center space-y-7">
           <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#73716c]">
             <Compass className="h-3.5 w-3.5 text-[#141414]" />
-            <span>Local-First Privacy · English, हिन्दी &amp; Hinglish · Guest Mode Ready</span>
+            <span>Local-First Privacy · English, हिन्दी &amp; Hinglish · No Account Required</span>
           </div>
 
           <h2
@@ -948,19 +950,17 @@ export const WelcomePage: React.FC = () => {
           </h2>
 
           <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-[#6b6964]">
-            Build steadier habits, understand your strengths, and make every study session count with StudySprint. Your study records stay safely saved in your browser without mandatory sign-up.
+            Build steadier habits, understand your strengths, and make every study session count with StudySprint. Your study records stay safely saved in your browser with zero login required.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              disabled={authLoading}
-              onClick={handlePrimaryAuthAction}
-              className="inline-flex items-center gap-2 rounded-full bg-[#141414] px-7 py-3.5 text-sm font-medium text-[#fbfaf7] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] transition-all hover:bg-[#2a2a28] hover:-translate-y-0.5 disabled:opacity-55"
+              onClick={handlePrimaryAction}
+              className="inline-flex items-center gap-2 rounded-full bg-[#141414] px-7 py-3.5 text-sm font-medium text-[#fbfaf7] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] transition-all hover:bg-[#2a2a28] hover:-translate-y-0.5"
             >
-              {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{authLoading ? 'Connecting…' : primaryLabel}</span>
-              {!authLoading && <ArrowRight className="h-4 w-4" />}
+              <span>{primaryLabel}</span>
+              <ArrowUpRight className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -1059,7 +1059,7 @@ export const WelcomePage: React.FC = () => {
             </div>
             {legalDialog === 'privacy' ? (
               <p className="text-xs sm:text-sm leading-relaxed text-[#5c5a55]">
-                Your study logs, notebooks, timetables, revisions, and test results are stored locally in your browser via IndexedDB and localStorage. Guest Mode requires no account. Optional Google sign-in isolates workspace storage per user profile, and AI Study Assistant prompts are processed securely through the StudySprint backend proxy without exposing API keys in client code.
+                Your study logs, notebooks, timetables, revisions, and test results are stored locally in your browser via IndexedDB and localStorage. No account, login, or signup is required. AI Study Assistant prompts are processed securely through the StudySprint backend proxy without exposing API keys in client code.
               </p>
             ) : (
               <p className="text-xs sm:text-sm leading-relaxed text-[#5c5a55]">

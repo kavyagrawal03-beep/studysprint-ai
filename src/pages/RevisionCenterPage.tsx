@@ -206,7 +206,7 @@ export const RevisionCenterPage: React.FC = () => {
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-white"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Revision Topic</span>
@@ -293,7 +293,7 @@ export const RevisionCenterPage: React.FC = () => {
                     setTab('flashcards');
                     pushToast('success', `Saved ${coachData.flashcards.length} AI flashcards`);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)]"
                 >
                   <Layers className="h-3.5 w-3.5" />
                   <span>Save {coachData.flashcards.length} Generated Flashcards</span>
@@ -349,7 +349,7 @@ export const RevisionCenterPage: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white shrink-0"
+                    className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shrink-0"
                   >
                     Add
                   </button>

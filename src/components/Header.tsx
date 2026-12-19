@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import {
   Bell,
+  Check,
   ChevronDown,
+  FolderOpen,
   Languages,
-  LogIn,
-  LogOut,
   Maximize2,
   Menu,
   Minimize2,
   Moon,
+  Palette,
   Plus,
   Search,
   Settings,
@@ -21,9 +22,13 @@ import { useStudy } from '../context/StudyContext';
 import { formatDateLong, getTodayStr } from '../utils/date';
 import { StudentAvatar } from './AvatarCreator';
 import { AppLanguage, useTranslation } from '../i18n/translations';
-import { ThemeMode } from '../types/studysprint';
+import { ThemeColorId, ThemeMode } from '../types/studysprint';
+import { THEME_COLOR_PRESETS } from '../utils/themeEngine';
 
-export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobileNav }) => {
+export const Header: React.FC<{ onOpenMobileNav: () => void; onOpenFiles: () => void }> = ({
+  onOpenMobileNav,
+  onOpenFiles,
+}) => {
   const {
     profile,
     activeSection,
@@ -36,19 +41,21 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
     restoreDismissedAlerts,
     isFullscreen,
     toggleFullscreen,
-    authUser,
     setWelcomeOpen,
-    logoutAccount,
-    endGuestSession,
     theme,
     setTheme,
+    themeColor,
+    setThemeColor,
+    customThemeHex,
+    setCustomThemeHex,
+    themePalette,
   } = useStudy();
 
   const { t, lang, setLanguage } = useTranslation();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const hourNow = new Date().getHours();
@@ -62,7 +69,6 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
   const displayName =
     profile.preferredName?.trim() ||
     (profile.name && profile.name !== 'Student' ? profile.name : '') ||
-    authUser?.displayName ||
     'Student';
 
   const cycleTheme = () => {
@@ -76,8 +82,8 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 border-b border-[var(--border-hairline)] ss-glass">
-        <div className="flex h-16 items-center justify-between gap-2.5 px-4 sm:px-6">
+      <header className="no-print sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+        <div className="flex h-[68px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -89,14 +95,14 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
             </button>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] leading-none">
                 <span className="truncate font-medium">
                   {timeGreeting}, {displayName}
                 </span>
-                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span aria-hidden="true" className="hidden sm:inline opacity-60">·</span>
                 <span className="hidden sm:inline whitespace-nowrap">{formatDateLong(getTodayStr())}</span>
               </div>
-              <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">
+              <h1 className="font-editorial mt-0.5 text-[20px] sm:text-[23px] font-medium tracking-[-0.025em] leading-tight text-[var(--text-primary)] truncate">
                 {t.nav[activeSection] || 'Dashboard'}
               </h1>
             </div>
@@ -158,7 +164,128 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               className="ss-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shrink-0 whitespace-nowrap"
             >
               <ThemeIcon className="h-3.5 w-3.5 text-[var(--text-primary)]" />
-              <span className="hidden md:inline">{t.themes[theme].split(' ')[0]}</span>
+              <span className="hidden md:inline">{t.themes[theme]}</span>
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setPaletteOpen((o) => !o);
+                  setNotifOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+                title="Change full-app color theme"
+                aria-label="Change full-app color theme"
+                className="ss-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shrink-0"
+              >
+                <Palette className="h-3.5 w-3.5 text-[var(--text-primary)]" />
+                <span
+                  className="h-3 w-3 rounded-full border border-[var(--border-strong)] shrink-0"
+                  style={{
+                    background:
+                      themeColor === 'mono'
+                        ? 'linear-gradient(135deg, #FFFFFF 50%, #09090B 50%)'
+                        : themePalette.accentHex,
+                  }}
+                />
+              </button>
+
+              {paletteOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-2xl z-50 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+                    <span className="font-display text-xs font-bold text-[var(--text-primary)]">
+                      App Theme &amp; Color
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPaletteOpen(false)}
+                      aria-label="Close theme picker"
+                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'light', label: 'Light' },
+                        { id: 'dark', label: 'Dark' },
+                        { id: 'amoled', label: 'OLED' },
+                      ] as { id: ThemeMode; label: string }[]
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setTheme(m.id)}
+                        className={`rounded-lg border py-1.5 text-[11px] font-semibold transition-all ${
+                          theme === m.id
+                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                      Full-App Color
+                    </p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {THEME_COLOR_PRESETS.map((preset) => {
+                        const active = themeColor === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            title={preset.label}
+                            aria-label={`Set theme color to ${preset.label}`}
+                            onClick={() => setThemeColor(preset.id as ThemeColorId)}
+                            className={`flex h-9 w-full items-center justify-center rounded-lg border transition-all ${
+                              active
+                                ? 'border-[var(--text-primary)] ring-2 ring-[var(--accent-primary)] scale-105'
+                                : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                            }`}
+                            style={{
+                              background:
+                                preset.id === 'mono'
+                                  ? 'linear-gradient(135deg, #FFFFFF 50%, #09090B 50%)'
+                                  : preset.swatch,
+                            }}
+                          >
+                            {active && <Check className="h-3.5 w-3.5 text-white drop-shadow" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[11px] font-semibold text-[var(--text-primary)]">
+                    <span>Custom Color</span>
+                    <input
+                      type="color"
+                      value={customThemeHex}
+                      onChange={(e) => setCustomThemeHex(e.target.value)}
+                      aria-label="Choose custom full-app color"
+                      className="h-5 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenFiles}
+              title="Open Study Files"
+              aria-label="Open Study Files"
+              className="ss-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shrink-0"
+            >
+              <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              <span className="hidden md:inline">Files</span>
             </button>
 
             <button
@@ -293,7 +420,12 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                 aria-label="Account menu"
                 className="ss-btn-secondary flex h-9 items-center gap-2 rounded-xl px-2 transition-colors"
               >
-                <StudentAvatar config={profile.avatarConfig} name={displayName} size={26} />
+                <StudentAvatar
+                  config={profile.avatarConfig}
+                  imageUrl={profile.avatarDataUrl}
+                  name={displayName}
+                  size={26}
+                />
                 <ChevronDown className="hidden sm:block h-3.5 w-3.5 text-[var(--text-muted)]" />
               </button>
 
@@ -302,9 +434,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                   <div className="border-b border-[var(--border-hairline)] px-3 py-2.5">
                     <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{displayName}</p>
                     <p className="text-[11px] text-[var(--text-muted)] truncate">
-                      {authUser
-                        ? authUser.email
-                        : `${t.header.guestMode} · ${t.common.classLabel} ${profile.studentClass}`}
+                      {`${t.common.classLabel} ${profile.studentClass} · ${profile.board}`}
                     </p>
                   </div>
                   <div className="py-1 space-y-0.5 text-xs">
@@ -341,44 +471,6 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                       <Sparkles className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                       <span>Welcome Showcase</span>
                     </button>
-                    {authUser ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          setLogoutConfirmOpen(true);
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[var(--color-error)] hover:bg-red-500/10"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>{t.header.signOut}</span>
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileMenuOpen(false);
-                            setWelcomeOpen(true);
-                          }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-                        >
-                          <LogIn className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                          <span>{t.header.signInGoogle}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileMenuOpen(false);
-                            endGuestSession();
-                          }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                        >
-                          <LogOut className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                          <span>End Guest Session</span>
-                        </button>
-                      </>
-                    )}
                   </div>
                 </div>
               )}
@@ -417,42 +509,6 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
           </div>
         )}
       </header>
-
-      {/* Sign Out Confirmation Modal */}
-      {logoutConfirmOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm sign out"
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4">
-            <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
-              {t.header.signOutModalTitle}
-            </h3>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed">{t.header.signOutModalBody}</p>
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setLogoutConfirmOpen(false)}
-                className="ss-btn-secondary rounded-xl px-4 py-2 text-xs font-semibold"
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  setLogoutConfirmOpen(false);
-                  await logoutAccount();
-                }}
-                className="rounded-xl bg-[var(--color-error)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-              >
-                {t.header.signOut}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };

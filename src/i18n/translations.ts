@@ -235,9 +235,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     languageLabel: 'Language',
     themeLabel: 'Theme',
     themes: {
-      dark: 'Obsidian Dark',
-      amoled: 'AMOLED Black',
-      light: 'Porcelain Light',
+      dark: 'Black',
+      amoled: 'Pure Black',
+      light: 'White',
     },
     welcome: {
       headline: 'Welcome to StudySprint.',
@@ -496,9 +496,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     languageLabel: 'भाषा',
     themeLabel: 'थीम',
     themes: {
-      dark: 'ऑब्सीडियन डार्क',
-      amoled: 'AMOLED ब्लैक',
-      light: 'पोर्सिलेन लाइट',
+      dark: 'ब्लैक',
+      amoled: 'प्योर ब्लैक',
+      light: 'व्हाइट',
     },
     welcome: {
       headline: 'स्टडीस्प्रिंट में आपका स्वागत है।',
@@ -756,9 +756,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     languageLabel: 'Language',
     themeLabel: 'Theme',
     themes: {
-      dark: 'Obsidian Dark',
-      amoled: 'AMOLED Black',
-      light: 'Porcelain Light',
+      dark: 'Black',
+      amoled: 'Pure Black',
+      light: 'White',
     },
     welcome: {
       headline: 'StudySprint mein aapka swagat hai!',

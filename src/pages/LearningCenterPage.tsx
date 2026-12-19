@@ -454,7 +454,7 @@ export const LearningCenterPage: React.FC = () => {
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
                     selectedProg?.completed
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-[var(--accent-primary)] text-white'
+                      : 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
                   }`}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -590,7 +590,7 @@ export const LearningCenterPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleCheckPractice(selectedTopic)}
-                className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
               >
                 Check Answers
               </button>

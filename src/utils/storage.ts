@@ -20,6 +20,7 @@ import {
   StudyPlanRecord,
   StudySprintBackup,
   SubjectItem,
+  ThemeColorId,
   ThemeMode,
   TimetableSlot,
   WorksheetRecord,
@@ -55,6 +56,8 @@ const DB_NAME = 'studysprint_db';
 const DB_VERSION = 1;
 const STORE_KEY = 'workspace_state';
 const LS_THEME_KEY = 'studysprint_theme';
+const LS_THEME_COLOR_KEY = 'studysprint_theme_color';
+const LS_THEME_CUSTOM_HEX_KEY = 'studysprint_theme_custom_hex';
 const LS_SIDEBAR_KEY = 'studysprint_sidebar_collapsed';
 const LS_FALLBACK_KEY = 'studysprint_idb_fallback';
 const LS_WELCOME_DISMISSED_KEY = 'studysprint_auth_welcome_dismissed';
@@ -364,12 +367,64 @@ export function getInitialTheme(): ThemeMode {
   } catch {
     // ignore
   }
-  return 'dark';
+  return 'light';
 }
 
 export function saveThemePreference(theme: ThemeMode): void {
   try {
     localStorage.setItem(LS_THEME_KEY, theme);
+  } catch {
+    // ignore
+  }
+}
+
+const VALID_THEME_COLORS: ReadonlySet<ThemeColorId> = new Set([
+  'mono',
+  'blue',
+  'emerald',
+  'violet',
+  'rose',
+  'amber',
+  'cyan',
+  'slate',
+  'custom',
+]);
+
+export function getInitialThemeColor(): ThemeColorId {
+  try {
+    const saved = localStorage.getItem(LS_THEME_COLOR_KEY) as ThemeColorId | null;
+    if (saved && VALID_THEME_COLORS.has(saved)) {
+      return saved;
+    }
+  } catch {
+    // ignore
+  }
+  return 'blue';
+}
+
+export function saveThemeColorPreference(colorId: ThemeColorId): void {
+  try {
+    localStorage.setItem(LS_THEME_COLOR_KEY, colorId);
+  } catch {
+    // ignore
+  }
+}
+
+export function getInitialCustomThemeHex(): string {
+  try {
+    const saved = localStorage.getItem(LS_THEME_CUSTOM_HEX_KEY);
+    if (saved && /^#[0-9a-fA-F]{6}$/.test(saved)) {
+      return saved.toUpperCase();
+    }
+  } catch {
+    // ignore
+  }
+  return '#285A9B';
+}
+
+export function saveCustomThemeHex(hex: string): void {
+  try {
+    localStorage.setItem(LS_THEME_CUSTOM_HEX_KEY, hex.toUpperCase());
   } catch {
     // ignore
   }
