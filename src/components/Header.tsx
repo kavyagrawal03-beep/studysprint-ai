@@ -39,6 +39,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
     authUser,
     setWelcomeOpen,
     logoutAccount,
+    endGuestSession,
     theme,
     setTheme,
   } = useStudy();
@@ -92,10 +93,10 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                 <span className="truncate font-medium">
                   {timeGreeting}, {displayName}
                 </span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline whitespace-nowrap">{formatDateLong(getTodayStr())}</span>
               </div>
-              <h1 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] truncate">
+              <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">
                 {t.nav[activeSection] || 'Dashboard'}
               </h1>
             </div>
@@ -129,14 +130,13 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               <Search className="h-4 w-4" />
             </button>
 
-            {/* Compact Instant Language Selector */}
             <label className="ss-btn-secondary inline-flex items-center gap-1.5 rounded-xl px-2.5 h-9 text-xs font-medium cursor-pointer shrink-0">
-              <Languages className="h-3.5 w-3.5 text-[var(--accent-secondary)] shrink-0" />
+              <Languages className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
               <select
                 value={lang}
                 onChange={(e) => setLanguage(e.target.value as AppLanguage)}
                 aria-label={t.languageLabel}
-                className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer pr-0.5"
               >
                 <option value="English" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
                   EN
@@ -150,23 +150,14 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               </select>
             </label>
 
-            {/* Instant Theme Switcher (Midnight Dark -> AMOLED -> Daylight Light) */}
             <button
               type="button"
               onClick={cycleTheme}
               title={`${t.themeLabel}: ${t.themes[theme]}`}
               aria-label={`${t.themeLabel}: ${t.themes[theme]}`}
-              className="ss-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shrink-0 whitespace-nowrap"
+              className="ss-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium shrink-0 whitespace-nowrap"
             >
-              <ThemeIcon
-                className={`h-3.5 w-3.5 ${
-                  theme === 'light'
-                    ? 'text-amber-500'
-                    : theme === 'amoled'
-                    ? 'text-[#42C8FF]'
-                    : 'text-[#8B7CFF]'
-                }`}
-              />
+              <ThemeIcon className="h-3.5 w-3.5 text-[var(--text-primary)]" />
               <span className="hidden md:inline">{t.themes[theme].split(' ')[0]}</span>
             </button>
 
@@ -187,7 +178,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               className="ss-btn-secondary hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
             >
               {isFullscreen ? (
-                <Minimize2 className="h-4 w-4 text-[var(--accent-secondary)]" />
+                <Minimize2 className="h-4 w-4 text-[var(--text-primary)]" />
               ) : (
                 <Maximize2 className="h-4 w-4" />
               )}
@@ -206,14 +197,14 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               >
                 <Bell className="h-4 w-4" />
                 {activeAlerts.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F5B95C] px-1 font-mono text-[10px] font-bold tabular-nums text-[#080B14] shadow-xs">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-bold tabular-nums text-[var(--accent-contrast)] shadow-xs">
                     {activeAlerts.length}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl p-4 z-50">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-4 z-50">
                   <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
                     <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
                       {t.header.notificationsTitle}
@@ -222,7 +213,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                       <button
                         type="button"
                         onClick={restoreDismissedAlerts}
-                        className="text-xs font-medium text-[var(--accent-secondary)] hover:underline"
+                        className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline underline-offset-2"
                       >
                         {t.header.restoreAll}
                       </button>
@@ -266,7 +257,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                                 setActiveSection(alert.targetSection!);
                                 setNotifOpen(false);
                               }}
-                              className="mt-2 font-semibold text-[var(--accent-primary)] hover:underline"
+                              className="mt-2 font-semibold text-[var(--text-primary)] hover:underline underline-offset-2"
                             >
                               {alert.actionLabel || 'Open'}
                             </button>
@@ -282,7 +273,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                         setActiveSection('notifications');
                         setNotifOpen(false);
                       }}
-                      className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                      className="text-xs font-semibold text-[var(--text-primary)] hover:underline underline-offset-2"
                     >
                       {t.header.openNotificationsCentre}
                     </button>
@@ -307,9 +298,9 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
               </button>
 
               {profileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 shadow-2xl z-50">
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 shadow-2xl z-50">
                   <div className="border-b border-[var(--border-hairline)] px-3 py-2.5">
-                    <p className="text-xs font-bold text-[var(--text-primary)] truncate">{displayName}</p>
+                    <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{displayName}</p>
                     <p className="text-[11px] text-[var(--text-muted)] truncate">
                       {authUser
                         ? authUser.email
@@ -325,7 +316,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                     >
-                      <User className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                      <User className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                       <span>{t.header.studentProfile}</span>
                     </button>
                     <button
@@ -363,17 +354,30 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                         <span>{t.header.signOut}</span>
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          setWelcomeOpen(true);
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-[var(--accent-secondary)] hover:bg-blue-500/10"
-                      >
-                        <LogIn className="h-3.5 w-3.5" />
-                        <span>{t.header.signInGoogle}</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            setWelcomeOpen(true);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                        >
+                          <LogIn className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                          <span>{t.header.signInGoogle}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            endGuestSession();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                        >
+                          <LogOut className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                          <span>End Guest Session</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -420,10 +424,10 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
           role="dialog"
           aria-modal="true"
           aria-label="Confirm sign out"
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4">
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4">
+            <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
               {t.header.signOutModalTitle}
             </h3>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">{t.header.signOutModalBody}</p>
@@ -441,7 +445,7 @@ export const Header: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
                   setLogoutConfirmOpen(false);
                   await logoutAccount();
                 }}
-                className="rounded-xl bg-[#FF647C] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                className="rounded-xl bg-[var(--color-error)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
               >
                 {t.header.signOut}
               </button>

@@ -164,10 +164,10 @@ export const CTA06: React.FC<CTA06Props> = ({
         <div className="relative z-10 flex flex-col items-start justify-between gap-8 px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
           <div className="max-w-2xl space-y-4">
             <h2 className="font-display text-2xl font-medium tracking-[-0.025em] text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
-              Your next breakthrough starts here.
+              Make Every Minute Move You Forward.
             </h2>
-            <p className="max-w-xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-              Study smarter, strengthen your weakest subjects, and turn your learning goals into real progress with StudySprint AI.
+            <p className="max-w-xl text-sm leading-relaxed text-[#BFC2C5] sm:text-base">
+              Focus deeply, strengthen your weakest chapters, and turn daily study sessions into lasting mastery with StudySprint.
             </p>
           </div>
 
@@ -176,7 +176,7 @@ export const CTA06: React.FC<CTA06Props> = ({
               variant="default"
               size="lg"
               onClick={onStartStudying}
-              className="w-full sm:w-auto rounded-xl bg-[#F4F5FF] px-6 font-semibold text-[#080808] hover:bg-white hover:-translate-y-0.5"
+              className="w-full sm:w-auto rounded-xl bg-white px-6 font-semibold text-[#050505] hover:bg-[#F5F5F3] hover:-translate-y-0.5"
             >
               <span>Start Studying</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" />

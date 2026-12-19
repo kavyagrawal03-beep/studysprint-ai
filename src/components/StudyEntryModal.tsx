@@ -118,18 +118,18 @@ export const StudyEntryModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="study-entry-modal-title"
     >
-      <div className="ss-card ss-enter w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E8EDF3] pb-4">
+      <div className="ss-card ss-enter w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
           <div>
-            <h2 id="study-entry-modal-title" className="font-display text-lg font-bold text-[#172033]">
+            <h2 id="study-entry-modal-title" className="font-display text-lg font-semibold text-[var(--text-primary)]">
               {editingEntry ? 'Edit Study Entry' : 'Add Study Entry'}
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[var(--text-muted)]">
               Every saved record updates your subject time-wise tracker, weekly goal, and alerts.
             </p>
           </div>
@@ -137,7 +137,7 @@ export const StudyEntryModal: React.FC = () => {
             type="button"
             onClick={closeEntryModal}
             aria-label="Close modal"
-            className="rounded-xl p-1.5 text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#172033]"
+            className="rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -204,15 +204,15 @@ export const StudyEntryModal: React.FC = () => {
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-[#172033] mb-1.5">Session Type</span>
+              <span className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">Session Type</span>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => setActivityType('study')}
                   className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${
                     activityType === 'study'
-                      ? 'border-[#3B82F6] dark:border-[#42C8FF] bg-blue-50 dark:bg-blue-500/15 text-[#1D4ED8] dark:text-[#93C5FD]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-secondary)] text-[var(--text-muted)]'
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Study
@@ -222,8 +222,8 @@ export const StudyEntryModal: React.FC = () => {
                   onClick={() => setActivityType('practice')}
                   className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${
                     activityType === 'practice'
-                      ? 'border-[#8B5CF6] dark:border-[#8B7CFF] bg-purple-50 dark:bg-purple-500/15 text-[#6D28D9] dark:text-[#C4B5FD]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-secondary)] text-[var(--text-muted)]'
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Practice
@@ -366,15 +366,15 @@ export const StudyEntryModal: React.FC = () => {
                     aria-pressed={confidence === val}
                     className={`rounded-xl py-2 font-mono text-sm font-bold border transition-colors ${
                       confidence === val
-                        ? 'border-[#6366F1] dark:border-[#8B7CFF] bg-indigo-50 dark:bg-indigo-500/20 text-[#4F46E5] dark:text-[#C7D2FE]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-secondary)] text-[var(--text-muted)]'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {val}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-[#64748B]">{CONFIDENCE_LABELS[confidence]}</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">{CONFIDENCE_LABELS[confidence]}</p>
             </div>
           </div>
 

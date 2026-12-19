@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "StudySprint — Academic Productivity Platform",
+  "name": "StudySprint — Make Every Minute Move You Forward.",
   "short_name": "StudySprint",
-  "description": "Plan Better. Study Smarter. Grow Every Day. Offline-first student productivity, study tracking, notes, tests, and analytics.",
+  "description": "Make Every Minute Move You Forward. Distraction-conscious, offline-first study productivity, planning, notes, tests, and analytics.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#0b0f19",
-  "background_color": "#0b0f19",
+  "theme_color": "#050505",
+  "background_color": "#050505",
   "icons": [
     {
       "src": "/icon.svg",

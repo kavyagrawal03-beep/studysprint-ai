@@ -1,6 +1,6 @@
 {
   "name": "StudySprint",
-  "description": "Plan Better. Study Smarter. Grow Every Day. A browser-based offline-first academic productivity and student management platform.",
+  "description": "Make Every Minute Move You Forward. A distraction-conscious, offline-first academic productivity and student management platform.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

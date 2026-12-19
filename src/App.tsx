@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { StudyEntryModal } from './components/StudyEntryModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
+import { BrandMark } from './components/BrandMark';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
@@ -59,7 +60,7 @@ const StudySprintShell: React.FC = () => {
     if (notFoundPath) {
       return (
         <div className="ss-card ss-enter mx-auto my-8 max-w-lg rounded-3xl p-8 text-center space-y-4 border border-[var(--border-hairline)]">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-[#FF647C] font-mono text-lg font-bold">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-mono text-lg font-bold">
             404
           </div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
@@ -147,7 +148,7 @@ const StudySprintShell: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] p-6 text-[var(--text-primary)]">
         <div className="ss-card w-full max-w-md rounded-3xl border border-[var(--border-hairline)] p-8 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-[#FF647C]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 text-[var(--color-error)]">
             <AlertCircle className="h-6 w-6" />
           </div>
           <h1 className="font-display text-xl font-bold text-[var(--text-primary)]">
@@ -184,8 +185,8 @@ const StudySprintShell: React.FC = () => {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <div className="text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8B7CFF] to-[#42C8FF] font-display text-lg font-bold text-white shadow-sm animate-pulse">
-            S
+          <div className="mx-auto flex h-12 w-12 items-center justify-center animate-pulse">
+            <BrandMark size={42} className="text-[var(--text-primary)]" />
           </div>
           <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
             Preparing your learning workspace...
@@ -208,14 +209,14 @@ const StudySprintShell: React.FC = () => {
             {toasts.map((toastItem) => (
               <div
                 key={toastItem.id}
-                className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-zinc-950 border border-white/15 text-white"
+                className="flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-[#0D0D0D] border border-white/15 text-white"
               >
                 {toastItem.type === 'success' ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#37D99A]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
                 ) : toastItem.type === 'error' ? (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#FF647C]" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
                 ) : (
-                  <Info className="h-4 w-4 shrink-0 text-[#42C8FF]" />
+                  <Info className="h-4 w-4 shrink-0 text-[#D9DADD]" />
                 )}
                 <span>{toastItem.text}</span>
               </div>
@@ -279,11 +280,11 @@ const StudySprintShell: React.FC = () => {
               className="ss-card ss-enter flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)]"
             >
               {toastItem.type === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#37D99A]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
               ) : toastItem.type === 'error' ? (
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#FF647C]" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--color-error)]" />
               ) : (
-                <Info className="h-4 w-4 shrink-0 text-[#42C8FF]" />
+                <Info className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
               )}
               <span className="text-[var(--text-primary)]">{toastItem.text}</span>
             </div>

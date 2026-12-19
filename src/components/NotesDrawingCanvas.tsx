@@ -1389,7 +1389,7 @@ export const NotesDrawingCanvas: React.FC<NotesDrawingCanvasProps> = ({
               type="button"
               onClick={onToggleDrawingMode}
               title="Finish Drawing & Return to Typing"
-              className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#37D99A] px-3 py-1 text-xs font-semibold text-[#080B14] hover:opacity-90"
+              className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#37D99A] px-3 py-1 text-xs font-semibold text-[#050505] hover:opacity-90"
             >
               <Check className="h-3.5 w-3.5" />
               <span>Done</span>

@@ -364,7 +364,7 @@ export function getInitialTheme(): ThemeMode {
   } catch {
     // ignore
   }
-  return 'light';
+  return 'dark';
 }
 
 export function saveThemePreference(theme: ThemeMode): void {

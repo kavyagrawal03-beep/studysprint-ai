@@ -230,14 +230,14 @@ export interface TranslationBundle {
 
 export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   English: {
-    brandTagline: 'Plan Better. Study Smarter.',
+    brandTagline: 'Make Every Minute Move You Forward.',
     studyToolsLabel: 'Study Tools',
     languageLabel: 'Language',
     themeLabel: 'Theme',
     themes: {
-      dark: 'Midnight Dark',
+      dark: 'Obsidian Dark',
       amoled: 'AMOLED Black',
-      light: 'Daylight White',
+      light: 'Porcelain Light',
     },
     welcome: {
       headline: 'Welcome to StudySprint.',
@@ -491,14 +491,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   },
 
   Hindi: {
-    brandTagline: 'बेहतर योजना। स्मार्ट पढ़ाई।',
+    brandTagline: 'हर मिनट आपको आगे बढ़ाए।',
     studyToolsLabel: 'अध्ययन उपकरण',
     languageLabel: 'भाषा',
     themeLabel: 'थीम',
     themes: {
-      dark: 'मिडनाइट डार्क',
+      dark: 'ऑब्सीडियन डार्क',
       amoled: 'AMOLED ब्लैक',
-      light: 'उजला व्हाइट',
+      light: 'पोर्सिलेन लाइट',
     },
     welcome: {
       headline: 'स्टडीस्प्रिंट में आपका स्वागत है।',
@@ -751,14 +751,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   },
 
   Hinglish: {
-    brandTagline: 'Plan Better. Study Smarter.',
+    brandTagline: 'Make Every Minute Move You Forward.',
     studyToolsLabel: 'Study Tools',
     languageLabel: 'Language',
     themeLabel: 'Theme',
     themes: {
-      dark: 'Midnight Dark',
+      dark: 'Obsidian Dark',
       amoled: 'AMOLED Black',
-      light: 'Daylight White',
+      light: 'Porcelain Light',
     },
     welcome: {
       headline: 'StudySprint mein aapka swagat hai!',

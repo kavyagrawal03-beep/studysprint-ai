@@ -655,7 +655,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        theme === 'amoled' ? '#000000' : theme === 'light' ? '#FFFFFF' : '#080B14'
+        theme === 'amoled' ? '#000000' : theme === 'light' ? '#F5F5F3' : '#050505'
       );
     }
   }, [theme]);

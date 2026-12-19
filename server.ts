@@ -132,6 +132,16 @@ async function startServer() {
   });
   app.use(express.json({ limit: '2mb' }));
 
+  // Health check for hosting platforms (Cloud Run / load balancers)
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({
+      status: 'ok',
+      service: 'studysprint',
+      aiConfigured: Boolean(getGeminiClient()),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   // AI Connectivity Status
   app.get('/api/ai/status', (_req: Request, res: Response) => {
     const client = getGeminiClient();
@@ -1277,6 +1287,11 @@ ${performanceHint ? `Student performance context: ${performanceHint}` : ''}${avo
       const formatted = formatApiError(err);
       res.status(formatted.status).json({ error: formatted.message });
     }
+  });
+
+  // Return JSON 404 for unknown API routes before falling through to SPA HTML
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   // Vite middleware in dev, static dist in production

@@ -216,23 +216,23 @@ export const SettingsPage: React.FC = () => {
               {
                 id: 'dark' as ThemeMode,
                 label: t.themes.dark,
-                swatch: '#080B14',
-                accent: '#8B7CFF',
-                desc: 'Calm futuristic slate contrast for long study sessions',
+                swatch: '#050505',
+                accent: '#BFC2C5',
+                desc: 'Obsidian monochrome contrast for focused study sessions',
               },
               {
                 id: 'amoled' as ThemeMode,
                 label: t.themes.amoled,
                 swatch: '#000000',
-                accent: '#42C8FF',
-                desc: 'Pure #000000 OLED black with crisp luminous accents',
+                accent: '#FFFFFF',
+                desc: 'Pure #000000 OLED black with crisp silver accents',
               },
               {
                 id: 'light' as ThemeMode,
                 label: t.themes.light,
-                swatch: '#FFFFFF',
-                accent: '#6366F1',
-                desc: 'Clean bright paper canvas for daytime & printing',
+                swatch: '#F5F5F3',
+                accent: '#101010',
+                desc: 'Porcelain paper canvas for daytime reading & printing',
               },
             ]
           ).map((item) => {
@@ -378,7 +378,7 @@ export const SettingsPage: React.FC = () => {
       <section className="ss-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B7CFF] via-[#6366F1] to-[#42C8FF] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>

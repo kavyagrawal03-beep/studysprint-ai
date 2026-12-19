@@ -1,136 +1,152 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, .amoled, .amoled *));
 
+/* ==========================================================================
+   STUDYSPRINT — AETHER X Design Token System
+   Internal design identity: AETHER X | Product: StudySprint
+   Palette: Obsidian #050505 · Carbon #101010 · Graphite #1B1B1B
+            Silver #BFC2C5 · Mist #D9DADD · Porcelain #F5F5F3 · White #FFFFFF
+   ========================================================================== */
+
 :root {
   --font-ui: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-  --font-display: 'Space Grotesk', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
   --font-handwritten: 'Caveat', 'Noto Sans Devanagari', cursive;
   --font-hindi: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --aether-obsidian: #050505;
+  --aether-carbon: #101010;
+  --aether-graphite: #1b1b1b;
+  --aether-silver: #bfc2c5;
+  --aether-mist: #d9dadd;
+  --aether-porcelain: #f5f5f3;
+  --aether-white: #ffffff;
+
   --radius-control: 0.75rem;
   --radius-card: 1.25rem;
   --radius-panel: 1.5rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Midnight Dark-First Token System */
+/* Flagship Obsidian Dark Mode (Default — MONOLITH × SILK) */
 :root,
 html.dark {
-  --bg-canvas: #080b14;
-  --bg-secondary: #101626;
-  --bg-surface: #151d30;
-  --bg-elevated: #1c2740;
-  --bg-subtle: #243252;
+  --bg-canvas: #050505;
+  --bg-secondary: #101010;
+  --bg-surface: #101010;
+  --bg-elevated: #1b1b1b;
+  --bg-subtle: #252527;
 
-  --text-primary: #f4f5ff;
-  --text-secondary: #a3acc2;
-  --text-muted: #7e89a8;
+  --text-primary: #ffffff;
+  --text-secondary: #d9dadd;
+  --text-muted: #9a9da2;
 
-  --border-hairline: rgba(163, 172, 194, 0.16);
-  --border-strong: rgba(163, 172, 194, 0.3);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.22);
 
-  --accent-primary: #8b7cff;
-  --accent-contrast: #ffffff;
-  --accent-secondary: #42c8ff;
-  --accent-soft: rgba(139, 124, 255, 0.16);
+  --accent-primary: #ffffff;
+  --accent-contrast: #050505;
+  --accent-secondary: #bfc2c5;
+  --accent-soft: rgba(255, 255, 255, 0.08);
 
-  --color-success: #37d99a;
-  --color-warning: #f5b95c;
-  --color-error: #ff647c;
-  --color-blue: #42c8ff;
-  --color-purple: #8b7cff;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-blue: #93c5fd;
+  --color-purple: #d9dadd;
   --color-pink: #f472b6;
-  --color-green: #37d99a;
-  --color-orange: #f5b95c;
-  --color-cyan: #42c8ff;
-  --color-red: #ff647c;
-  --color-indigo: #8b7cff;
+  --color-green: #34d399;
+  --color-orange: #fbbf24;
+  --color-cyan: #bfc2c5;
+  --color-red: #f87171;
+  --color-indigo: #ffffff;
 
-  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.32), 0 12px 32px rgba(3, 6, 18, 0.45);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.36), 0 16px 40px rgba(3, 6, 18, 0.5);
-  --glass-bg: rgba(16, 22, 38, 0.88);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.55), 0 20px 48px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(16, 16, 16, 0.86);
   color-scheme: dark;
 }
 
-/* AMOLED High-Contrast Dark Mode */
+/* Pure AMOLED Contrast Mode */
 html.amoled {
   --bg-canvas: #000000;
-  --bg-secondary: #080b14;
-  --bg-surface: #0e1322;
-  --bg-elevated: #161e34;
-  --bg-subtle: #1e2944;
+  --bg-secondary: #050505;
+  --bg-surface: #0a0a0a;
+  --bg-elevated: #141414;
+  --bg-subtle: #1f1f1f;
 
-  --text-primary: #f4f5ff;
-  --text-secondary: #a3acc2;
-  --text-muted: #828dab;
+  --text-primary: #ffffff;
+  --text-secondary: #d9dadd;
+  --text-muted: #9a9da2;
 
-  --border-hairline: rgba(163, 172, 194, 0.16);
-  --border-strong: rgba(163, 172, 194, 0.32);
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.28);
 
-  --accent-primary: #8b7cff;
-  --accent-contrast: #ffffff;
-  --accent-secondary: #42c8ff;
-  --accent-soft: rgba(139, 124, 255, 0.18);
+  --accent-primary: #ffffff;
+  --accent-contrast: #000000;
+  --accent-secondary: #bfc2c5;
+  --accent-soft: rgba(255, 255, 255, 0.1);
 
-  --color-success: #37d99a;
-  --color-warning: #f5b95c;
-  --color-error: #ff647c;
-  --color-blue: #42c8ff;
-  --color-purple: #8b7cff;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-blue: #93c5fd;
+  --color-purple: #d9dadd;
   --color-pink: #f472b6;
-  --color-green: #37d99a;
-  --color-orange: #f5b95c;
-  --color-cyan: #42c8ff;
-  --color-red: #ff647c;
-  --color-indigo: #8b7cff;
+  --color-green: #34d399;
+  --color-orange: #fbbf24;
+  --color-cyan: #bfc2c5;
+  --color-red: #f87171;
+  --color-indigo: #ffffff;
 
-  --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.65);
-  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.75);
-  --glass-bg: rgba(8, 11, 20, 0.9);
+  --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.8);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.9);
+  --glass-bg: rgba(5, 5, 5, 0.9);
   color-scheme: dark;
 }
 
-/* Daylight Pure White Mode */
+/* Porcelain Silk Daylight Mode */
 html.light {
-  --bg-canvas: #ffffff;
-  --bg-secondary: #f8fafc;
+  --bg-canvas: #f5f5f3;
+  --bg-secondary: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-subtle: #f1f5f9;
+  --bg-elevated: #f5f5f3;
+  --bg-subtle: #ecece9;
 
-  --text-primary: #172033;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #050505;
+  --text-secondary: #3a3a3d;
+  --text-muted: #66686c;
 
-  --border-hairline: #e8edf3;
-  --border-strong: #cbd5e1;
+  --border-hairline: #d9dadd;
+  --border-strong: #b4b7bc;
 
-  --accent-primary: #4f46e5;
+  --accent-primary: #050505;
   --accent-contrast: #ffffff;
-  --accent-secondary: #06b6d4;
-  --accent-soft: #eef2ff;
+  --accent-secondary: #3a3a3d;
+  --accent-soft: rgba(5, 5, 5, 0.06);
 
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
-  --color-blue: #3b82f6;
-  --color-purple: #8b5cf6;
-  --color-pink: #ec4899;
-  --color-green: #10b981;
-  --color-orange: #f59e0b;
-  --color-cyan: #06b6d4;
-  --color-red: #ef4444;
-  --color-indigo: #6366f1;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --color-blue: #2563eb;
+  --color-purple: #1b1b1b;
+  --color-pink: #db2777;
+  --color-green: #059669;
+  --color-orange: #d97706;
+  --color-cyan: #4a4d52;
+  --color-red: #dc2626;
+  --color-indigo: #050505;
 
-  --shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.035);
-  --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(15, 23, 42, 0.04);
-  --glass-bg: rgba(255, 255, 255, 0.94);
+  --shadow-soft: 0 1px 2px rgba(5, 5, 5, 0.04), 0 8px 24px rgba(5, 5, 5, 0.03);
+  --shadow-card: 0 2px 8px rgba(5, 5, 5, 0.05), 0 16px 36px rgba(5, 5, 5, 0.04);
+  --glass-bg: rgba(245, 245, 243, 0.88);
   color-scheme: light;
 }
 
 html[data-lang='Hindi'] {
   --font-ui: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
-  --font-display: 'Noto Sans Devanagari', 'Space Grotesk', system-ui, sans-serif;
+  --font-display: 'Noto Sans Devanagari', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 @layer base {
@@ -145,16 +161,17 @@ html[data-lang='Hindi'] {
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    line-height: 1.55;
+    line-height: 1.56;
   }
 
   html[data-lang='Hindi'] body {
-    line-height: 1.68;
+    line-height: 1.72;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.02em;
   }
 
   code, pre, .font-mono {
@@ -179,15 +196,16 @@ html[data-lang='Hindi'] {
 
 .font-hindi {
   font-family: var(--font-hindi);
-  line-height: 1.68;
+  line-height: 1.72;
 }
 
+/* Core Surface Primitives */
 .ss-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-soft);
   color: var(--text-primary);
-  transition: border-color 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo);
+  transition: border-color 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo), background-color 180ms var(--ease-out-expo);
 }
 
 .ss-secondary {
@@ -204,22 +222,24 @@ html[data-lang='Hindi'] {
 
 .ss-glass {
   background-color: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-color: var(--border-hairline);
 }
 
+/* Monochrome Luxury Button Hierarchy */
 .ss-btn-primary {
-  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
-  color: #ffffff;
-  border: 1px solid transparent;
-  box-shadow: 0 4px 14px rgba(139, 124, 255, 0.28);
-  transition: transform 150ms var(--ease-out-expo), box-shadow 150ms var(--ease-out-expo), opacity 150ms ease;
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast);
+  border: 1px solid var(--accent-primary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+  transition: transform 150ms var(--ease-out-expo), opacity 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .ss-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(139, 124, 255, 0.38);
+  opacity: 0.9;
   transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
 .ss-btn-primary:active:not(:disabled) {
@@ -230,7 +250,6 @@ html[data-lang='Hindi'] {
   background-color: var(--bg-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   transition: border-color 150ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo);
 }
 
@@ -240,10 +259,10 @@ html[data-lang='Hindi'] {
 }
 
 .ss-input {
-  background-color: var(--bg-secondary);
+  background-color: var(--bg-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-hairline);
-  transition: border-color 150ms var(--ease-out-expo), box-shadow 150ms var(--ease-out-expo);
+  transition: border-color 150ms var(--ease-out-expo), box-shadow 150ms var(--ease-out-expo), background-color 150ms ease;
 }
 
 .ss-input::placeholder {
@@ -253,10 +272,15 @@ html[data-lang='Hindi'] {
 .ss-input:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.22);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
-/* Smooth semantic adaptation for legacy bright-surface utility classes inside dark/amoled views */
+/* ==========================================================================
+   Monochrome Token Adaptation for Legacy Surface & Accent Utility Classes
+   Ensures all 27 existing pages harmonize into AETHER X without breaking layout
+   ========================================================================== */
+
+/* Dark & AMOLED surface normalization */
 html.dark .bg-white:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-white:not(.ss-keep-light):not(.ss-keep-light *) {
   background-color: var(--bg-surface);
@@ -273,6 +297,10 @@ html.dark .bg-slate-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-slate-50:not(.ss-keep-light):not(.ss-keep-light *) {
   background-color: var(--bg-elevated);
 }
+html.dark .bg-slate-100:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .bg-slate-100:not(.ss-keep-light):not(.ss-keep-light *) {
+  background-color: var(--bg-subtle);
+}
 html.dark .hover\:bg-white:not(.ss-keep-light):not(.ss-keep-light *):hover,
 html.amoled .hover\:bg-white:not(.ss-keep-light):not(.ss-keep-light *):hover,
 html.dark .hover\:bg-\[\#F8FAFC\]:not(.ss-keep-light):not(.ss-keep-light *):hover,
@@ -281,28 +309,57 @@ html.dark .hover\:bg-slate-50:not(.ss-keep-light):not(.ss-keep-light *):hover,
 html.amoled .hover\:bg-slate-50:not(.ss-keep-light):not(.ss-keep-light *):hover {
   background-color: var(--bg-subtle);
 }
+
+/* Text polarity adaptation in Dark & AMOLED */
 html.dark .text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .hover\:text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *):hover,
-html.amoled .hover\:text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *):hover {
+html.amoled .hover\:text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *):hover,
+html.dark .text-slate-900:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-slate-900:not(.ss-keep-light):not(.ss-keep-light *) {
   color: var(--text-primary);
 }
 html.dark .text-\[\#475569\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .text-\[\#475569\]:not(.ss-keep-light):not(.ss-keep-light *) {
+html.amoled .text-\[\#475569\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .text-slate-600:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-slate-600:not(.ss-keep-light):not(.ss-keep-light *) {
   color: var(--text-secondary);
 }
 html.dark .text-\[\#64748B\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .text-\[\#64748B\]:not(.ss-keep-light):not(.ss-keep-light *) {
+html.amoled .text-\[\#64748B\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .text-slate-500:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-slate-500:not(.ss-keep-light):not(.ss-keep-light *) {
   color: var(--text-muted);
 }
+
+/* Border normalization across themes */
 html.dark .border-\[\#E8EDF3\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-\[\#E8EDF3\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .border-\[\#CBD5E1\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .border-\[\#CBD5E1\]:not(.ss-keep-light):not(.ss-keep-light *) {
+html.amoled .border-\[\#CBD5E1\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .border-slate-200:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .border-slate-200:not(.ss-keep-light):not(.ss-keep-light *) {
   border-color: var(--border-hairline);
 }
+html.light .border-\[\#E8EDF3\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .border-\[\#CBD5E1\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  border-color: var(--border-hairline);
+}
+html.light .bg-\[\#F8FAFC\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-\[\#F1F5F9\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  background-color: var(--bg-elevated);
+}
+html.light .text-\[\#172033\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  color: var(--text-primary);
+}
+html.light .text-\[\#475569\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  color: var(--text-secondary);
+}
+html.light .text-\[\#64748B\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  color: var(--text-muted);
+}
 
-/* Dark / AMOLED semantic adaptation for light pastel badge & callout utilities */
+/* Neutralize legacy indigo/violet pastel washes into quiet AETHER X graphite/porcelain tones */
 html.dark .bg-indigo-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-indigo-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .bg-indigo-50\/70:not(.ss-keep-light):not(.ss-keep-light *),
@@ -313,69 +370,91 @@ html.dark .bg-indigo-50\/50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-indigo-50\/50:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .bg-indigo-50\/40:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-indigo-50\/40:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .bg-purple-50:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .bg-purple-50:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .bg-purple-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .bg-purple-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .hover\:bg-indigo-50\/30:not(.ss-keep-light):hover,
 html.amoled .hover\:bg-indigo-50\/30:not(.ss-keep-light):hover {
-  background-color: rgba(139, 124, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.06);
 }
+html.light .bg-indigo-50:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-indigo-50\/70:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-indigo-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-indigo-50\/50:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-indigo-50\/40:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .bg-purple-50:not(.ss-keep-light):not(.ss-keep-light *) {
+  background-color: rgba(5, 5, 5, 0.05);
+}
+
+html.dark .border-indigo-200:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .border-indigo-200:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .border-purple-200:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .border-purple-200:not(.ss-keep-light):not(.ss-keep-light *) {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html.light .border-indigo-200:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .border-purple-200:not(.ss-keep-light):not(.ss-keep-light *) {
+  border-color: var(--border-strong);
+}
+
+html.dark .text-\[\#4338CA\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-\[\#4338CA\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .text-\[\#4F46E5\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-\[\#4F46E5\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .text-\[\#6366F1\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-\[\#6366F1\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.dark .text-\[\#8B7CFF\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.amoled .text-\[\#8B7CFF\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  color: #ffffff;
+}
+html.light .text-\[\#4338CA\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .text-\[\#4F46E5\]:not(.ss-keep-light):not(.ss-keep-light *),
+html.light .text-\[\#6366F1\]:not(.ss-keep-light):not(.ss-keep-light *) {
+  color: #1b1b1b;
+}
+
+/* Monochrome-compatible semantic status tints */
 html.dark .bg-blue-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-blue-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .bg-cyan-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-cyan-50:not(.ss-keep-light):not(.ss-keep-light *) {
-  background-color: rgba(66, 200, 255, 0.13);
-}
-html.dark .bg-purple-50:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .bg-purple-50:not(.ss-keep-light):not(.ss-keep-light *),
-html.dark .bg-purple-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .bg-purple-50\/60:not(.ss-keep-light):not(.ss-keep-light *) {
-  background-color: rgba(167, 139, 250, 0.14);
+  background-color: rgba(191, 194, 197, 0.1);
 }
 html.dark .bg-emerald-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-emerald-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .bg-emerald-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-emerald-50\/60:not(.ss-keep-light):not(.ss-keep-light *),
-html.dark .bg-emerald-50\/50:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .bg-emerald-50\/50:not(.ss-keep-light):not(.ss-keep-light *) {
-  background-color: rgba(55, 217, 154, 0.13);
+html.dark .bg-emerald-50\/50:not(.ss-keep-light):not(.ss-keep-light *) {
+  background-color: rgba(52, 211, 153, 0.12);
 }
 html.dark .bg-amber-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-amber-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .bg-amber-50\/50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-amber-50\/50:not(.ss-keep-light):not(.ss-keep-light *) {
-  background-color: rgba(245, 185, 92, 0.13);
+  background-color: rgba(251, 191, 36, 0.12);
 }
 html.dark .bg-red-50:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .bg-red-50:not(.ss-keep-light):not(.ss-keep-light *) {
-  background-color: rgba(255, 100, 124, 0.14);
-}
-html.dark .border-indigo-200:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .border-indigo-200:not(.ss-keep-light):not(.ss-keep-light *),
-html.dark .border-purple-200:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .border-purple-200:not(.ss-keep-light):not(.ss-keep-light *) {
-  border-color: rgba(139, 124, 255, 0.34);
+  background-color: rgba(248, 113, 113, 0.12);
 }
 html.dark .border-emerald-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-emerald-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .border-emerald-300:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-emerald-300:not(.ss-keep-light):not(.ss-keep-light *) {
-  border-color: rgba(55, 217, 154, 0.34);
+  border-color: rgba(52, 211, 153, 0.3);
 }
 html.dark .border-amber-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-amber-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .border-amber-300:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-amber-300:not(.ss-keep-light):not(.ss-keep-light *) {
-  border-color: rgba(245, 185, 92, 0.34);
+  border-color: rgba(251, 191, 36, 0.3);
 }
 html.dark .border-red-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-red-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .border-blue-200:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .border-blue-200:not(.ss-keep-light):not(.ss-keep-light *) {
-  border-color: rgba(148, 163, 184, 0.28);
-}
-html.dark .text-\[\#4338CA\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .text-\[\#4338CA\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.dark .text-\[\#4F46E5\]:not(.ss-keep-light):not(.ss-keep-light *),
-html.amoled .text-\[\#4F46E5\]:not(.ss-keep-light):not(.ss-keep-light *) {
-  color: #a5b4fc;
+  border-color: rgba(255, 255, 255, 0.18);
 }
 html.dark .text-\[\#047857\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-\[\#047857\]:not(.ss-keep-light):not(.ss-keep-light *) {
@@ -387,17 +466,32 @@ html.dark .text-amber-800:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-amber-800:not(.ss-keep-light):not(.ss-keep-light *),
 html.dark .text-amber-700:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-amber-700:not(.ss-keep-light):not(.ss-keep-light *) {
-  color: #fcd34d;
+  color: #fde68a;
 }
 html.dark .text-\[\#B91C1C\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-\[\#B91C1C\]:not(.ss-keep-light):not(.ss-keep-light *) {
-  color: #fda4af;
+  color: #fca5a5;
 }
 html.dark .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *),
 html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
-  color: #93c5fd;
+  color: #d9dadd;
 }
 
+/* Monochrome-toned solid accent buttons where legacy indigo classes exist */
+html.dark .bg-\[\#4F46E5\]:not(.ss-keep-light),
+html.amoled .bg-\[\#4F46E5\]:not(.ss-keep-light),
+html.dark .bg-\[\#6366F1\]:not(.ss-keep-light),
+html.amoled .bg-\[\#6366F1\]:not(.ss-keep-light) {
+  background-color: #ffffff;
+  color: #050505;
+}
+html.light .bg-\[\#4F46E5\]:not(.ss-keep-light),
+html.light .bg-\[\#6366F1\]:not(.ss-keep-light) {
+  background-color: #050505;
+  color: #ffffff;
+}
+
+/* Refined Motion */
 @keyframes ss-fade-slide {
   from {
     opacity: 0;
@@ -416,7 +510,7 @@ html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
 @keyframes ss-marksheet-unfold {
   0% {
     opacity: 0;
-    transform: perspective(1100px) rotateX(-14deg) scale(0.96);
+    transform: perspective(1100px) rotateX(-12deg) scale(0.97);
     transform-origin: top center;
   }
   100% {
@@ -438,23 +532,19 @@ html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
 }
 
 .ss-marksheet-unfold {
-  animation: ss-marksheet-unfold 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ss-marksheet-unfold 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
 .ss-marksheet-stage-1 {
-  animation: ss-marksheet-section 380ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  animation: ss-marksheet-section 360ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
 }
-
 .ss-marksheet-stage-2 {
-  animation: ss-marksheet-section 400ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+  animation: ss-marksheet-section 380ms cubic-bezier(0.16, 1, 0.3, 1) 230ms both;
 }
-
 .ss-marksheet-stage-3 {
-  animation: ss-marksheet-section 420ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+  animation: ss-marksheet-section 400ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
 }
-
 .ss-marksheet-stage-4 {
-  animation: ss-marksheet-section 420ms cubic-bezier(0.16, 1, 0.3, 1) 560ms both;
+  animation: ss-marksheet-section 400ms cubic-bezier(0.16, 1, 0.3, 1) 480ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -472,10 +562,10 @@ html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
   }
 }
 
-/* Custom thin scrollbars */
+/* Precision thin scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -492,7 +582,7 @@ html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
   }
   body, html {
     background: #ffffff !important;
-    color: #172033 !important;
+    color: #050505 !important;
   }
   main {
     max-width: 100% !important;
@@ -507,51 +597,51 @@ html.amoled .text-\[\#1D4ED8\]:not(.ss-keep-light):not(.ss-keep-light *) {
   }
 }
 
-/* Notes Studio paper backgrounds (crisp notebook paper always readable) */
+/* Notes Studio paper backgrounds (always crisp & legible) */
 .notes-paper-standard {
   background-color: #ffffff;
-  color: #172033;
+  color: #101010;
 }
 .notes-paper-lined {
   background-color: #ffffff;
-  color: #172033;
-  background-image: linear-gradient(to bottom, transparent 27px, rgba(59, 130, 246, 0.16) 28px);
+  color: #101010;
+  background-image: linear-gradient(to bottom, transparent 27px, rgba(27, 27, 27, 0.1) 28px);
   background-size: 100% 28px;
 }
 .notes-paper-grid {
   background-color: #ffffff;
-  color: #172033;
+  color: #101010;
   background-image:
-    linear-gradient(to right, rgba(99, 102, 241, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(99, 102, 241, 0.09) 1px, transparent 1px);
+    linear-gradient(to right, rgba(27, 27, 27, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 27, 27, 0.07) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 .notes-paper-cornell {
   background-color: #ffffff;
-  color: #172033;
-  background-image: linear-gradient(to right, transparent 168px, rgba(236, 72, 153, 0.28) 168px, rgba(236, 72, 153, 0.28) 170px, transparent 170px);
+  color: #101010;
+  background-image: linear-gradient(to right, transparent 168px, rgba(220, 38, 38, 0.25) 168px, rgba(220, 38, 38, 0.25) 170px, transparent 170px);
 }
 .notes-paper-dotted {
   background-color: #ffffff;
-  color: #172033;
-  background-image: radial-gradient(circle, rgba(99, 102, 241, 0.28) 1.25px, transparent 1.25px);
+  color: #101010;
+  background-image: radial-gradient(circle, rgba(27, 27, 27, 0.22) 1.2px, transparent 1.2px);
   background-size: 20px 20px;
 }
 
-/* Scoped monochrome dark token bridge for Welcome Showcase charts */
+/* Scoped Obsidian monochrome surface bridge (Welcome Showcase & Onboarding) */
 .ss-monochrome-dark {
-  --bg-canvas: #000000;
-  --bg-secondary: #09090b;
-  --bg-surface: #09090b;
-  --bg-elevated: #141417;
-  --bg-subtle: #1f1f25;
+  --bg-canvas: #050505;
+  --bg-secondary: #101010;
+  --bg-surface: #101010;
+  --bg-elevated: #1b1b1b;
+  --bg-subtle: #252527;
   --text-primary: #ffffff;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --border-hairline: rgba(255, 255, 255, 0.14);
-  --border-strong: rgba(255, 255, 255, 0.3);
+  --text-secondary: #d9dadd;
+  --text-muted: #bfc2c5;
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.26);
   --accent-primary: #ffffff;
-  --accent-secondary: #d4d4d8;
+  --accent-contrast: #050505;
+  --accent-secondary: #bfc2c5;
   color-scheme: dark;
 }
-

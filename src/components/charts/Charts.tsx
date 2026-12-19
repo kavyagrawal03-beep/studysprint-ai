@@ -111,20 +111,20 @@ export const ChartTooltip: React.FC<ChartTooltipProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none absolute z-40 min-w-[120px] max-w-[220px] rounded-xl border border-white/15 bg-[#0F172A]/95 px-3 py-2 text-left text-white shadow-2xl backdrop-blur-md transition-all duration-100"
+      className="pointer-events-none absolute z-40 min-w-[120px] max-w-[220px] rounded-xl border border-white/15 bg-[#0C0C0C]/95 px-3 py-2 text-left text-white shadow-2xl backdrop-blur-md transition-all duration-100"
       style={{
         left: `${clampedLeft}%`,
         top: `${Math.max(16, Math.min(72, yPercent))}%`,
         transform: alignTransform,
       }}
     >
-      <p className="truncate text-[10px] font-medium text-slate-300">{title}</p>
+      <p className="truncate text-[10px] font-medium text-[#BFC2C5]">{title}</p>
       <div className="mt-0.5 flex items-center gap-1.5">
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
         <span className="font-mono text-xs font-bold tabular-nums text-white">{valueText}</span>
       </div>
       {comparisonText && (
-        <p className="mt-0.5 truncate font-mono text-[10px] text-cyan-300">{comparisonText}</p>
+        <p className="mt-0.5 truncate font-mono text-[10px] text-[#D9DADD]">{comparisonText}</p>
       )}
     </div>
   );
